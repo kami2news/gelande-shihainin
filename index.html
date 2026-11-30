@@ -2879,7 +2879,7 @@ const rY = x => ridgeY(x < 0 ? -x : x > W ? 2 * W - x : x);
 function extP(a) { if (!PAD) return a; const L = [], R = []; for (const p of a) { if (p[0] > 0 && p[0] <= PAD) L.push([-p[0], p[1]]); if (p[0] < W && p[0] >= W - PAD) R.push([2 * W - p[0], p[1]]); } L.reverse(); R.reverse(); const o = L.concat(a, R); o.unshift([-PAD, o[0][1]]); o.push([W + PAD, o[o.length - 1][1]]); return o; }
 const XO = new Map();
 function extO(a) { if (!PAD) return a; const k = a.length + ':' + PAD + ':' + (a[0] ? a[0].x + a[0].y : 0), e = XO.get(a); if (e && e.k === k) return e.o; const o = a.slice(); for (const t of a) { if (t.x > 0 && t.x <= PAD) o.push(Object.assign({}, t, { x: -t.x })); if (t.x < W && t.x >= W - PAD) o.push(Object.assign({}, t, { x: 2 * W - t.x })); } o.sort((p, q) => p.y - q.y); XO.set(a, { k, o }); return o; }
-const FXPOS = { lodge: 400, restaurant: 310, rental: 500, shop: 580, onsen: 660, school: 716, groomer: 218, parking: 140, lights: 270, snowgun: 60 };
+const FXPOS = { lodge: 400, restaurant: 310, rental: 500, shop: 580, onsen: 660, school: 716, groomer: 758, parking: 140, lights: 270, snowgun: 60 };
 const XC = [];
 function pathOf(i) {
   if (i < 5) return courseOf(S, i).pts;
@@ -3008,7 +3008,7 @@ const SEATN = { pair: 2, triple: 3, quad: 4, six: 6, gondola: 6, gondola10: 10, 
 const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
 function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
 function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1, row = Math.floor(k / 6); return [l.x0 + dir * (4 + (k % 6) * 3.3 + (row % 2) * 1.6), GROUND + 3 + row * 4.2]; }
-function restSpots() { const a = []; if (S.lv.restaurant > 0) a.push({ x: 308, y: BASEY + 8, hide: false }); if (S.lv.lodge > 0) a.push({ x: 400, y: BASEY + 14, hide: true }); if (lvOf(S, 'shop') > 0) a.push({ x: 580, y: BASEY + 10, hide: true }); if (lvOf(S, 'onsen') > 0) a.push({ x: 660, y: BASEY + 10, hide: true }); if (S.lv.rental > 0) a.push({ x: 500, y: BASEY + 8, hide: false }); return a; }
+function restSpots() { const a = []; if (S.lv.restaurant > 0) a.push({ x: 308, y: BASEY + 35, hide: false }); if (S.lv.lodge > 0) a.push({ x: 400, y: BASEY + 34, hide: true }); if (lvOf(S, 'shop') > 0) a.push({ x: 580, y: BASEY + 34, hide: true }); if (lvOf(S, 'onsen') > 0) a.push({ x: 660, y: BASEY + 34, hide: true }); if (S.lv.rental > 0) a.push({ x: 500, y: BASEY + 35, hide: false }); return a; }
 function spawnSkier(initial) {
   const s = newSkier(); s.sp = 0.07 + Math.random() * 0.05; s.fall = 0; s.lane = GROUND + 6 + Math.random() * 15; s.qwait = 0; s.fd = 1;
   if (initial) { s.st = 'glide'; s.t = Math.random() * 0.95; const p = pathOf(s.c); const q = posOn(p, s.t); s.x = q[0]; s.y = q[1]; }
@@ -3176,7 +3176,7 @@ function winterSkiers(c, dt, T, ctx) {
           else if (s.nx === 'gone') s.gone = true;
         } } else { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; }
       }
-      const fn = () => drawWalkFig(c, s, s.x, s.y, s.fd, T, true); (s.y > GROUND - 3 ? late : { push: f => f() }).push(fn);
+      const fn = () => drawWalkFig(c, s, s.x, s.y, s.fd, T, true); fn.y = s.y; (s.y > GROUND - 3 ? late : { push: f => f() }).push(fn);
       return;
     }
     if (s.st === 'q') {
@@ -3185,11 +3185,11 @@ function winterSkiers(c, dt, T, ctx) {
       if (d > stp) { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; } else { s.x = sl[0]; s.y = sl[1]; s.fd = l.x1 >= l.x0 ? 1 : -1; }
       if (!ctx.run[s.li] && active) { s.qwait += dt; if (s.qwait > 9) { s.qwait = 0; const li = pickLift(ctx, s.x); if (li >= 0 && li !== s.li) { const l2 = liftSlot(li); ctx.q[s.li] = ctx.q[s.li].filter(z => z !== s); s.li = li; s.st = 'walk'; s.nx = 'q'; s.wp = [[s.x, s.lane], qSlot(l2, ctx.qn[li]++)]; s.wi = 0; } } }
       const moving = d > stp * 1.5;
-      late.push(() => drawWalkFig(c, s, s.x, s.y, s.fd, T, moving)); return;
+      { const fq = () => drawWalkFig(c, s, s.x, s.y, s.fd, T, moving); fq.y = s.y; late.push(fq); } return;
     }
     if (s.st === 'rest') {
       s.rt -= dt; if (s.rt <= 0) { s.hid = false; if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = [[s.x, s.lane], [150, s.lane + 8]]; s.wi = 0; } else planQueue(s, ctx, [s.x, s.y]); return; }
-      if (!s.hid) late.push(() => { drawWalkFig(c, s, s.x, s.y, s.fd, T, false); if (sm && (s.ph % 2) < 1) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(s.x + s.fd * 2.4, s.y - 4.6 - ((T * 0.8 + s.ph) % 1) * 2.4, 0.6, 0, 7); c.fill(); } }); return;
+      if (!s.hid) { const fr = () => { drawWalkFig(c, s, s.x, s.y, s.fd, T, false); if (sm && (s.ph % 2) < 1) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(s.x + s.fd * 2.4, s.y - 4.6 - ((T * 0.8 + s.ph) % 1) * 2.4, 0.6, 0, 7); c.fill(); } }; fr.y = s.y; late.push(fr); } return;
     }
     // ---- リフト乗車中 ----
     if (s.st === 'ride') {
@@ -3714,7 +3714,9 @@ function drawScene(dt, T) {
     }
   }
   // 建物
-  const fy = BASEY + 16;
+  const fy = BASEY + 32;
+  // 建物より奥にいる人を先に描く（屋根の上に立って見えないように）
+  LATE.sort((a, b) => (a.y || 0) - (b.y || 0)); { const back = LATE.filter(f => (f.y == null ? 999 : f.y) < fy - 1); back.forEach(f => f()); for (let i = LATE.length - 1; i >= 0; i--) if ((LATE[i].y == null ? 999 : LATE[i].y) < fy - 1) LATE.splice(i, 1); }
   const bld = (x, w2, h2, body, roof, win, floors) => {
     const l = x - w2 / 2, r = x + w2 / 2, top = fy - h2, pk = Math.max(5, w2 * 0.28), ry = top - pk, bc = RGB(body), snowy = !summer && sA > 0.3;
     c.fillStyle = 'rgba(40,62,86,.20)'; c.beginPath(); c.moveTo(l + 1, fy); c.lineTo(r + 1, fy); c.lineTo(r + 6 + h2 * 0.4, fy + 2.4); c.lineTo(l + 7, fy + 2.4); c.fill();
@@ -3753,7 +3755,7 @@ function drawScene(dt, T) {
   if (S.lv.rental > 0) { const rw = 24 + S.lv.rental * 3.5; bld(500, rw, 15 + S.lv.rental * 1.2, '#3b7ea8', '#223b4c', true); for (let k = 0; k < 4 + S.lv.rental; k++) { c.fillStyle = JACKETS[(k * 5) % 8]; c.fillRect(500 + rw / 2 + 4 + k * 2.6, fy - 9, 1.2, 9); } }
   const lvS = lvOf(S, 'shop'); if (lvS > 0) { const sw = 20 + lvS * 3.5; bld(580, sw, 14 + lvS, '#7a8f5a', '#3b4a2c', true); c.fillStyle = '#e0540c'; for (let k = 0; k < Math.floor(sw / 4); k++) if (k % 2 === 0) c.fillRect(580 - sw / 2 + k * 4, fy - 6, 4, 3); }
   const lvO = lvOf(S, 'onsen'); if (lvO > 0) { const ow = 30 + lvO * 4; bld(660, ow, 14 + lvO * 1.4, '#d7c9ad', '#6b4b36', true); c.fillStyle = '#1e3a5f'; c.fillRect(660 - 3, fy - 8, 6, 8); c.fillStyle = 'rgba(255,255,255,.55)'; if (!reduceMotion) for (let k = 0; k < 5; k++) { const p = (T * 0.3 + k / 5) % 1; c.beginPath(); c.arc(660 + 8 + Math.sin(p * 7 + k) * 3, fy - 14 - lvO * 1.4 - 6 - p * 20, 2 + p * 3, 0, 7); c.fill(); } }
-  if (S.lv.groomer > 0) { c.fillStyle = '#6b7885'; c.fillRect(208, fy - 8, 22, 8); c.fillStyle = '#3d4a56'; c.fillRect(206, fy - 10, 26, 2.4); if (!active || summer) { c.fillStyle = '#ff7a33'; c.fillRect(213, fy - 5, 11, 4); } }
+  if (S.lv.groomer > 0) { const gx = 758; bld(gx, 28, 13, '#8d969e', '#3d4a56', false); c.fillStyle = '#2a3138'; c.fillRect(gx - 10, fy - 10, 20, 10); c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 0.3; for (let yy = fy - 9; yy < fy; yy += 1.2) { c.beginPath(); c.moveTo(gx - 10, yy); c.lineTo(gx + 10, yy); c.stroke(); } if (!active || summer) { c.fillStyle = '#e8591a'; c.fillRect(gx - 7, fy - 6, 13, 4.6); c.fillStyle = '#1b2026'; c.fillRect(gx - 8, fy - 1.6, 15, 1.4); c.fillStyle = 'rgba(190,225,245,.85)'; c.fillRect(gx - 1, fy - 5.4, 4, 2); } }
   for (let i = 0; i < S.lv.school; i++) { const fx = 700 + i * 9; c.fillStyle = '#56626c'; c.fillRect(fx, fy - 15, 1, 15); c.fillStyle = JACKETS[(i + 1) % 8]; c.beginPath(); c.moveTo(fx + 1, fy - 15); c.lineTo(fx + 8, fy - 12.5); c.lineTo(fx + 1, fy - 10); c.fill(); }
   // 施設レベルに応じた成長
   {
@@ -3815,7 +3817,7 @@ function drawScene(dt, T) {
       for (let j = 4; j < 40; j += 6) { const q = p[j]; if (dark || nightT > 0.3) glow(c, q[0] + 7, q[1] - 4, 8, 0.45); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(q[0] + 7, q[1] - 4, 1.3, 0, 7); c.fill(); }
     }
   }
-  if (dark || nightT > 0.3) { c.save(); c.globalCompositeOperation = 'lighter'; [[400, 244], [310, 246], [500, 246], [580, 246], [660, 246]].forEach(p => glow(c, p[0], p[1] + 4, 26, 0.22, 0.32)); if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); glow(c, lx + 1, GROUND + 6, 18, 0.25, 0.3); glow(c, lx + 0.6, GROUND - 6.5, 4, 0.6); } c.restore(); }
+  if (dark || nightT > 0.3) { c.save(); c.globalCompositeOperation = 'lighter'; [[400, 288], [310, 289], [500, 289], [580, 289], [660, 289]].forEach(p => glow(c, p[0], p[1], 26, 0.22, 0.32)); if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); glow(c, lx + 1, GROUND + 6, 18, 0.25, 0.3); glow(c, lx + 0.6, GROUND - 6.5, 4, 0.6); } c.restore(); }
   finishGrade(c, el, dark || nightT > 0.3); c.setTransform(sc, 0, 0, sc, ox, oy);
   if (cutT > 0) {
     cutT -= dt; const k = cutT > 0.5 ? 1 : clamp(cutT / 0.5, 0, 1);
@@ -4799,8 +4801,8 @@ function tapScene(el, e) {
   if (!S || modalOpen()) return; const w = toWorld(el, e); if (!w) return; const [x, y] = w, rad = Math.max(7, 10 / (el._tf.sc || 1) * 1.2);
   for (let i = 0; i < Math.min(S.lifts.length, LSLOT.length); i++) { const l = liftSlot(i); if (segDist(x, y, l.x0, l.y0, l.x1, l.y1) < rad) return showItem({ t: 'lift', id: S.lifts[i].id }); }
   if (tapPin(x, y, el._tf.sc || 1)) return;
-  const BX = [['lodge', 400, 34], ['restaurant', 310, 30], ['rental', 500, 28], ['shop', 580, 24], ['onsen', 660, 30], ['school', 716, 22], ['groomer', 218, 16]];
-  if (y > GROUND - 6) { for (const [id, bx, hw] of BX) if (Math.abs(x - bx) <= hw + 6 && y < BASEY + 22) return showItem({ t: 'fac', id }); if (x > 20 && x < 262 && y > GROUND + 10) return showItem({ t: 'fac', id: 'parking' }); }
+  const BX = [['lodge', 400, 34], ['restaurant', 310, 30], ['rental', 500, 28], ['shop', 580, 24], ['onsen', 660, 30], ['school', 716, 22], ['groomer', 758, 16]];
+  if (y > GROUND - 6) { for (const [id, bx, hw] of BX) if (Math.abs(x - bx) <= hw + 6 && y < BASEY + 40 && y > BASEY - 4 - (id === 'lodge' ? 40 : 14)) return showItem({ t: 'fac', id }); if (x > 20 && x < 262 && y > GROUND + 10) return showItem({ t: 'fac', id: 'parking' }); }
   for (let i = Math.min(5, visC()) - 1; i >= 0; i--) { const p = pathOf(i); for (let j = 1; j < p.length; j++) if (segDist(x, y, p[j - 1][0], p[j - 1][1], p[j][0], p[j][1]) < rad * 0.9) return showItem({ t: 'course', i }); }
   if (S.lv.snowgun > 0 && GUNS.some(gx => Math.abs(x - gx) < rad && Math.abs(y - (GROUND - 6)) < rad + 4)) return showItem({ t: 'fac', id: 'snowgun' });
 }
