@@ -1042,7 +1042,7 @@ input[type=range] { accent-color: var(--ink); }
   </div>
 </div>
 
-<div class="zoomwrap" id="zoom" role="dialog" aria-modal="true" aria-label="ゲレンデの拡大表示" hidden><div class="zoomin"><canvas id="scene2" role="img" tabindex="0" aria-label="ゲレンデの拡大表示。矢印キーで移動、プラスとマイナスで拡大縮小、Escで閉じる"></canvas><div class="zbar" id="zbarView"><span class="muted small" id="zHelp">ドラッグで移動。リフトや建物をタップすると詳細</span><span class="zdb"><button class="btn small" id="zOut" type="button" aria-label="縮小">－</button><button class="btn small" id="zIn" type="button" aria-label="拡大">＋</button><button class="btn small" id="zoomClose" type="button">閉じる</button></span></div><div class="zbar zdraw" id="zbarDraw" hidden><p id="zdMsg" class="small"></p><div class="zdb"><button class="btn small" id="zdRedo" type="button">描き直す</button><button class="btn small" id="zdCancel" type="button">中止</button><button class="btn primary small" id="zdOk" type="button" disabled>この線で作る</button></div></div></div></div>
+<div class="zoomwrap" id="zoom" role="dialog" aria-modal="true" aria-label="ゲレンデの拡大表示" hidden><div class="zoomin"><canvas id="scene2" role="img" tabindex="0" aria-label="ゲレンデの拡大表示。矢印キーで移動、プラスとマイナスで拡大縮小、Escで閉じる"></canvas><div class="zbar" id="zbarView"><span class="muted small" id="zHelp">ドラッグで移動。リフトや建物をタップすると詳細</span><span class="zdb"><button class="btn small" id="zOut" type="button" aria-label="縮小">－</button><button class="btn small" id="zIn" type="button" aria-label="拡大">＋</button><button class="btn small" id="zoomClose" type="button">閉じる</button></span></div><div class="zbar zdraw" id="zbarDraw" hidden><p id="zdMsg" class="small"></p><div class="zdb"><button class="btn small" id="zdRedo" type="button">描き直す</button><button class="btn small" id="zdAuto" type="button" hidden>おまかせの位置に建てる</button><button class="btn small" id="zdCancel" type="button">中止</button><button class="btn primary small" id="zdOk" type="button" disabled>この線で作る</button></div></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -1835,17 +1835,24 @@ function repay(s, amt) {
   return { ok: true, msg: `${nf(a)}万円を返済しました` };
 }
 
-function buildLift(s, type, mk) {
-  const T = Object.assign({}, LIFT_TYPES[type]); mk = mk | 0; if (!LIFT_MAKERS[type] || mk >= LIFT_MAKERS[type].length) mk = 0; T.cost = liftCost(type, mk);
+function buildLift(s, type, mk, geo, lenF) {
+  const T = Object.assign({}, LIFT_TYPES[type]); mk = mk | 0; if (!LIFT_MAKERS[type] || mk >= LIFT_MAKERS[type].length) mk = 0; T.cost = geo ? liftLenCost(type, mk, lenF) : liftCost(type, mk);
   if (!T) return { ok: false, msg: '種類が不明です' };
   if (LIFT_REQ[type] && !techOn(s, LIFT_REQ[type])) return { ok: false, msg: `研究「${techOf(LIFT_REQ[type]).name}」が必要です` };
   if (s.lifts.length >= liftMax(s)) return { ok: false, msg: `この山の索道は最大${liftMax(s)}本までです` };
   if (s.money < T.cost) return { ok: false, msg: '資金が足りません' };
   s.money -= T.cost; s.stats.capex += T.cost; const rk = applyRisk(s, T.cost);
-  const l = { id: s.nextLift++, type, mk, on: true, spd: 1, down: 0 }; s.lifts.push(l);
+  const l = { id: s.nextLift++, type, mk, on: true, spd: 1, down: 0 }; if (geo) l.geo = geo; s.lifts.push(l);
   if (!offSeason(s)) { const d = (LDAYS[type] || 6) + Math.round((LDAYS[type] || 6) * rk.pct / 100 * 1.2); l.down = d; l.cons = true; ensureMgmt(s); addWork(s, { k: 'lift', id: l.id, days: d, total: d, cost: T.cost, label: liftName(s, l) }); log(s, `${liftName(s, l)}（${lmk(l).mk} ${lmk(l).model}）の建設を開始（${nf(T.cost)}万円・${d}日）。`, 'build'); return { ok: true, msg: `${liftName(s, l)}の工事を始めました（${d}日）` }; }
   log(s, `${liftName(s, l)}（${lmk(l).mk} ${lmk(l).model}）を新設（${nf(T.cost)}万円）。`, 'build');
   return { ok: true, msg: `${liftName(s, l)}を新設しました${rk.extra ? `（工事費 +${rk.pct}%超過）` : ''}` };
+}
+function rerouteLift(s, id, geo, lenF) {
+  const l = s.lifts.find(x => x.id === id); if (!l) return { ok: false, msg: '見つかりません' };
+  const c = Math.round(liftLenCost(l.type, l.mk, lenF) * 0.45); if (s.money < c) return { ok: false, msg: '資金が足りません' };
+  s.money -= c; s.stats.capex += c; l.geo = geo;
+  if (!offSeason(s)) { const d = Math.max(3, Math.round((LDAYS[l.type] || 6) * 0.7)); l.down = d; l.cons = true; ensureMgmt(s); addWork(s, { k: 'lift', id: l.id, days: d, total: d, cost: c, label: liftName(s, l) }); log(s, `${liftName(s, l)}のルートを付け替え（${nf(c)}万円・${d}日）。`, 'build'); return { ok: true, msg: `${liftName(s, l)}の付け替え工事を始めました（${d}日）` }; }
+  log(s, `${liftName(s, l)}のルートを付け替え（${nf(c)}万円）。`, 'build'); return { ok: true, msg: `${liftName(s, l)}のルートを付け替えました` };
 }
 function removeLift(s, id) {
   if (s.lifts.length <= 1) return { ok: false, msg: '索道は最低1本必要です' };
@@ -1950,19 +1957,51 @@ function evalCourse(s, raw) {
   let pts = raw.slice(); if (pts[0][1] > pts[pts.length - 1][1] + 20) pts.reverse();
   { const cut = []; for (const q of pts) { if (q[1] >= GROUND - 1) { cut.push([q[0], GROUND - 1]); break; } cut.push(q); } pts = cut; }
   const first = pts[0], last = pts[pts.length - 1];
-  if (last[1] >= GROUND - 22) pts = pts.concat([[last[0], GROUND - 1]]); else why.push('ふもと（雪面の下端）までなぞってください');
-  if (first[1] > ridgeY(first[0]) + 70) why.push('山の上のほうから描き始めてください');
+  // 下端がふもとに近ければふもとまでつなぐ。中腹で終わるコースも作れる
+  if (last[1] >= GROUND - 22) pts = pts.concat([[last[0], GROUND - 1]]);
+  if (first[1] > GROUND - 30) why.push('ふもとから始まっています。上から下へなぞってください');
   pts = resamplePts(pts, 40);
   let len = 0, up = 0; for (let i = 1; i < pts.length; i++) { const dy = pts[i][1] - pts[i - 1][1]; len += Math.hypot(pts[i][0] - pts[i - 1][0], dy); if (dy < -0.3) up++; }
   const a = pts[0], b = pts[pts.length - 1], chord = Math.hypot(b[0] - a[0], b[1] - a[1]), drop = b[1] - a[1];
   if (pts.some(q => q[1] < ridgeY(q[0]) + 4 || q[0] < 6 || q[0] > 794)) why.push('山の外（空）にはみ出しています');
-  if (len < 120) why.push('コースが短すぎます（もう少し長くなぞってください）');
+  if (len < 70) why.push('コースが短すぎます（もう少し長くなぞってください）');
   if (up > pts.length * 0.22) why.push('登り坂が多すぎます。上から下へなぞってください');
   const n = Math.min(5, lvOf(s, 'course'));
   for (let i = 0; i < n; i++) { const o = courseOf(s, i).pts; let near = 0; pts.forEach(q => { if (o.some(r => Math.abs(r[0] - q[0]) < 9 && Math.abs(r[1] - q[1]) < 9)) near++; }); if (near > pts.length * 0.6) { why.push('既存のコースとほぼ重なっています'); break; } }
   const m = (drop / Math.max(1, len)) * (chord / Math.max(1, len)) * 1.15, g = m >= 0.78 ? 'k' : m >= 0.55 ? 'r' : 'g';
-  return { ok: why.length === 0, why, pts, g, len: Math.round(len), m };
+  const note = courseLinks(s, pts);
+  return { ok: why.length === 0, why, pts, g, len: Math.round(len), m, note };
 }
+// コースの上り口・下り口がリフトや他のコースとつながっているか（つながらなくても作れるが、知らせる）
+function courseLinks(s, pts) {
+  const a = pts[0], b = pts[pts.length - 1], L = Math.min(s.lifts.length, LSLOT.length), n = Math.min(5, lvOf(s, 'course')), out = [];
+  let upOK = false; for (let i = 0; i < L; i++) { const l = liftSlotOf(s, i); if (Math.hypot(l.x1 - a[0], l.y1 - a[1]) < 45) upOK = true; }
+  for (let i = 0; i < n; i++) { const p = courseOf(s, i).pts; if (p.some(q => Math.hypot(q[0] - a[0], q[1] - a[1]) < 14)) upOK = true; }
+  if (!upOK) out.push('上り口の近くにリフトの降り場がありません（あとからリフトを引けます）');
+  if (b[1] < GROUND - 8) { let dnOK = false; for (let i = 0; i < L; i++) { const l = liftSlotOf(s, i); if (Math.hypot(l.x0 - b[0], l.y0 - b[1]) < 45) dnOK = true; } for (let i = 0; i < n; i++) { const p = courseOf(s, i).pts; if (p.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < 14)) dnOK = true; } if (!dnOK) out.push('中腹で終わります。下り口の近くにリフトの乗り場か別のコースを用意してください'); }
+  return out;
+}
+// 索道の線を評価（下の乗り場→上の降り場）
+function evalLift(s, A, B, skip) {
+  const why = []; if (!A || !B) return { ok: false, why: ['乗り場から降り場へ、まっすぐ線を引いてください'] };
+  let a = A.slice(), b = B.slice(); if (a[1] < b[1]) { const t = a; a = b; b = t; }
+  if (a[1] > GROUND - 14) a[1] = GROUND - 2;
+  a[0] = clamp(a[0], 10, 790); b[0] = clamp(b[0], 10, 790);
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), rise = a[1] - b[1];
+  if (a[1] < ridgeY(a[0]) + 10 || b[1] < ridgeY(b[0]) + 6) why.push('山の外（空）にはみ出しています');
+  for (let k = 1; k < 10; k++) { const t = k / 10, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (y < ridgeY(x) + 4) { why.push('途中で尾根を越えています'); break; } }
+  if (len < 45) why.push('短すぎます（もう少し長く引いてください）');
+  if (rise < 20) why.push('ほとんど登っていません。下から上へ引いてください');
+  if (Math.abs(b[0] - a[0]) > rise * 2.6) why.push('横に寝すぎています（もっと上へ向けてください）');
+  const L = Math.min(s.lifts.length, LSLOT.length);
+  for (let i = 0; i < L; i++) { if (s.lifts[i].id === skip) continue; const l = liftSlotOf(s, i); if (Math.hypot(l.x0 - a[0], l.y0 - a[1]) < 10 && Math.hypot(l.x1 - b[0], l.y1 - b[1]) < 14) { why.push('既存の索道とほぼ重なっています'); break; } }
+  const n = Math.min(5, lvOf(s, 'course')), note = [];
+  let topOK = false; for (let i = 0; i < n; i++) { const p = courseOf(s, i).pts; if (Math.hypot(p[0][0] - b[0], p[0][1] - b[1]) < 45) topOK = true; }
+  if (!topOK) note.push('降り場の近くにコースの上り口がありません');
+  return { ok: why.length === 0, why, note, geo: { x0: Math.round(a[0] * 10) / 10, y0: Math.round(a[1] * 10) / 10, x1: Math.round(b[0] * 10) / 10, y1: Math.round(b[1] * 10) / 10 }, len: Math.round(len), lenF: clamp(len / 190, 0.5, 1.6) };
+}
+// 長さで建設費が変わる（駅舎は固定、索と支柱は長さに比例）
+function liftLenCost(type, mk, lenF) { return Math.round(liftCost(type, mk) * (0.4 + 0.6 * (lenF == null ? 1 : lenF))); }
 const GN = { g: '初級', r: '中級', k: '上級' };
 const LDAYS = { carpet: 3, rope: 4, tbar: 4, pair: 6, triple: 7, quad: 8, six: 10, gondola: 12, gondola10: 14, ropeway: 16 };
 function offSeason(s) { return !(s.phase === 'season' || s.phase === 'green'); }
@@ -2869,7 +2908,7 @@ function wxIcon(w, sz) {
 /* ================= 山の眺め ================= */
 const cv = $('scene'), cx = cv.getContext('2d');
 const cv2 = $('scene2'), cx2 = cv2.getContext('2d');
-let dpr = 1, zoomOn = false, zoomPan = 0, zoomPanY = 0, zoomK = 1, drawMode = false, drawPts = [], drawEval = null, drawing = false;
+let dpr = 1, zoomOn = false, zoomPan = 0, zoomPanY = 0, zoomK = 1, drawMode = false, drawPts = [], drawEval = null, drawing = false, drawKind = 'course', drawLift = null;
 function fitOne(c) { const r = c.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.max(2, Math.round(r.width * dpr)); c.height = Math.max(2, Math.round(r.height * dpr)); }
 function fit() { fitOne(cv); if (zoomOn) fitOne(cv2); }
 
@@ -2964,7 +3003,14 @@ function visProf(h, lights) {
 function carProf(h, lights) { if (h == null) return 1; return h < 6 ? 0.05 : h < 9.5 ? 0.05 + (h - 6) / 3.5 * 0.95 : h < 15 ? 1 : h < 18 ? 1 - (h - 15) / 3 * 0.85 : lights && h < 21.5 ? 0.15 + 0.25 * clamp((21.5 - h) / 3.5, 0, 1) : 0.1; }
 function curWeather() { return S.last ? S.last.w : (S.forecast[0] ? S.forecast[0].w : 'fine'); }
 function newSkier() { return { c: Math.floor(Math.random() * visC()), t: Math.random(), sp: 0.06 + Math.random() * 0.07, col: JACKETS[Math.floor(Math.random() * JACKETS.length)], ph: Math.random() * 6, bd: Math.random() < 0.3, kid: Math.random() < 0.2 }; }
-function liftSlot(i) { return LSLOT[i % LSLOT.length]; }
+function liftSlotOf(s, i) {
+  const ls = s && s.lifts && s.lifts[i], g = ls && ls.geo; if (!g) return LSLOT[i % LSLOT.length];
+  const key = g.x0 + ',' + g.y0 + ',' + g.x1 + ',' + g.y1; if (ls._gk === key && ls._g) return ls._g;
+  const dx = g.x1 - g.x0, dy = g.y1 - g.y0, n = Math.hypot(dx, dy) || 1; const o = { x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, len: n, nx: dy / n, ny: -dx / n, tf: 0, custom: true };
+  Object.defineProperty(ls, '_g', { value: o, writable: true, enumerable: false, configurable: true }); Object.defineProperty(ls, '_gk', { value: key, writable: true, enumerable: false, configurable: true }); return o;
+}
+function liftSlot(i) { return liftSlotOf(S, i); }
+const atBase = l => l.y0 >= GROUND - 8;
 
 
 /* ===== ビュワー上のピン（施設のレベル・索道の状態。タップで詳細） ===== */
@@ -3007,7 +3053,7 @@ const chairT = (ty, lph, k, N) => ty === 'ropeway' ? (lph * 0.5 + k * 0.5) % 1 :
 const SEATN = { pair: 2, triple: 3, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
 const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
 function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
-function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1, row = Math.floor(k / 6); return [l.x0 + dir * (4 + (k % 6) * 3.3 + (row % 2) * 1.6), GROUND + 3 + row * 4.2]; }
+function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1, row = Math.floor(k / 6); if (!atBase(l)) return [l.x0 + dir * (3 + (k % 6) * 2.6 + (row % 2) * 1.2), l.y0 + 1.2 + row * 2.2]; return [l.x0 + dir * (4 + (k % 6) * 3.3 + (row % 2) * 1.6), GROUND + 3 + row * 4.2]; }
 function restSpots() { const a = []; if (S.lv.restaurant > 0) a.push({ x: 308, y: BASEY + 35, hide: false }); if (S.lv.lodge > 0) a.push({ x: 400, y: BASEY + 34, hide: true }); if (lvOf(S, 'shop') > 0) a.push({ x: 580, y: BASEY + 34, hide: true }); if (lvOf(S, 'onsen') > 0) a.push({ x: 660, y: BASEY + 34, hide: true }); if (S.lv.rental > 0) a.push({ x: 500, y: BASEY + 35, hide: false }); return a; }
 function spawnSkier(initial) {
   const s = newSkier(); s.sp = 0.07 + Math.random() * 0.05; s.fall = 0; s.lane = GROUND + 6 + Math.random() * 15; s.qwait = 0; s.fd = 1;
@@ -3015,20 +3061,35 @@ function spawnSkier(initial) {
   else { s.st = 'walk'; s.x = 40 + Math.random() * 210; s.y = GROUND + 16 + Math.random() * 40; s.wp = null; s.nx = 'q'; s.needPlan = 'arrive'; }
   return s;
 }
-function pickLift(ctx, fromX) { const r = []; ctx.run.forEach((ok, i) => { if (ok) r.push(i); }); if (!r.length) return -1; r.sort((a, b) => Math.abs(liftSlot(a).x0 - fromX) - Math.abs(liftSlot(b).x0 - fromX)); return r[Math.floor(Math.random() * Math.min(2, r.length))]; }
+function pickLift(ctx, fromX, fromY) {
+  let r = []; ctx.run.forEach((ok, i) => { if (ok) r.push(i); }); if (!r.length) return -1;
+  const base = fromY == null || fromY >= GROUND - 8;
+  if (base) { const b = r.filter(i => atBase(liftSlot(i))); if (b.length) r = b; r.sort((a, b) => Math.abs(liftSlot(a).x0 - fromX) - Math.abs(liftSlot(b).x0 - fromX)); return r[Math.floor(Math.random() * Math.min(2, r.length))]; }
+  r.sort((a, b) => Math.hypot(liftSlot(a).x0 - fromX, liftSlot(a).y0 - fromY) - Math.hypot(liftSlot(b).x0 - fromX, liftSlot(b).y0 - fromY)); return r[0];
+}
 function planQueue(s, ctx, from) {
-  const li = pickLift(ctx, from[0]); if (li < 0) { s.st = 'rest'; s.rt = 2; s.hid = false; return; }
+  const li = pickLift(ctx, from[0], from[1]); if (li < 0) { s.st = 'rest'; s.rt = 2; s.hid = false; return; }
   const l = liftSlot(li), k = ctx.qn[li]++, sl = qSlot(l, k);
-  s.li = li; s.st = 'walk'; s.nx = 'q'; s.wp = [[from[0], s.y > GROUND + 3 ? s.y : s.lane], [from[0] * 0.3 + sl[0] * 0.7, s.lane], sl]; s.wi = 0;
+  s.li = li; s.st = 'walk'; s.nx = 'q'; s.wi = 0;
+  if (!atBase(l) || from[1] < GROUND - 8) s.wp = [sl];
+  else s.wp = [[from[0], s.y > GROUND + 3 ? s.y : s.lane], [from[0] * 0.3 + sl[0] * 0.7, s.lane], sl];
 }
 function planCourse(s, top) {
   const nC = visC(), c = []; for (let i = 0; i < nC; i++) { const p = pathOf(i); c.push([i, Math.hypot(p[0][0] - top[0], p[0][1] - top[1])]); }
-  c.sort((a, b) => a[1] - b[1]); s.c = c[Math.floor(Math.random() * Math.min(3, c.length))][0]; const p0 = pathOf(s.c)[0];
+  c.sort((a, b) => a[1] - b[1]); const near = c.filter(z => z[1] < 45); const pool = near.length ? near : c.slice(0, Math.min(3, c.length)); s.c = pool[Math.floor(Math.random() * pool.length)][0]; const p0 = pathOf(s.c)[0];
   s.st = 'walk'; s.nx = 'glide'; s.wp = [[p0[0], p0[1]]]; s.wi = 0; s.t = 0; s.sp = 0.07 + Math.random() * 0.05;
 }
 function planExit(s, ctx) {
   const p = pathOf(s.c), e = p[p.length - 1], from = [e[0], e[1]]; s.x = e[0]; s.y = e[1]; s.fd = 1;
   if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = [[e[0], s.lane], [150, s.lane + 8]]; s.wi = 0; return; }
+  if (e[1] < GROUND - 8) {
+    // 中腹で終わるコース：近くの乗り場へ並ぶか、続きのコースへ
+    let best = -1, bd = 1e9; (ctx.run || []).forEach((ok, i) => { if (!ok) return; const l = liftSlot(i), d = Math.hypot(l.x0 - e[0], l.y0 - e[1]); if (d < bd) { bd = d; best = i; } });
+    const nC = visC(), nx = []; for (let i = 0; i < nC; i++) { if (i === s.c) continue; const p = pathOf(i); let dm = 1e9, jm = 0; p.forEach((q, j) => { const d = Math.hypot(q[0] - e[0], q[1] - e[1]); if (d < dm && j < p.length - 2) { dm = d; jm = j; } }); if (dm < 30) nx.push([i, jm / (p.length - 1), dm]); }
+    if (best >= 0 && bd < 45 && (!nx.length || Math.random() < 0.6)) { const l = liftSlot(best), k = ctx.qn[best]++, sl = qSlot(l, k); s.li = best; s.st = 'walk'; s.nx = 'q'; s.wp = [sl]; s.wi = 0; return; }
+    if (nx.length) { const pk = nx[Math.floor(Math.random() * nx.length)], q = posOn(pathOf(pk[0]), pk[1]); s.c = pk[0]; s.st = 'walk'; s.nx = 'glide'; s.wp = [q]; s.wi = 0; s.t0 = pk[1]; return; }
+    if (best >= 0) { const l = liftSlot(best), k = ctx.qn[best]++, sl = qSlot(l, k); s.li = best; s.st = 'walk'; s.nx = 'q'; s.wp = [sl]; s.wi = 0; return; }
+  }
   const sp = restSpots(), r = Math.random();
   if (sp.length && r < 0.2) { const d = sp[Math.floor(Math.random() * sp.length)]; s.st = 'walk'; s.nx = 'rest'; s.spot = d; s.wp = [[e[0], s.lane], [d.x + (Math.random() - 0.5) * 12, s.lane], [d.x + (Math.random() - 0.5) * 8, d.y]]; s.wi = 0; return; }
   planQueue(s, ctx, from);
@@ -3171,7 +3232,7 @@ function winterSkiers(c, dt, T, ctx) {
         const w = s.wp[s.wi], sp = 20 / Math.sqrt(animK) * (s.kid ? 0.8 : 1) * (0.85 + (s.ph % 1) * 0.3), dx = w[0] - s.x, dy = w[1] - s.y, d = Math.hypot(dx, dy), stp = sp * dt;
         if (d <= stp) { s.x = w[0]; s.y = w[1]; s.wi++; if (s.wi >= s.wp.length) {
           if (s.nx === 'q') { s.st = 'q'; s.qt = T; s.qwait = 0; }
-          else if (s.nx === 'glide') { s.st = 'glide'; s.t = 0; }
+          else if (s.nx === 'glide') { s.st = 'glide'; s.t = s.t0 || 0; s.t0 = 0; }
           else if (s.nx === 'rest') { s.st = 'rest'; s.rt = 5 + Math.random() * 9; s.hid = !!(s.spot && s.spot.hide); }
           else if (s.nx === 'gone') s.gone = true;
         } } else { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; }
@@ -3427,7 +3488,11 @@ function drawScene(dt, T) {
   // 工事中のコース・描画プレビュー
   const cwk = workOf(S, 'course', 'course');
   if (cwk && lvOf(S, 'course') < 5) { const p = pathOf(lvOf(S, 'course')); c.setLineDash([5, 4]); c.strokeStyle = '#ff8a1f'; c.lineWidth = 3; c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); c.setLineDash([]); const m = p[Math.floor(p.length * 0.45)]; c.fillStyle = '#ff8a1f'; c.fillRect(m[0] - 7, m[1] - 8, 14, 7); c.fillStyle = '#fff'; c.fillRect(m[0] - 5, m[1] - 6.5, 3, 4); c.fillRect(m[0] + 1, m[1] - 6.5, 3, 4); }
-  if (drawMode) {
+  if (drawMode && drawKind !== 'course') {
+    if (drawPts.length === 2) { const ev = drawEval, g = ev && ev.ok ? ev.geo : null, a = g ? [g.x0, g.y0] : drawPts[0], b = g ? [g.x1, g.y1] : drawPts[1], col = ev ? (ev.ok ? '#2b82c6' : '#e63946') : '#2b82c6'; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 5; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = col; c.lineWidth = 1.6; c.setLineDash([4, 3]); c.stroke(); c.setLineDash([]); [a, b].forEach((q, k) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0], q[1], 4.2, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(q[0], q[1], 2.8, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 3.6px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k ? '降' : '乗', q[0], q[1] + 0.2); }); }
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.setLineDash([4, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(-PAD, GROUND - 14); c.lineTo(W + PAD, GROUND - 14); c.stroke(); c.setLineDash([]);
+  }
+  if (drawMode && drawKind === 'course') {
     if (drawPts.length > 1) { const gc = drawEval ? (drawEval.ok ? (drawEval.g === 'g' ? '#2a9d63' : drawEval.g === 'r' ? '#d33a3a' : '#14202a') : '#e63946') : '#2b82c6'; c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 9; c.beginPath(); (drawEval && drawEval.pts ? drawEval.pts : drawPts).forEach((q, j) => j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); c.strokeStyle = gc; c.lineWidth = 4; c.stroke(); const a0 = (drawEval && drawEval.pts ? drawEval.pts : drawPts)[0]; c.fillStyle = gc; c.beginPath(); c.arc(a0[0], a0[1], 4, 0, 7); c.fill(); }
     c.strokeStyle = 'rgba(255,255,255,.55)'; c.setLineDash([4, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(-PAD, GROUND - 22); c.lineTo(W + PAD, GROUND - 22); c.stroke(); c.setLineDash([]);
   }
@@ -4009,6 +4074,7 @@ function renderLifts() {
       <div class="lift-c"><button class="btn small" type="button" data-lift="${l.id}" data-do="toggle">${l.on ? '運転を止める' : '運転する'}</button>
         <div class="seg adv" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-lift="${l.id}" data-do="spd" data-v="${i}" aria-pressed="${l.spd === i}">${x.n}</button>`).join('')}</div>
         <button class="btn small" type="button" data-lift="${l.id}" data-do="renew" ${(l.age | 0) < 1 ? 'disabled' : ''}>更新 ${nf(renewCost(S, l))}万円</button>
+        <button class="btn small" type="button" data-lift="${l.id}" data-do="route" ${l.cons ? 'disabled' : ''}>ルートを引き直す</button>
         <button class="btn small" type="button" data-lift="${l.id}" data-do="remove" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 ${back >= 0 ? '払戻' : '費用'}${nf(Math.abs(back))}万円</button></div>
       <div class="lift-c adv"><select id="sw${l.id}" aria-label="架け替え先">${LIFT_ORDER.filter(k => k !== l.type && LIFT_TYPES[k].hourly > T.hourly && !(LIFT_REQ[k] && !techOn(S, LIFT_REQ[k]))).map(k => `<option value="${k}">${LIFT_TYPES[k].name} ${nf(swapCost(S, l, k) - swapSub(S, l, k))}万円</option>`).join('') || '<option value="">（上位の型式なし）</option>'}</select><button class="btn small" type="button" data-lift="${l.id}" data-do="swap">架け替え</button></div>
       <p class="hint adv">${SPD[l.spd].n}：${SPD[l.spd].txt}</p></div>`;
@@ -4021,7 +4087,7 @@ function renderLifts() {
       <div class="spec adv">${mkStats(M)}</div>
       ${liftFacts(T, M, hr, T.up * M.um, T.hourly * M.cap * hr / RIDES)}
       <p class="hint">${T.desc}${M.note}</p>
-      <button class="btn primary small" type="button" data-newlift="${k}" ${full || locked || S.money < cost ? 'disabled' : ''}>${locked ? '要研究：' + esc(techOf(LIFT_REQ[k]).name) : full ? '本数が上限です' : '新設する'}</button></div>`;
+      <button class="btn primary small" type="button" data-newlift="${k}" ${full || locked || S.money < cost * 0.7 ? 'disabled' : ''}>${locked ? '要研究：' + esc(techOf(LIFT_REQ[k]).name) : full ? '本数が上限です' : '線を引いて新設する'}</button></div>`;
   }).join('');
 }
 
@@ -4705,10 +4771,11 @@ $('panel').addEventListener('click', e => {
   if (t.dataset.seg) { setCfg(S, t.dataset.seg, +t.dataset.v); updateParams(); save(); }
   else if (t.dataset.do === 'swap') { const sel = document.getElementById('sw' + t.dataset.lift); const r = swapLift(S, +t.dataset.lift, sel && sel.value); if (r.msg) toast(r.msg); renderAll(); save(); }
   else if (t.dataset.do === 'renew') { const r = renewLift(S, +t.dataset.lift); toast(r.msg); renderAll(); save(); }
+  else if (t.dataset.do === 'route') { const l = S.lifts.find(x => x.id === +t.dataset.lift); if (l) openZoom(true, { k: 'lift', type: l.type, mk: l.mk, id: l.id }); }
   else if (t.dataset.do) { const id = +t.dataset.lift; if (t.dataset.do === 'toggle') { const l = S.lifts.find(x => x.id === id); setLift(S, id, { on: !l.on }); } else if (t.dataset.do === 'spd') setLift(S, id, { spd: +t.dataset.v }); else { const r = removeLift(S, id); toast(r.msg); } renderAll(); save(); }
   else if (t.dataset.gopen) { const id = t.dataset.gopen; setGreenOpen(S, id, S.gopen[id] === false); renderAll(); save(); }
   else if (t.dataset.mg) { const [a, id] = t.dataset.mg.split(':'); const r = ({ tech: buyTech, sign: signSponsor, cancel: cancelSponsor, tourn: runTourn, green: buyGreen, hire: hireStaff, fire: releaseStaff, dev: startDev, ins: (s, i) => setIns(s, i, !insOn(s, i)) })[a](S, id); toast(r.msg); renderAll(); save(); }
-  else if (t.dataset.newlift) { toast(buildLift(S, t.dataset.newlift, newMk[t.dataset.newlift] | 0).msg); renderAll(); save(); }
+  else if (t.dataset.newlift) { openZoom(true, { k: 'lift', type: t.dataset.newlift, mk: newMk[t.dataset.newlift] | 0 }); }
   else if (t.dataset.rp) { setRentPrice(S, t.dataset.rp, S.rental.price[t.dataset.rp] + +t.dataset.d); renderAll(); save(); }
   else if (t.dataset.mkp) { newMk[t.dataset.mkp] = +t.dataset.v; renderLifts(); }
   else if (t.dataset.brand) { const r = setBrand(S, t.dataset.brand, +t.dataset.v); toast(r.msg); renderAll(); save(); }
@@ -4752,18 +4819,26 @@ $('diffs').addEventListener('click', e => { const b = e.target.closest('[data-di
 $('advBtn').addEventListener('click', () => { S.adv = !S.adv; renderAll(); save(); toast(S.adv ? 'すべての設定を表示します' : 'かんたん表示に戻しました'); });
 let zoomFrom = null;
 function setZoomK(k) { zoomK = clamp(Math.round(k * 4) / 4, 1, 2.5); $('zIn').disabled = zoomK >= 2.5; $('zOut').disabled = zoomK <= 1; }
-function openZoom(dm) { zoomFrom = document.activeElement; zoomOn = true; zoomPan = 0; zoomPanY = 0; setZoomK(1); drawMode = !!dm; drawPts = []; drawEval = null; drawing = false; cv2.style.touchAction = 'none'; $('zoom').hidden = false; $('zbarView').hidden = drawMode; $('zbarDraw').hidden = !drawMode; layoutZoom(); updateDrawBar(); try { (drawMode ? $('zdCancel') : $('zoomClose')).focus({ preventScroll: true }); } catch (e) { } }
+function openZoom(dm, kind) { zoomFrom = document.activeElement; zoomOn = true; zoomPan = 0; zoomPanY = 0; setZoomK(1); drawMode = !!dm; drawKind = kind && kind.k ? kind.k : 'course'; drawLift = kind && kind.k ? kind : null; $('zdAuto').hidden = drawKind !== 'lift'; drawPts = []; drawEval = null; drawing = false; cv2.style.touchAction = 'none'; $('zoom').hidden = false; $('zbarView').hidden = drawMode; $('zbarDraw').hidden = !drawMode; layoutZoom(); updateDrawBar(); try { (drawMode ? $('zdCancel') : $('zoomClose')).focus({ preventScroll: true }); } catch (e) { } }
 function layoutZoom() { const w = cv2.parentElement.clientWidth; cv2.style.height = Math.round(drawMode ? Math.min(window.innerHeight * 0.58, 520, w * 0.64) : Math.min(window.innerHeight * 0.62, 520)) + 'px'; fitOne(cv2); }
 function closeZoom() { zoomOn = false; drawMode = false; drawing = false; $('zoom').hidden = true; try { if (zoomFrom && zoomFrom.focus) zoomFrom.focus({ preventScroll: true }); } catch (e) { } zoomFrom = null; }
 function toWorld(el, e) { const r = el.getBoundingClientRect(), f = el._tf; if (!f) return null; const k = el.width / r.width; return [((e.clientX - r.left) * k - f.ox) / f.sc, ((e.clientY - r.top) * k - f.oy) / f.sc]; }
 function updateDrawBar() {
-  if (!drawMode) return; const l = lvOf(S, 'course'), c = FAC.course.cost[l];
+  if (!drawMode) return;
+  if (drawKind !== 'course') {
+    const L = drawLift, T = LIFT_TYPES[L.type], cur = L.id != null ? S.lifts.find(x => x.id === L.id) : null; let msg, ok = false, c = 0;
+    if (!drawEval) msg = `${T.name}：下の乗り場から上の降り場へ、指でまっすぐ線を引いてください。中腹から上へ架けることもできます。長いほど建設費が上がります。`;
+    else if (!drawEval.ok) msg = '注意: ' + drawEval.why[0];
+    else { c = cur ? Math.round(liftLenCost(cur.type, cur.mk, drawEval.lenF) * 0.45) : liftLenCost(L.type, L.mk, drawEval.lenF); ok = S.money >= c; msg = `${T.name}（長さ 約${drawEval.len}${atBase(drawEval.geo) ? '・ふもとから' : '・中腹から'}）。${cur ? '付け替え' : '建設'}費 ${nf(c)}万円${S.money < c ? ' ／ 資金が足りません' : ''}${drawEval.note && drawEval.note.length ? '。' + drawEval.note[0] : ''}`; }
+    $('zdMsg').textContent = msg; $('zdOk').disabled = !ok; $('zdOk').textContent = ok ? `この線で${cur ? '付け替える' : '建てる'} ${nf(c)}万円` : `この線で${cur ? '付け替える' : '建てる'}`; return;
+  }
+  const l = lvOf(S, 'course'), c = FAC.course.cost[l];
   let msg, ok = false;
   if (workOf(S, 'course', 'course')) msg = 'いまコースを工事中です。完成してから次を描けます。';
   else if (l >= 5) msg = 'これ以上は描けません（5本まで）。';
-  else if (!drawEval) msg = '山の上から、ふもとまで、指でなぞってコースを描いてください。急で直線的だと上級、なだらかだと初級になります。';
+  else if (!drawEval) msg = '上から下へ、指でなぞってコースを描いてください。山頂〜ふもとのほか、中腹から始めたり中腹で終えたりもできます（その場合はリフトの降り場・乗り場の近くに）。急で直線的だと上級、なだらかだと初級になります。';
   else if (!drawEval.ok) msg = '注意: ' + drawEval.why[0];
-  else { ok = S.money >= c; const gr = courseGrades(S); msg = `${GN[drawEval.g]}コース（全長 約${drawEval.len}）。建設費 ${nf(c)}万円・工期 ${offSeason(S) ? 'すぐ完成' : '5日'}${S.money < c ? ' ／ 資金が足りません' : ''}。現在は 初級${gr.g}・中級${gr.r}・上級${gr.k}。`; }
+  else { ok = S.money >= c; const gr = courseGrades(S); msg = `${GN[drawEval.g]}コース（全長 約${drawEval.len}）。建設費 ${nf(c)}万円・工期 ${offSeason(S) ? 'すぐ完成' : '5日'}${S.money < c ? ' ／ 資金が足りません' : ''}。現在は 初級${gr.g}・中級${gr.r}・上級${gr.k}。${drawEval.note && drawEval.note.length ? '注意: ' + drawEval.note[0] : ''}`; }
   $('zdMsg').textContent = msg; $('zdOk').disabled = !ok; $('zdOk').textContent = ok ? `この線で作る ${nf(c)}万円` : 'この線で作る';
 }
 $('pinBtn').addEventListener('click', () => { pinsOn = !pinsOn; try { localStorage.setItem('gelande-pins2', pinsOn ? '1' : '0'); } catch (e) { } $('pinBtn').classList.toggle('on', pinsOn); $('pinBtn').setAttribute('aria-pressed', pinsOn); });
@@ -4781,14 +4856,17 @@ document.addEventListener('keydown', e => {
 });
 $('zdCancel').addEventListener('click', closeZoom);
 $('zdRedo').addEventListener('click', () => { drawPts = []; drawEval = null; updateDrawBar(); });
-$('zdOk').addEventListener('click', () => { if (!drawEval || !drawEval.ok) return; const r = buildCourse(S, drawEval.pts); toast(r.msg); if (r.ok) { closeZoom(); renderAll(); save(); } else updateDrawBar(); });
+$('zdAuto').addEventListener('click', () => { if (!drawLift || drawLift.id != null) return; const r = buildLift(S, drawLift.type, drawLift.mk); toast(r.msg); if (r.ok) { closeZoom(); renderAll(); save(); } });
+$('zdOk').addEventListener('click', () => { if (!drawEval || !drawEval.ok) return;
+  if (drawKind !== 'course') { const L = drawLift, r = L.id != null ? rerouteLift(S, L.id, drawEval.geo, drawEval.lenF) : buildLift(S, L.type, L.mk, drawEval.geo, drawEval.lenF); toast(r.msg); if (r.ok) { closeZoom(); renderAll(); save(); } else updateDrawBar(); return; }
+  const r = buildCourse(S, drawEval.pts); toast(r.msg); if (r.ok) { closeZoom(); renderAll(); save(); } else updateDrawBar(); });
 window.addEventListener('resize', () => { if (zoomOn) layoutZoom(); });
 $('zoom').addEventListener('click', e => { if (e.target === $('zoom')) closeZoom(); });
 (function () {
   let drag = null;
-  cv2.addEventListener('pointerdown', e => { cv2.setPointerCapture(e.pointerId); if (drawMode) { if (workOf(S, 'course', 'course') || lvOf(S, 'course') >= 5) return; const w = toWorld(cv2, e); drawing = true; drawPts = [w]; drawEval = null; return; } drag = { x: e.clientX, y: e.clientY, p: zoomPan, py: zoomPanY, moved: false }; });
-  cv2.addEventListener('pointermove', e => { if (drawMode) { if (!drawing) return; const w = toWorld(cv2, e), l = drawPts[drawPts.length - 1]; if (w && Math.hypot(w[0] - l[0], w[1] - l[1]) > 2) drawPts.push(w); return; } if (drag) { const k = window.devicePixelRatio || 1; if (Math.abs(e.clientX - drag.x) > 5 || Math.abs(e.clientY - drag.y) > 5) drag.moved = true; zoomPan = drag.p + (e.clientX - drag.x) * k; zoomPanY = drag.py + (e.clientY - drag.y) * k; } });
-  cv2.addEventListener('pointerup', e => { if (drawMode) { if (!drawing) return; drawing = false; drawEval = drawPts.length > 3 ? evalCourse(S, drawPts) : null; if (!drawEval) drawPts = []; updateDrawBar(); return; } if (drag && !drag.moved && Math.abs(e.clientY - drag.y) < 6) tapScene(cv2, e); drag = null; });
+  cv2.addEventListener('pointerdown', e => { cv2.setPointerCapture(e.pointerId); if (drawMode) { if (drawKind === 'course' && (workOf(S, 'course', 'course') || lvOf(S, 'course') >= 5)) return; const w = toWorld(cv2, e); drawing = true; drawPts = [w]; drawEval = null; return; } drag = { x: e.clientX, y: e.clientY, p: zoomPan, py: zoomPanY, moved: false }; });
+  cv2.addEventListener('pointermove', e => { if (drawMode) { if (!drawing) return; const w = toWorld(cv2, e), l = drawPts[drawPts.length - 1]; if (!w) return; if (drawKind !== 'course') { drawPts = [drawPts[0], w]; return; } if (Math.hypot(w[0] - l[0], w[1] - l[1]) > 2) drawPts.push(w); return; } if (drag) { const k = window.devicePixelRatio || 1; if (Math.abs(e.clientX - drag.x) > 5 || Math.abs(e.clientY - drag.y) > 5) drag.moved = true; zoomPan = drag.p + (e.clientX - drag.x) * k; zoomPanY = drag.py + (e.clientY - drag.y) * k; } });
+  cv2.addEventListener('pointerup', e => { if (drawMode) { if (!drawing) return; drawing = false; if (drawKind !== 'course') { drawEval = drawPts.length === 2 ? evalLift(S, drawPts[0], drawPts[1], drawLift && drawLift.id) : null; } else drawEval = drawPts.length > 3 ? evalCourse(S, drawPts) : null; if (!drawEval) drawPts = []; updateDrawBar(); return; } if (drag && !drag.moved && Math.abs(e.clientY - drag.y) < 6) tapScene(cv2, e); drag = null; });
   { let dg = null;
     cv.addEventListener('pointerdown', e => { if (PAD <= 0) return; dg = { x: e.clientX, p: viewPan, m: false }; });
     cv.addEventListener('pointermove', e => { if (!dg) return; if (Math.abs(e.clientX - dg.x) > 5) { dg.m = true; try { cv.setPointerCapture(e.pointerId); } catch (_) { } } if (dg.m) viewPan = dg.p + (e.clientX - dg.x) * (window.devicePixelRatio || 1); });
