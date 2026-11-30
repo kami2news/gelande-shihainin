@@ -854,7 +854,7 @@ input[type=range] { accent-color: var(--ink); }
 .pbtn{right:60px}
 .pbtn:not(.on){opacity:.65}
 .pbtn.on{background:var(--sig,#e8591a);color:#fff;border-color:transparent}
-.kpi .kv{white-space:nowrap}
+.kpi .kv{white-space:nowrap;display:block;margin-bottom:0;padding:0;border:0}
 .kpi .kv small{display:inline;font-size:12px;margin-left:2px}
 .kpi .kv small{position:static;vertical-align:baseline;float:none;padding:0;margin-left:3px;line-height:1}
 .fac .alt{grid-column:2 / -1;justify-self:start;white-space:nowrap;writing-mode:horizontal-tb;margin-top:2px}
@@ -866,6 +866,75 @@ input[type=range] { accent-color: var(--ink); }
 .badge.clk[hidden]{display:none}
 
 @media (pointer: coarse) { .zbtn { padding: 7px 12px; } }
+
+/* ===== v60 画面の作り変え：スマホ＝ゲーム画面、PC＝経営ダッシュボード ===== */
+@media (max-width: 599px) {
+  #app { background: var(--bg); }
+  #app > .col-left > header, header { position: absolute; top: 0; left: 0; right: 0; z-index: 6; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 22px; background: linear-gradient(to bottom, rgba(6,16,26,.74), rgba(6,16,26,.42) 62%, rgba(6,16,26,0)); color: #fff; pointer-events: none; }
+  header button, header a { pointer-events: auto; }
+  header .resort { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  header .sub { color: rgba(255,255,255,.78); }
+  header .titlebar .mark { background: rgba(255,255,255,.92); color: #0f1f2b; }
+  header #menuBtn { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); min-height: 36px; }
+  header .stats { display: flex; gap: 6px; margin-top: 8px; border: 0 !important; padding: 0; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  header .stats::-webkit-scrollbar { display: none; }
+  header .stats .tile, header .stats .tile.t-money, header .stats .tile.t-rep { flex: none; display: flex; align-items: baseline; gap: 5px; padding: 3px 10px !important; border: 0 !important; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  header .stats .tile .k { color: rgba(255,255,255,.72); font-size: 10.5px; }
+  header .stats .tile .v, header .stats .tile .v.big { color: #fff; font-size: 13.5px !important; line-height: 1.5; }
+  header .stats .tile .v.neg { color: #ffb4a8; }
+  header .stats .tile .d { display: none !important; }
+  header .wx svg { width: 13px; height: 13px; }
+  .cstrip { display: none !important; }
+  .scene-wrap { margin: 0 !important; border-radius: 0 !important; }
+  .scene-wrap::after { border-radius: 0; }
+  #app[data-sheet="half"] #scene { height: max(176px, 46vh); height: max(176px, 46svh); }
+  #app[data-sheet="full"] #scene { height: calc(env(safe-area-inset-top, 0px) + 64px); }
+  #app[data-sheet="full"] header .stats, #app[data-sheet="full"] header .sub { display: none; }
+  #app[data-sheet="full"] .badge, #app[data-sheet="full"] .zbtn, #app[data-sheet="full"] .scene-msg { display: none; }
+  .badge.l, .badge.r { top: calc(env(safe-area-inset-top, 0px) + 88px); bottom: auto; font-size: 11px; padding: 3px 8px; }
+  .badge.r { right: 10px; } .badge.l { left: 10px; }
+  .badge.clk { top: calc(env(safe-area-inset-top, 0px) + 114px); bottom: auto; }
+  .zbtn { bottom: 52px; right: 10px; } #pinBtn { display: none; }
+  .controls { position: relative; z-index: 5; margin-top: -40px; padding: 0 10px 8px !important; }
+  .controls .play { padding: 4px; border-radius: 999px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgba(8,24,34,.28); }
+  .controls .play .btn, .controls .play .seg { border-radius: 999px; min-height: 36px; }
+  .controls .play .seg button { min-height: 36px; min-width: 32px; padding: 0 5px; font-size: 12px; }
+  .zbtn { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+  .controls .play #playBtn { min-width: 64px; }
+  .controls .play .grow { padding: 0 10px; font-size: 13px; }
+  .controls #startBtn { border-radius: 999px; box-shadow: 0 6px 20px rgba(8,24,34,.3); }
+  .scene-msg { bottom: 84px !important; }
+  .toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; pointer-events: none; }
+  #app[data-sheet="full"] .controls { margin-top: 0; padding-top: 8px !important; }
+  #app[data-sheet="full"] .controls .play { box-shadow: none; border: 1px solid var(--rule); }
+}
+@media (prefers-color-scheme: dark) { @media (max-width: 599px) { :root:not([data-theme="light"]) .controls .play { background: rgba(20,30,40,.82); } } }
+@media (max-width: 599px) { :root[data-theme="dark"] .controls .play { background: rgba(20,30,40,.82); } }
+
+@media (min-width: 1100px) {
+  html, body { height: 100%; overflow: hidden; }
+  body { padding: 0 !important; }
+  #app { display: grid; max-width: none; width: 100%; height: 100vh; min-height: 0; margin: 0; padding: 14px 22px 0; gap: 10px 24px;
+    grid-template-columns: 184px minmax(0, 1fr) clamp(400px, 31vw, 580px); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  header { grid-column: 1 / -1; grid-row: 1; }
+  .tabs { grid-column: 1; grid-row: 2 / 5; }
+  .scene-wrap { grid-column: 2; grid-row: 2; }
+  #scene { height: clamp(250px, 44vh, 540px) !important; width: 100%; aspect-ratio: auto; }
+  .controls { grid-column: 2; grid-row: 3; justify-self: center; align-self: center; margin-top: -34px; z-index: 4; position: relative; }
+  .dash { grid-column: 2; grid-row: 4; min-height: 0; overflow-y: auto; padding: 4px 4px 24px 0; }
+  .dash[hidden] { display: none; }
+  .dash .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dash .duo { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 32px; }
+  .panel { grid-column: 3; grid-row: 2 / 5; min-height: 0; overflow-y: auto; padding: 2px 6px 28px 24px; border-left: 1px solid var(--rule); }
+  .panel .duo { display: block; }
+  .panel .duo-b { margin-top: 18px; }
+  .panel .kpis { grid-template-columns: repeat(2, 1fr); }
+  .panel dl.kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #facs { display: block !important; }
+  .scene-msg { top: 12px; bottom: auto; }
+}
+.zbtn { min-height: 30px; padding: 5px 11px; }
+@media (min-width: 1100px) and (max-height: 760px) { #scene { height: clamp(220px, 40vh, 420px) !important; } }
 </style>
 <div id="app">
   <div class="col-left">
@@ -877,7 +946,7 @@ input[type=range] { accent-color: var(--ink); }
         </div>
         <button class="btn small" id="menuBtn" type="button">メニュー</button>
       </div>
-      <div class="stats">
+      <div class="stats" role="group" aria-label="主な指標" tabindex="0">
         <div class="tile t-money"><div class="k">資金</div><div class="v big" id="mMoney"></div><div class="d" id="mMoneyD"></div></div>
         <div class="tile t-rep"><div class="k">評判</div><div class="v"><span id="mRep"></span> <span class="stars" id="mStars"></span></div><div class="d" id="mRepD"></div></div>
         <div class="tile"><div class="k">来場者</div><div class="v" id="mVis"></div><div class="d" id="mVisD"></div></div>
@@ -913,6 +982,7 @@ input[type=range] { accent-color: var(--ink); }
   </div>
 
   <div class="col-right">
+    <section class="dash" id="dash" aria-label="経営の状況" hidden></section>
     <nav aria-label="操作メニュー" style="display:contents"><div class="tabs" role="tablist" aria-label="操作パネル">
       <button type="button" role="tab" data-tab="ops" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><path d="M4 20h16"/></svg></span><span class="tl">運営</span></button>
       <button type="button" role="tab" data-tab="lift" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 6"/><path d="M12.4 12.6v3M10 15.6h5v2.8h-5z"/></svg></span><span class="tl">索道</span></button>
@@ -2910,7 +2980,12 @@ const cv = $('scene'), cx = cv.getContext('2d');
 const cv2 = $('scene2'), cx2 = cv2.getContext('2d');
 let dpr = 1, zoomOn = false, zoomPan = 0, zoomPanY = 0, zoomK = 1, drawMode = false, drawPts = [], drawEval = null, drawing = false, drawKind = 'course', drawLift = null;
 function fitOne(c) { const r = c.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.max(2, Math.round(r.width * dpr)); c.height = Math.max(2, Math.round(r.height * dpr)); }
-function fit() { fitOne(cv); if (zoomOn) fitOne(cv2); }
+const HUD = { t: 0, b: 0 };
+function fit() {
+  const mob = window.matchMedia('(max-width: 599px)').matches, hd = document.querySelector('#app header');
+  HUD.t = mob && hd ? hd.offsetHeight * 0.72 : 0; HUD.b = mob ? 34 : 0;
+  fitOne(cv); if (zoomOn) fitOne(cv2);
+}
 
 const W = 800, H = 300, BASEY = 254;
 let PAD = 0, viewPan = 0;
@@ -3430,10 +3505,12 @@ function drawScene(dt, T) {
   if (!S) return; syncTerrain();
   animK = STEP[speed] >= 30000 ? 2 * Math.max(1, 60 / (STEP[speed] / 1000)) : ({ 15: 3, 10: 3.5, 5: 4.5 })[speed] || 3; const dtA = dt * animK; TA += dtA;
   const c = zoomOn ? cx2 : cx, el = zoomOn ? cv2 : cv;
-  const sc = Math.max(el.width / W, el.height / H) * (zoomOn && !drawMode ? zoomK : 1);
+  // スマホのゲーム画面：上の指標と下の操作ボタンに山やベースが隠れないよう、その分だけ余白をとる
+  const kd = el.width / Math.max(1, el.clientWidth), hudT = !zoomOn ? Math.min(HUD.t * kd, el.height * 0.4) : 0, hudB = !zoomOn ? Math.min(HUD.b * kd, el.height * 0.2) : 0;
+  const sc = Math.max(el.width / W, (el.height - hudT - hudB) / H) * (zoomOn && !drawMode ? zoomK : 1);
   { const n = visC(); PAD = clamp((n - 5) * 22, 0, 330); }
   let ox = (el.width - W * sc) / 2; { const lo = el.width - (W + PAD) * sc, hi = PAD * sc; let pn = (zoomOn ? zoomPan : viewPan); const o2 = clamp(ox + pn, Math.min(lo, hi), Math.max(lo, hi)); pn = o2 - ox; if (zoomOn) zoomPan = pn; else viewPan = pn; ox = o2; }
-  let oy = el.height - H * sc; if (zoomOn && !drawMode) { zoomPanY = clamp(zoomPanY, 0, Math.max(0, H * sc - el.height)); oy += zoomPanY; } else zoomPanY = 0;
+  let oy = el.height - H * sc - hudB; if (zoomOn && !drawMode) { zoomPanY = clamp(zoomPanY, 0, Math.max(0, H * sc - el.height)); oy += zoomPanY; } else zoomPanY = 0;
   el._tf = { sc, ox, oy };
   c.setTransform(sc, 0, 0, sc, ox, oy);
   const hv = slowHour(), dark = isDark(), wi = hv != null && !cutMode && S.phase !== 'pre' ? wxInfo(hv) : { a: curWeather(), b: curWeather(), bl: 0 }, w = wi.a, summer = S.phase === 'green' || S.phase === 'gend';
@@ -3447,7 +3524,7 @@ function drawScene(dt, T) {
   const gm = summer ? greenDate(S, Math.min(S.day, GREEN_LEN - 1)).getMonth() : 0, autumn = summer && gm >= 8 ? (gm === 8 ? 0.45 : 1) : 0;
 
   // 空
-  const skA = SKY[w] || SKY.fine, skB = SKY[wi.b] || skA, sk = wi.bl > 0 ? [lerpHex(skA[0], skB[0], wi.bl), lerpHex(skA[1], skB[1], wi.bl)] : skA, g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]); c.fillStyle = g; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40);
+  const skA = SKY[w] || SKY.fine, skB = SKY[wi.b] || skA, sk = wi.bl > 0 ? [lerpHex(skA[0], skB[0], wi.bl), lerpHex(skA[1], skB[1], wi.bl)] : skA, g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]); c.fillStyle = g; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600);
   if (w === 'clear' || w === 'fine') {
     const sg = c.createRadialGradient(sunX, sunY, 4, sunX, sunY, 70); sg.addColorStop(0, 'rgba(255,244,190,.95)'); sg.addColorStop(1, 'rgba(255,244,190,0)');
     c.fillStyle = sg; c.beginPath(); c.arc(sunX, sunY, 70, 0, 7); c.fill(); c.fillStyle = sunK < 0.12 || sunK > 0.88 ? '#ffd9a0' : '#fff6c8'; c.beginPath(); c.arc(sunX, sunY, 16, 0, 7); c.fill();
@@ -3726,7 +3803,7 @@ function drawScene(dt, T) {
   // ベースエリア
   const slotsAll = Math.round(14 + FAC.parking.val[S.lv.parking] / 3600 * 30);
   const PLH = 9 + Math.ceil(Math.min(slotsAll, MAXCAR) / 14) * 11;
-  const gg = c.createLinearGradient(0, GROUND, 0, H); if (summer) { gg.addColorStop(0, '#7fb35a'); gg.addColorStop(1, '#4f8a42'); } else { gg.addColorStop(0, '#f3f8fc'); gg.addColorStop(1, '#c8dae7'); } c.fillStyle = gg; c.fillRect(-PAD, GROUND, W + 2 * PAD, H - GROUND + 1);
+  const gg = c.createLinearGradient(0, GROUND, 0, H); if (summer) { gg.addColorStop(0, '#7fb35a'); gg.addColorStop(1, '#4f8a42'); } else { gg.addColorStop(0, '#f3f8fc'); gg.addColorStop(1, '#c8dae7'); } c.fillStyle = gg; c.fillRect(-PAD, GROUND, W + 2 * PAD, H - GROUND + 200);
   c.fillStyle = 'rgba(52,86,108,.25)'; c.fillRect(-PAD, GROUND, W + 2 * PAD, 1);
   if (summer) {
     c.fillStyle = 'rgba(40,90,40,.10)'; for (let k = 0; k < 10; k++) { const sx = 270 + k * 52; if (k % 2) c.fillRect(sx, GROUND + 1, 26, H - GROUND); }
@@ -3871,11 +3948,11 @@ function drawScene(dt, T) {
   // 朝焼け・夕焼けの色かぶり
   if (!dark && (!reduceMotion || hv != null)) {
     const gold = tod < 0.1 ? 1 - tod / 0.1 : tod > 0.5 && tod < 0.62 ? (tod - 0.5) / 0.12 : tod >= 0.62 && tod < 0.7 ? 1 - (tod - 0.62) / 0.08 : 0;
-    if (gold > 0.01) { const gg2 = c.createLinearGradient(0, 0, 0, H), dawn = tod < 0.3; gg2.addColorStop(0, dawn ? `rgba(255,150,140,${(0.5 * gold).toFixed(3)})` : `rgba(255,100,50,${(0.55 * gold).toFixed(3)})`); gg2.addColorStop(0.7, `rgba(255,176,90,${(0.45 * gold).toFixed(3)})`); gg2.addColorStop(1, `rgba(255,214,150,${(0.2 * gold).toFixed(3)})`); c.fillStyle = gg2; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40); }
+    if (gold > 0.01) { const gg2 = c.createLinearGradient(0, 0, 0, H), dawn = tod < 0.3; gg2.addColorStop(0, dawn ? `rgba(255,150,140,${(0.5 * gold).toFixed(3)})` : `rgba(255,100,50,${(0.55 * gold).toFixed(3)})`); gg2.addColorStop(0.7, `rgba(255,176,90,${(0.45 * gold).toFixed(3)})`); gg2.addColorStop(1, `rgba(255,214,150,${(0.2 * gold).toFixed(3)})`); c.fillStyle = gg2; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600); }
   }
   // 夜（ダークテーマ）と照明
-  if (dark) { c.fillStyle = 'rgba(6,14,28,.46)'; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40); }
-  else if (nightT > 0) { c.fillStyle = `rgba(12,20,50,${(0.52 * nightT).toFixed(2)})`; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40); }
+  if (dark) { c.fillStyle = 'rgba(6,14,28,.46)'; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600); }
+  else if (nightT > 0) { c.fillStyle = `rgba(12,20,50,${(0.52 * nightT).toFixed(2)})`; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600); }
   if (S.lv.lights > 0) {
     for (let i = 0; i < Math.min(nC, S.lv.lights + 1); i++) {
       const p = pathOf(i);
@@ -3886,7 +3963,7 @@ function drawScene(dt, T) {
   finishGrade(c, el, dark || nightT > 0.3); c.setTransform(sc, 0, 0, sc, ox, oy);
   if (cutT > 0) {
     cutT -= dt; const k = cutT > 0.5 ? 1 : clamp(cutT / 0.5, 0, 1);
-    c.fillStyle = `rgba(10,20,32,${(k * 0.92).toFixed(3)})`; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40);
+    c.fillStyle = `rgba(10,20,32,${(k * 0.92).toFixed(3)})`; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600);
     if (cutMode && S.last) { c.save(); c.globalAlpha = k; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 22px "Zen Kaku Gothic New","Hiragino Sans",sans-serif'; c.fillText(S.last.label + '　' + (S.last.tag || ''), W / 2, 118); c.font = '500 14px "Zen Kaku Gothic New","Hiragino Sans",sans-serif'; c.fillStyle = '#c8d6e0'; c.fillText((WXN[curWeather()] || '') + '　' + CUTH[cutIdx][1] + 'の様子', W / 2, 146); c.restore(); }
   }
   if (pinsOn) drawPins(c, sc);
@@ -4477,10 +4554,21 @@ function renderLog() {
   $('logs').innerHTML = S.log.length ? S.log.map(e => { const d = new Date(2026 + e.season - 1, 11, 1 + e.d); return `<li class="${e.kind}"><span class="dd">${d.getMonth() + 1}/${d.getDate()}</span><span class="t">${esc(e.txt)}</span></li>`; }).join('') : '<li><span></span><span class="empty">まだ記録はありません</span></li>';
 }
 const subSel = {};
+// PC（幅1100px以上）では「状況」を眺めの下に常時表示し、右のパネルは操作に使う
+const DASH_MQ = window.matchMedia('(min-width: 1100px)');
+function dashOn() { return DASH_MQ.matches; }
+function placeDash(evt) {
+  const d = $('dash'), pane = $('tab-ops'); if (!d || !pane) return;
+  const a = document.querySelector('#dash > [data-sub="a"]') || pane.querySelector(':scope > [data-sub="a"]'); if (!a) return;
+  if (dashOn()) { if (a.parentElement !== d) d.appendChild(a); a.classList.remove('sub-off'); d.hidden = false; }
+  else { if (a.parentElement !== pane) { const bar = pane.querySelector(':scope > .subtabs'); pane.insertBefore(a, bar ? bar.nextSibling : pane.firstChild); } d.hidden = true; }
+  if (evt && S) { applySubs(); fit(); }
+}
+DASH_MQ.addEventListener ? DASH_MQ.addEventListener('change', placeDash) : DASH_MQ.addListener(placeDash);
 function isSummer() { return !!S && (S.phase === 'green' || S.phase === 'gend'); }
 function applySubs() {
   const pane = $('tab-' + tab); if (!pane) return; const spec = (isSummer() && pane.dataset.subsS) || pane.dataset.subs; if (!spec) return;
-  const items = spec.split('|').map(s => s.split(':')); if (!subSel[tab] || !items.some(x => x[0] === subSel[tab])) subSel[tab] = items[0][0];
+  let items = spec.split('|').map(s => s.split(':')); if (tab === 'ops' && dashOn()) items = items.filter(x => x[0] !== 'a'); if (!subSel[tab] || !items.some(x => x[0] === subSel[tab])) subSel[tab] = items[0][0];
   let bar = pane.querySelector(':scope > .subtabs');
   if (!bar) { bar = document.createElement('div'); bar.className = 'subtabs'; bar.setAttribute('role', 'tablist'); { const fn = pane.querySelector(':scope > .fnav'); pane.insertBefore(bar, fn ? fn.nextSibling : pane.firstChild); }
     bar.addEventListener('click', e => { const bt = e.target.closest('button[data-st]'); if (!bt) return; subSel[tab] = bt.dataset.st; applySubs(); const m = $('panel'); if (m) m.scrollTop = 0; }); }
@@ -4509,7 +4597,7 @@ function syncPhaseTabs() {
 function renderTab() { syncPhaseTabs(); renderTab0(); renderWorks(); applySubs(); }
 function renderTab0() { if (tab === 'ops') updateOps(); else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr(); else if (tab === 'mgmt') renderMgmt(); else if (tab === 'fin') renderFin(); else renderLog(); }
 function renderAll() {
-  syncTerrain(); renderHUD(); renderControls(); renderTab(); }
+  syncTerrain(); placeDash(); renderHUD(); renderControls(); renderTab(); }
 
 /* ================= モーダル ================= */
 const sheet = $('sheet');
@@ -4712,11 +4800,11 @@ function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('
 
 /* --- スマホのボトムシート（無段階ドラッグ＋3か所に吸着） --- */
 const COURSE_N = CRS_N;
-const SHEETS = ['peek', 'half', 'full'], SH_MIN = 56, SH_HALF = 176;
+const SHEETS = ['peek', 'half', 'full'], SH_MIN = 64; let SH_HALF = 176; const shHalf = () => (SH_HALF = Math.round(Math.max(176, window.innerHeight * 0.46)));
 function sheetState() { return $('app').dataset.sheet || 'half'; }
 function sheetMobile() { return window.matchMedia('(max-width: 599px)').matches; }
 function sheetMax() { const sc = $('scene'), pn = $('panel'), hid = getComputedStyle(pn).display === 'none'; return sc.getBoundingClientRect().height + (hid ? 0 : pn.clientHeight - 24); }
-function sheetTarget(s, mx) { return s === 'peek' ? mx : s === 'full' ? SH_MIN : SH_HALF; }
+function sheetTarget(s, mx) { shHalf(); return s === 'peek' ? mx : s === 'full' ? SH_MIN : SH_HALF; }
 function sheetAnim(h, state) {
   const app = $('app'), sc = $('scene'), cur = sc.getBoundingClientRect().height;
   if (!sheetMobile()) { app.dataset.sheet = state; return; }
@@ -4732,7 +4820,7 @@ function setSheet(s) { if (!SHEETS.includes(s)) return; if (!sheetMobile()) { $(
   const g = $('grip'); if (!g) return; const app = $('app'), sc = $('scene');
   let st = null;
   g.addEventListener('pointerdown', e => {
-    if (!sheetMobile() || e.button > 0) return; app.classList.remove('snap');
+    if (!sheetMobile() || e.button > 0) return; shHalf(); app.classList.remove('snap');
     const wasPeek = sheetState() === 'peek', h0 = sc.getBoundingClientRect().height;
     if (wasPeek) $('panel').style.display = 'block';
     const mx = wasPeek ? h0 : sheetMax(); sc.style.height = h0 + 'px'; app.dataset.sheet = 'drag';
@@ -4868,7 +4956,7 @@ $('zoom').addEventListener('click', e => { if (e.target === $('zoom')) closeZoom
   cv2.addEventListener('pointermove', e => { if (drawMode) { if (!drawing) return; const w = toWorld(cv2, e), l = drawPts[drawPts.length - 1]; if (!w) return; if (drawKind !== 'course') { drawPts = [drawPts[0], w]; return; } if (Math.hypot(w[0] - l[0], w[1] - l[1]) > 2) drawPts.push(w); return; } if (drag) { const k = window.devicePixelRatio || 1; if (Math.abs(e.clientX - drag.x) > 5 || Math.abs(e.clientY - drag.y) > 5) drag.moved = true; zoomPan = drag.p + (e.clientX - drag.x) * k; zoomPanY = drag.py + (e.clientY - drag.y) * k; } });
   cv2.addEventListener('pointerup', e => { if (drawMode) { if (!drawing) return; drawing = false; if (drawKind !== 'course') { drawEval = drawPts.length === 2 ? evalLift(S, drawPts[0], drawPts[1], drawLift && drawLift.id) : null; } else drawEval = drawPts.length > 3 ? evalCourse(S, drawPts) : null; if (!drawEval) drawPts = []; updateDrawBar(); return; } if (drag && !drag.moved && Math.abs(e.clientY - drag.y) < 6) tapScene(cv2, e); drag = null; });
   { let dg = null;
-    cv.addEventListener('pointerdown', e => { if (PAD <= 0) return; dg = { x: e.clientX, p: viewPan, m: false }; });
+    cv.addEventListener('pointerdown', e => { const f = cv._tf; if (!f || cv.width >= (W + 2 * PAD) * f.sc - 2) return; dg = { x: e.clientX, p: viewPan, m: false }; });
     cv.addEventListener('pointermove', e => { if (!dg) return; if (Math.abs(e.clientX - dg.x) > 5) { dg.m = true; try { cv.setPointerCapture(e.pointerId); } catch (_) { } } if (dg.m) viewPan = dg.p + (e.clientX - dg.x) * (window.devicePixelRatio || 1); });
     const end = () => { if (dg && dg.m) { cv._noTap = Date.now(); } dg = null; };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
