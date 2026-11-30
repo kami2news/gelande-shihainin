@@ -947,6 +947,8 @@ input[type=range] { accent-color: var(--ink); }
 #app.g3d #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
 #app.g3d .scene-wrap::after { display: none; }
 #app.g3d #pinBtn { display: none; }
+#app.g3big .scene-wrap { position: fixed !important; inset: 16px; height: auto !important; z-index: 60; border-radius: 10px; box-shadow: 0 0 0 100vmax rgba(6,14,22,.55), 0 20px 60px rgba(0,0,0,.4); }
+#app.g3big .controls { z-index: 61; position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); margin: 0; }
 @media (min-width: 1100px) { #app.g3d .scene-wrap { height: clamp(250px, 44vh, 540px); } }
 @media (min-width: 1100px) and (max-height: 760px) { #app.g3d .scene-wrap { height: clamp(220px, 40vh, 420px); } }
 </style>
@@ -5138,7 +5140,16 @@ let THREE, OrbitControls, Sky, EffectComposer, RenderPass, UnrealBloomPass, Outp
 let G = null, ON = false, BUILT = false, LOADING = false;
 const pref = () => { try { return localStorage.getItem('gelande-3d') !== '0'; } catch (e) { return true; } };
 const setPref = v => { try { localStorage.setItem('gelande-3d', v ? '1' : '0'); } catch (e) { } };
-function boot() { G = window.G3; if (!G) return; const b = document.getElementById('g3Btn'); if (b) { b.hidden = !MQ.matches; b.addEventListener('click', () => { setPref(!ON); ON ? stop() : start(); }); } if (MQ.matches && pref()) start(); MQ.addEventListener('change', () => { if (b) b.hidden = !MQ.matches; if (!MQ.matches) stop(); else if (pref()) start(); }); }
+// 3D表示中の「拡大」は、2Dの拡大画面ではなく3Dの眺めを画面いっぱいに広げる
+function setBig(on) {
+  const app = document.getElementById('app'), z = document.getElementById('zoomBtn'); app.classList.toggle('g3big', !!on);
+  if (z) { z.textContent = on ? '元に戻す' : '拡大'; z.setAttribute('aria-label', on ? '拡大表示を閉じる' : 'ゲレンデを拡大表示'); }
+  if (on && R.cv) try { R.cv.focus({ preventScroll: true }); } catch (e) { }
+  setTimeout(resize, 30);
+}
+function boot() { G = window.G3; if (!G) return;
+  const zb = document.getElementById('zoomBtn'); if (zb) zb.addEventListener('click', e => { if (!ON) return; e.stopImmediatePropagation(); e.preventDefault(); setBig(!document.getElementById('app').classList.contains('g3big')); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('app').classList.contains('g3big')) { e.preventDefault(); setBig(false); } }); const b = document.getElementById('g3Btn'); if (b) { b.hidden = !MQ.matches; b.addEventListener('click', () => { setPref(!ON); ON ? stop() : start(); }); } if (MQ.matches && pref()) start(); MQ.addEventListener('change', () => { if (b) b.hidden = !MQ.matches; if (!MQ.matches) stop(); else if (pref()) start(); }); }
 if (window.G3) boot(); else window.addEventListener('g3-ready', boot, { once: true });
 
 async function start() {
@@ -5155,7 +5166,7 @@ async function start() {
   } catch (e) { console.warn('3D描画を使えないため2Dで表示します', e); ON = false; G.set3D(false); }
   LOADING = false; syncBtn();
 }
-function stop() { if (!ON) return; ON = false; if (R.cv) R.cv.hidden = true; G.set3D(false); syncBtn(); }
+function stop() { if (!ON) return; setBig(false); ON = false; if (R.cv) R.cv.hidden = true; G.set3D(false); syncBtn(); }
 function syncBtn() { const b = document.getElementById('g3Btn'); if (!b) return; b.textContent = ON ? '2Dで表示' : '3Dで表示'; b.setAttribute('aria-pressed', String(ON)); }
 
 /* ---------- ノイズ ---------- */
