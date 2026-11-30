@@ -5207,7 +5207,7 @@ function build() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); R.scene = scene; scene.fog = new THREE.Fog(0xcfe0ee, 900, 4200);
-  const camera = new THREE.PerspectiveCamera(36, 2, 1, 12000); R.camera = camera;
+  const camera = new THREE.PerspectiveCamera(36, 2, 1, 16000); R.camera = camera;
   const controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = 0.07; controls.maxPolarAngle = 1.47; controls.minDistance = 20; controls.maxDistance = 2600; controls.listenToKeyEvents(cv); controls.keyPanSpeed = 22; R.controls = controls;
   camera.position.set(80, 95, 760); controls.target.set(0, 85, -40); controls.update();
   const sky = new Sky(); sky.scale.setScalar(30000); scene.add(sky); R.sky = sky; const su = sky.material.uniforms; su.turbidity.value = 3; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
@@ -5247,6 +5247,14 @@ function buildTerrain() {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) hg[y * S + x] = fbm(x / 16, y / 16, 4) + 0.4 * fbm(x / 4, y / 4, 2);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const hx = hg[y * S + (x + 1) % S] - hg[y * S + (x + S - 1) % S], hy = hg[((y + 1) % S) * S + x] - hg[((y + S - 1) % S) * S + x], i = (y * S + x) * 4, v = new THREE.Vector3(-hx * 3, -hy * 3, 1).normalize(); im.data[i] = (v.x * 0.5 + 0.5) * 255; im.data[i + 1] = (v.y * 0.5 + 0.5) * 255; im.data[i + 2] = (v.z * 0.5 + 0.5) * 255; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); const nt = new THREE.CanvasTexture(cv); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(220, 170); nt.anisotropy = 8;
+  { // 遠くの山並み（ぐるりと囲む）
+    const NA = 260, NR = 46, pa = [], ca = [], ix = [], SN = new THREE.Color(0xeef3f8), RK = new THREE.Color(0x6b7682), RKD = new THREE.Color(0x4a5561), FO = new THREE.Color(0x3d5a52), cc = new THREE.Color();
+    for (let i = 0; i <= NA; i++) { const th = -Math.PI + 2 * Math.PI * i / NA; for (let j = 0; j <= NR; j++) { const r = 2500 + 5200 * j / NR, X = Math.sin(th) * r, Z = -Math.cos(th) * r - 300; const env = Math.sin(Math.PI * Math.pow(j / NR, 0.75)) * (0.55 + 0.45 * Math.max(0, Math.cos(th))) * smooth(-0.92, -0.35, Math.cos(th)); let h = (Math.pow(ridged(X * 0.00042 + 11, Z * 0.00042 + 3, 5), 1.6) * 1.6 - 0.2) * 1050 * env + fbm(X * 0.0012, Z * 0.0012, 4) * 220 * env; h = Math.max(-20, h);
+        pa.push(X, h, Z); const snowL = 380 + fbm(X * 0.003, Z * 0.003, 3) * 200; cc.copy(h > snowL ? SN : h > snowL - 180 ? RK.clone().lerp(SN, (h - snowL + 180) / 180 * 0.7) : h > 250 ? RKD : FO); ca.push(cc.r, cc.g, cc.b); } }
+    for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j, b = a + NR + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(ca, 3)); fg.setIndex(ix); fg.computeVertexNormals();
+    { const nn = fg.attributes.normal; let sy = 0; for (let i = 0; i < nn.count; i++) sy += nn.getY(i); if (sy < 0) { fg.setIndex(ix.map((v, i) => ix[i - (i % 3) + (2 - (i % 3))])); fg.computeVertexNormals(); } }
+    const far = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })); far.receiveShadow = false; R.scene.add(far); R.far = far; }
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, normalMap: nt, normalScale: new THREE.Vector2(0.95, 0.95) })); mesh.receiveShadow = true; mesh.castShadow = true; R.scene.add(mesh); R.ground = mesh; R.pick = [mesh];
 }
 function colorTerrain(st) {
@@ -5381,6 +5389,13 @@ function buildLifts() {
       if (ty === 'ropeway') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 4, 1, true), new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.5, metalness: 0.6, wireframe: true })); m.position.set(tw.x, tw.g + h / 2, tw.z); m.rotation.y = ang + Math.PI / 4; lg.add(m); const m2 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 4), new THREE.MeshStandardMaterial({ color: 0x6d767e, transparent: true, opacity: 0.25 })); m2.position.copy(m.position); m2.rotation.y = m.rotation.y; lg.add(m2); }
       else { const pole = new THREE.Mesh(new THREE.CylinderGeometry(ty === 'rope' ? 0.08 : 0.3, ty === 'rope' ? 0.1 : 0.55, h, 10), R.steel); pole.position.set(tw.x, tw.g + h / 2, tw.z); pole.castShadow = true; lg.add(pole); }
       const arm = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 1.4, 0.45, 0.5), R.steel); arm.position.set(tw.x, tw.top + 0.3, tw.z); arm.rotation.y = ang; arm.castShadow = true; lg.add(arm);
+      if (ty !== 'ropeway' && ty !== 'rope') { const tg = new THREE.Group(); tg.position.set(tw.x, tw.top, tw.z); tg.rotation.y = ang; lg.add(tg);
+        // 滑車の列（左右）・腕の筋交い・点検はしご・基礎
+        [-1, 1].forEach(sd => { const bx = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 2.6), R.dark); bx.position.set(sd * cf.sep, -0.15, 0); tg.add(bx); for (let w = 0; w < 4; w++) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 12), R.steel); wh.rotation.z = Math.PI / 2; wh.position.set(sd * cf.sep, -0.32, -0.95 + w * 0.63); tg.add(wh); }
+          const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, Math.hypot(cf.sep, 1.4)), R.steel); br.position.set(sd * cf.sep / 2, -0.4, 0); br.rotation.set(0, Math.PI / 2, sd * 0.0); br.rotation.z = 0; br.lookAt(br.position.clone().add(new THREE.Vector3(sd * cf.sep, -1.4, 0))); tg.add(br); });
+        const lad = new THREE.Mesh(new THREE.BoxGeometry(0.42, h - 1, 0.05), R.dark); lad.position.set(0, -h / 2 + 0.2, 0.62); tg.add(lad);
+        const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 0.9, 10), R.stoneMat || (R.stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 1 }))); ft.position.set(0, -h + 0.2, 0); tg.add(ft);
+        const top2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.6), R.steel); top2.position.set(0, 0.85, 0); tg.add(top2); tg.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
       if (ty !== 'rope') { const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), R.lampMat); lamp.position.set(tw.x, tw.top + 1.1, tw.z); lg.add(lamp); }
     });
     // 駅舎（デタッチャブルは長い覆い、固定循環は滑車、ゴンドラ・ロープウェイは建屋）
@@ -5427,6 +5442,7 @@ function updLifts(now) {
 }
 
 /* ---------- 人 ---------- */
+const _ml = () => R._ml || (R._ml = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]);
 const PANTS = [0x1f2833, 0x2c3e50, 0x3b3f45, 0x5b4a3a, 0x1e3d32, 0xe9edf0, 0x46336b], HELM = [0xf4f6f8, 0x1c232b, 0xc0392b, 0x2b82c6, 0xe8a33d];
 function poseGeos(kind) {
   const J = [], Pn = [], Hm = [], Sk = [], Gear = [], add = (a, g, x, y, z, rx = 0, rz = 0) => { g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); a.push(g.toNonIndexed()); };
@@ -5437,7 +5453,7 @@ function poseGeos(kind) {
     add(Gear, new THREE.BoxGeometry(0.1, 0.04, 1.75), -0.14, 0.02, 0.1); add(Gear, new THREE.BoxGeometry(0.1, 0.04, 1.75), 0.14, 0.02, 0.1); add(Gear, new THREE.CylinderGeometry(0.015, 0.015, 1.2, 4), -0.42, 0.65, -0.05, -0.5); add(Gear, new THREE.CylinderGeometry(0.015, 0.015, 1.2, 4), 0.42, 0.65, -0.05, -0.5);
   } else if (kind === 'stand') {
     add(J, new THREE.CapsuleGeometry(0.24, 0.55, 3, 8), 0, 1.25, 0); add(J, new THREE.CapsuleGeometry(0.08, 0.5, 2, 6), -0.33, 1.15, 0, 0, 0.12); add(J, new THREE.CapsuleGeometry(0.08, 0.5, 2, 6), 0.33, 1.15, 0, 0, -0.12);
-    add(Pn, new THREE.CapsuleGeometry(0.11, 0.55, 2, 6), -0.13, 0.5, 0); add(Pn, new THREE.CapsuleGeometry(0.11, 0.55, 2, 6), 0.13, 0.5, 0); add(Pn, new THREE.BoxGeometry(0.22, 0.25, 0.36), -0.13, 0.12, 0.04); add(Pn, new THREE.BoxGeometry(0.22, 0.25, 0.36), 0.13, 0.12, 0.04);
+    add(Pn, new THREE.CapsuleGeometry(0.13, 0.12, 2, 8), 0, 0.86, 0, 0, Math.PI / 2);
     add(Hm, new THREE.SphereGeometry(0.19, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), 0, 1.86, 0.02); add(Sk, new THREE.SphereGeometry(0.155, 10, 8), 0, 1.8, 0.04);
     add(Gear, new THREE.BoxGeometry(0.08, 1.75, 0.04), 0.35, 1.45, -0.2, 0, -0.25); add(Gear, new THREE.BoxGeometry(0.08, 1.75, 0.04), 0.43, 1.42, -0.2, 0, -0.25);
   } else {
@@ -5446,24 +5462,28 @@ function poseGeos(kind) {
     add(Hm, new THREE.SphereGeometry(0.19, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), 0, -2.62, -0.1); add(Sk, new THREE.SphereGeometry(0.155, 10, 8), 0, -2.68, -0.08);
     add(Gear, new THREE.BoxGeometry(0.1, 0.04, 1.7), -0.13, -4.42, 0.9); add(Gear, new THREE.BoxGeometry(0.1, 0.04, 1.7), 0.13, -4.42, 0.9);
   }
-  return { J: mergeGeometries(J), P: mergeGeometries(Pn), H: mergeGeometries(Hm), S: mergeGeometries(Sk), G: mergeGeometries(Gear) };
+  const out = { J: mergeGeometries(J), P: mergeGeometries(Pn), H: mergeGeometries(Hm), S: mergeGeometries(Sk), G: mergeGeometries(Gear) };
+  if (kind === 'stand') { const leg = () => mergeGeometries([new THREE.CapsuleGeometry(0.11, 0.5, 2, 6).translate(0, -0.38, 0).toNonIndexed(), new THREE.BoxGeometry(0.22, 0.25, 0.36).translate(0, -0.74, 0.04).toNonIndexed()]); out.LL = leg(); out.LR = leg(); }
+  return out;
 }
-function crowd(kind, n) { const g = poseGeos(kind), mats = { J: new THREE.MeshStandardMaterial({ roughness: 0.6 }), P: new THREE.MeshStandardMaterial({ roughness: 0.8 }), H: new THREE.MeshStandardMaterial({ roughness: 0.3 }), S: new THREE.MeshStandardMaterial({ color: 0xe9c3a0, roughness: 0.7 }), G: new THREE.MeshStandardMaterial({ roughness: 0.4 }) }, o = {};
+function crowd(kind, n) { const g = poseGeos(kind), mats0 = { J: new THREE.MeshStandardMaterial({ roughness: 0.6 }), P: new THREE.MeshStandardMaterial({ roughness: 0.8 }), H: new THREE.MeshStandardMaterial({ roughness: 0.3 }), S: new THREE.MeshStandardMaterial({ color: 0xe9c3a0, roughness: 0.7 }), G: new THREE.MeshStandardMaterial({ roughness: 0.4 }) }, o = {};
+  const mats = Object.assign({ LL: mats0.P, LR: mats0.P }, mats0);
   for (const k in g) { o[k] = new THREE.InstancedMesh(g[k], mats[k], n); o[k].castShadow = true; o[k].instanceMatrix.setUsage(THREE.DynamicDrawUsage); o[k].count = 0; R.scene.add(o[k]); }
-  const c = new THREE.Color(); for (let i = 0; i < n; i++) { o.J.setColorAt(i, c.setHex(0xffffff)); o.P.setColorAt(i, c.setHex(PANTS[(i * 3) % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(i * 7) % HELM.length])); o.G.setColorAt(i, c.setHex([0x1c2a36, 0xc0392b, 0x2b82c6, 0xe8eef2, 0x2a9d63][(i * 5) % 5])); } return o; }
+  const c = new THREE.Color(); for (let i = 0; i < n; i++) { o.J.setColorAt(i, c.setHex(0xffffff)); o.P.setColorAt(i, c.setHex(PANTS[(i * 3) % PANTS.length])); if (o.LL) { o.LL.setColorAt(i, c); o.LR.setColorAt(i, c); } o.H.setColorAt(i, c.setHex(HELM[(i * 7) % HELM.length])); o.G.setColorAt(i, c.setHex([0x1c2a36, 0xc0392b, 0x2b82c6, 0xe8eef2, 0x2a9d63][(i * 5) % 5])); } return o; }
 function buildPeople() { R.ppl = { ski: crowd('ski', 320), stand: crowd('stand', 320), seat: crowd('seat', 400) }; }
 const colHash = s => { if (!s._c3) { s._c3 = parseInt((s.col || '#ff7a33').slice(1), 16); } return s._c3; };
 function updPeople(dt, st) {
   const S = G.S, sk = G.skiers, cnt = { ski: 0, stand: 0, seat: 0 }, c = new THREE.Color();
   const PS = R.pscale || (R.pscale = new THREE.Vector3(1.45, 1.45, 1.45));
-  const put = (kind, s, p, yaw, pitch, roll) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); };
+  const put = (kind, s, p, yaw, pitch, roll) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
+      t.makeRotationX(sw); a.makeTranslation(-0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LL.setMatrixAt(i, b2); t.makeRotationX(-sw); a.makeTranslation(0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LR.setMatrixAt(i, b2); } };
   for (const s of sk) {
     if (s.hid || s.gone) continue;
     if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); put('stand', s, p, s._yaw || 0, 0, 0); continue; }
     if (s.st === 'ride') { const ty = S.lifts[s.li] && S.lifts[s.li].type; if (ty === 'pair' || ty === 'quad' || ty === 'six' || ty === 'triple') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = { pair: 2, triple: 3, quad: 4, six: 6 }[ty], off = (s.z - (n - 1) / 2) * 0.82; const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
       if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') continue; }
     if (s.x == null) continue;
-    const xz = to3(s.x, s.y), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]) + 0.3, xz[1]); const turn = trackYaw(s, p);
+    const xz = to3(s.x, s.y), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]) + 0.3, xz[1]); const mv = s._p3 ? Math.hypot(p.x - s._p3.x, p.z - s._p3.z) : 0; s._spd = (s._spd || 0) * 0.85 + (dt > 0 ? Math.min(4, mv / dt) : 0) * 0.15; s._wph = (s._wph || 0) + mv * 2.6; const turn = trackYaw(s, p);
     if (s.st === 'walk' || s.st === 'q' || s.st === 'rest' || s.st === 'ride') put('stand', s, p, s._yaw || 0, 0, 0);
     else if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25), s._yaw || 0, 0, 1.35);
     else put('ski', s, p, s._yaw || 0, 0.12, clamp(-turn * 0.9, -0.6, 0.6));
@@ -5562,14 +5582,14 @@ function buildFlakes() { const n = 9000, g = new THREE.BufferGeometry(), a = new
 
 /* ---------- 時刻・天気・季節 ---------- */
 function applyEnv(st, now) {
-  const h = st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
+  const h = st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = window.__W3 || st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
   const k = clamp((h - 6) / 12, 0, 1), elev = night ? -14 : Math.max(2.5, Math.sin(k * Math.PI) * 38), az = lerp(70, -70, k);
   const sv = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az)); R.sky.material.uniforms.sunPosition.value.copy(sv);
   R.sky.material.uniforms.turbidity.value = over ? 12 : dusk ? 6 : 3; R.sky.material.uniforms.rayleigh.value = night ? 0.15 : over ? 3 : dusk ? 2.4 : 1.4; R.sky.visible = !night;
   if (night) R.sun.position.set(-700, 1000, 500); else R.sun.position.copy(sv.clone().multiplyScalar(1800).add(new THREE.Vector3(0, 0, -100)));
   R.sun.color.setHex(night ? 0x9db4ff : dusk ? 0xffc79e : 0xfff2de); R.sun.intensity = night ? 0.3 : over ? 0.8 : dusk ? 1.6 : 3.1;
   R.hemi.color.setHex(night ? 0x2a3b66 : dusk ? 0x9fb4d8 : 0xcfe6ff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x4a5a3a : 0x4d5a66); R.hemi.intensity = night ? 0.5 : over ? 1.6 : 0.9;
-  const fogC = night ? 0x0d1628 : dusk ? 0xc8a8a0 : over ? 0xc5ced6 : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 900; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2400 : 4200;
+  const fogC = night ? 0x0d1628 : dusk ? 0xc8a8a0 : over ? 0xc5ced6 : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 1100; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2600 : 9500;
   R.scene.background = night ? new THREE.Color(0x0a1222) : null; R.renderer.toneMappingExposure = night ? 0.85 : dusk ? 0.7 : over ? 0.75 : 0.62;
   const lit = night || dusk, lightsOn = night && G.S.lv.lights > 0; R.bloom.strength = night ? 0.8 : dusk ? 0.3 : 0;
   R.winMat.emissiveIntensity = lit ? 2.2 : 0; (R.signs || []).forEach(m => m.emissiveIntensity = lit ? 0.6 : 0);
