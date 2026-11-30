@@ -640,6 +640,8 @@ input[type=range] { accent-color: var(--ink); }
   .grip { height: 32px; }
 }
 
+.logs.vc li { grid-template-columns: 92px minmax(0, 1fr); }
+.logs.vc .dd { font-size: 11.5px; }
 .roi { font-size: 12px; color: var(--accent); font-weight: 600; }
 .roi.muted { color: var(--muted); font-weight: 400; }
 
@@ -1007,6 +1009,7 @@ input[type=range] { accent-color: var(--ink); }
       </section>
 
       <section class="pane" id="tab-log" role="tabpanel">
+        <div class="card" id="voices"></div>
         <ul class="logs" id="logs"></ul>
       </section>
     </main>
@@ -1502,7 +1505,7 @@ function newState(loc, name, mode, diff) {
   log(s, `${name}、開業準備スタート。12/1の開幕までに設備を整えよう。`, 'info');
   return s;
 }
-function startSeason(s) { finishWorks(s); payInsurance(s); lifecycle(s); s.phase = 'season'; s.day = 0; initForecast(s); sellPass(s); log(s, `第${s.season}シーズン開幕！`, 'info'); }
+function startSeason(s) { finishWorks(s); payInsurance(s); lifecycle(s); s.vtally = {}; s.phase = 'season'; s.day = 0; initForecast(s); sellPass(s); log(s, `第${s.season}シーズン開幕！`, 'info'); }
 /* ---------- 索道の法定検査と大規模改修 ----------
    索道は毎年の定期検査が義務。搬器・ワイヤロープ等の大規模改修は20年・30年目の節目に必要（建設費の約15%）。
    更新（建て替え）すれば経過年数が0に戻り、改修は不要になる。積立金があればまず充当する。 */
@@ -1666,14 +1669,14 @@ function simulateDay(s) {
   ops *= dfOf(s).cost; upk *= dfOf(s).cost;
   // 事故
   let incident = false;
-  if (open && R() < STAFF[c.staff].inc * (techOn(s, 'safe') ? 0.4 : 1) * (w === 'blizzard' ? 2 : 1) * staffFx(s, 'patrol')) { incident = true; other += (60 + R() * 140) * insCut(s, 'acc'); addRep(s, -3 * staffFx(s, 'patrol')); s.accN = (s.accN | 0) + 1; }
+  if (open && R() < STAFF[c.staff].inc * (1 + clamp((60 - moraleOf(s)) / 100, -0.2, 0.5)) * (techOn(s, 'safe') ? 0.4 : 1) * (w === 'blizzard' ? 2 : 1) * staffFx(s, 'patrol')) { incident = true; other += (60 + R() * 140) * insCut(s, 'acc'); addRep(s, -3 * staffFx(s, 'patrol')); s.accN = (s.accN | 0) + 1; }
 
   const cost = ops + upk + power + ad + other;
   const profit = rev - cost;
 
   // 満足度と評判
   const nLow = s.lifts.filter(l => l.spd === 0).length, nHigh = s.lifts.filter(l => l.spd === 2).length;
-  let sat = 45 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
+  let sat = 45 + (moraleOf(s) - 60) / 12 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
     clamp((5500 - c.price) / 500 * 1.2, -10, 8) + modSum(s, 'sat') +
     STAFF[c.staff].sat + (c.hours - 7) * 0.8 + kd * 4 - c.park / 1000 * 1.2 + clamp((100 - c.food) / 10 * 0.8, -4, 3) +
     MAINT[rs.maint].sat + rentSat(s) + liftSat(s) - Math.min(12, lostF * 20) + (carpets ? 1.5 : 0) + clamp(nLow * 0.5 - nHigh * 0.5, -2, 2) + s.lifts.filter(l => l.type === 'gondola').length * 1.5;
@@ -1726,6 +1729,7 @@ function rollEvent(s, len) {
 function advanceDay(s) {
   if (simpleOn(s)) autoRental(s);
   const r = simulateDay(s);
+  tickMorale(s, r); genVoice(s, r);
   s.day++;
   s.forecast.shift();
   s.forecast.push(genDay(s, s.forecast[s.forecast.length - 1], s.day + 3));
@@ -1744,7 +1748,7 @@ function resolveEvent(s, i) {
   if (!ev) return '';
   const c = ev.choices[i] || ev.choices[0];
   const msg = c.run(s);
-  log(s, `${ev.title}：${msg}`, 'event');
+  log(s, `${evT(ev, 'title', s)}：${msg}`, 'event');
   return msg;
 }
 
@@ -2661,6 +2665,118 @@ function postMortem(s) {
   if (!tips.length) tips.push('固定費が重く、利益が薄い中で資金がつきました。実際のスキー場でも、設備の更新が重なる年が経営の山場になります。');
   return tips.slice(0, 3);
 }
+/* ---------- 現場の声：スタッフとお客様 ---------- */
+const evT = (ev, k, s) => typeof ev[k] === 'function' ? ev[k](s) : ev[k];
+const CREW_NM = ['田村', '佐々木', '北村', '小川', '森田', '吉田', '三浦', '青木', '岩崎', '内田', '松本', '宮下'];
+function crewName(s, id) {
+  if (!s.crew) s.crew = {};
+  if (!s.crew[id]) { const used = Object.keys(s.crew).map(k => s.crew[k]); let n, g = 0; do { n = CREW_NM[Math.floor(R() * CREW_NM.length)]; } while (used.includes(n) && ++g < 30); s.crew[id] = n; }
+  return s.crew[id];
+}
+function crewCall(s, id) { const r = roleOf(id); return `${r ? r.name : 'スタッフ'}の${crewName(s, id)}さん`; }
+function moraleOf(s) { return s.morale == null ? 60 : s.morale; }
+function addMorale(s, v) { s.morale = clamp(moraleOf(s) + v, 0, 100); }
+function hiredRoles(s) { return ROLES.filter(r => staffLv(s, r.id) > 0); }
+function bestRole(s) { const h = hiredRoles(s).sort((a, b) => staffLv(s, b.id) - staffLv(s, a.id)); return h[0] ? h[0].id : null; }
+function tickMorale(s, r) {
+  if (s.morale == null) s.morale = 60;
+  let d = (60 - s.morale) * 0.012;
+  if (r.open) {
+    d -= 0.10; if (r.ratio > 1.3) d -= 0.25; d -= (s.cfg.hours - 7) * 0.12; d += STAFF[s.cfg.staff].sat * 0.04; if (r.profit > 0) d += 0.08;
+    if (s.cfg.night) d -= 0.03;
+  } else d += 0.25;
+  s.morale = clamp(s.morale + d, 0, 100);
+}
+const VTOPIC = { queue: 'リフトの待ち時間', rental: 'レンタル', snow: '雪とコースの整備', price: '料金', food: '食事', staff: 'スタッフの対応', kids: '子ども連れへの配慮', school: 'スクール', weather: '天候', lodge: '宿泊・温泉' };
+const VHINT = { queue: 'リフトの増強や運転速度、営業時間を見直す', rental: 'レンタルの在庫を増やす', snow: '圧雪や造雪を厚くする', price: '入場料を見直す', food: '食事の価格や座席数を見直す', staff: 'スタッフの待遇と休息を整える', weather: '悪天候の日の割引や屋内の楽しみを用意する' };
+function genVoice(s, r) {
+  if (!r.open || R() > 0.65) return;
+  const c = s.cfg, m = moraleOf(s), C = [], add = (t, who, txts, tone, w) => C.push({ t, who, txts, tone, w: w || 1 });
+  if (r.ratio > 1.35) add('queue', '家族連れ', ['リフトの待ち時間が長くて、子どもが寒がっていました。', '行列で、滑るより並ぶ時間のほうが長かった。'], 'bad', 3);
+  if (r.ratio > 1.35) add('queue', '上級者', ['朝イチ以外は並びすぎ。滑走回数が稼げない。'], 'bad', 2);
+  if (r.ratio < 0.35) add('queue', '常連', ['空いていて、のびのび滑れた。', 'ほぼ待たずに乗れて最高でした。'], 'good', 2);
+  if (r.rent && r.rent.lost > 40) add('rental', '初心者', ['レンタルのサイズが切れていて、滑るまでに時間がかかった。', '借りたかった板がなくて残念でした。'], 'bad', 3);
+  if (r.Q >= 72) add('snow', '上級者', ['圧雪がきれい。朝イチのコーデュロイが最高でした！', '雪質がよくて、また来たいと思った。'], 'good', 3);
+  if (r.Q <= 38) add('snow', '常連', ['雪が重くてコースが荒れている。もう少し整備してほしい。', 'コブだらけで、初級コースなのに滑りにくかった。圧雪を増やしてほしい。'], 'bad', 3);
+  if (c.price >= 7500) add('price', '家族連れ', ['一日券が高い。家族4人だと厳しい。', 'もう少し安いと通いやすい。'], 'bad', 2);
+  if (c.price <= 4200) add('price', '学生', ['この値段なら、また友だちと来たい！', 'リフト券が安くて助かる。'], 'good', 2);
+  if (c.food >= 140) add('food', '常連', ['ゲレンデ飯がちょっと高いかな。'], 'bad', 1);
+  if (c.food <= 70) add('food', '学生', ['ご飯が安くて助かる。'], 'good', 1);
+  if (m < 35) add('staff', '常連', ['スタッフの方が疲れているように見えた。', '案内の対応が少し雑になっていた気がする。'], 'bad', 3);
+  if (m >= 75) add('staff', '初心者', ['スタッフの皆さんの対応がとても親切でした。', 'リフトで声をかけてもらえて、安心して乗れた。'], 'good', 3);
+  if (c.kids >= 20) add('kids', '家族連れ', ['子ども料金があって助かります。'], 'good', 2);
+  if (s.lv.school >= 1) add('school', '初心者', ['スクールの先生が丁寧で、初めてでも滑れるようになった！'], 'good', 1.5);
+  if (s.lv.lodge >= 1) add('lodge', '遠方からのお客様', ['滑ったあとにゆっくり休めて、満足でした。'], 'good', 1);
+  if (r.w === 'blizzard') add('weather', '外国のお客様', ['吹雪で視界が悪くて、ちょっと怖かった。'], 'bad', 2);
+  if (r.w === 'rain') add('weather', '常連', ['雨で濡れて寒かった。屋内の休憩所がもっとあれば。'], 'bad', 2);
+  if (r.w === 'fine' || r.w === 'clear') add('weather', '外国のお客様', ['晴れて景色が最高でした！写真をたくさん撮りました。'], 'good', 1.5);
+  if (!C.length) return;
+  const recent = (s.voices || []).slice(0, 6).map(v => v.txt), cand = C.filter(x => x.txts.some(tx => !recent.includes(tx)));
+  if (!cand.length) return;
+  let tot = cand.reduce((a, x) => a + x.w, 0), x = R() * tot, pick = cand[0];
+  for (const k of cand) { x -= k.w; if (x <= 0) { pick = k; break; } }
+  const opts = pick.txts.filter(tx => !recent.includes(tx)), txt = opts[Math.floor(R() * opts.length)];
+  if (!s.voices) s.voices = []; s.voices.unshift({ d: s.day, season: s.season, who: pick.who, txt, tone: pick.tone, t: pick.t }); if (s.voices.length > 40) s.voices.length = 40;
+  if (!s.vtally) s.vtally = {}; const tl = s.vtally[pick.t] || (s.vtally[pick.t] = { g: 0, b: 0 }); if (pick.tone === 'good') tl.g++; else tl.b++;
+}
+function surveyOf(s) {
+  const tl = s.vtally || {}, ks = Object.keys(tl), total = ks.reduce((a, k) => a + tl[k].g + tl[k].b, 0); if (total < 4) return null;
+  let good = ks.filter(k => tl[k].g >= 2).sort((a, b) => tl[b].g - tl[a].g)[0], bad = ks.filter(k => tl[k].b >= 2).sort((a, b) => tl[b].b - tl[a].b)[0];
+  if (good && good === bad) { if (tl[good].g >= tl[good].b) bad = ks.filter(k => k !== good && tl[k].b >= 2).sort((a, b) => tl[b].b - tl[a].b)[0]; else good = ks.filter(k => k !== bad && tl[k].g >= 2).sort((a, b) => tl[b].g - tl[a].g)[0]; }
+  return { total, good, bad, hint: bad ? VHINT[bad] : '' };
+}
+function topBad(s) { const tl = s.vtally || {}; return Object.keys(tl).filter(k => tl[k].b >= 1).sort((a, b) => tl[b].b - tl[a].b)[0] || null; }
+EVENTS.push(
+  { id: 'wage', w: 2.5, when: s => moraleOf(s) < 58 && s.day > 8, title: '現場から待遇の相談',
+    text: s => `シーズンの忙しさで、現場に疲れが出ています。${hiredRoles(s).length ? crewCall(s, bestRole(s)) + 'を通じて、' : ''}時給の見直しと休憩の確保を求める声が上がりました。`,
+    choices: [
+      { label: '手当を出す', note: '費用150万円 ・ 現場の士気 +14', ok: s => s.money >= 150, run: s => { addMoney(s, -150); addMorale(s, 14); return '特別手当を出した。現場の表情が明るくなった。'; } },
+      { label: '休憩の人員を増やす', note: '費用90万円 ・ 現場の士気 +9', ok: s => s.money >= 90, run: s => { addMoney(s, -90); addMorale(s, 9); return '交代で休める体制を整えた。'; } },
+      { label: '今は様子を見る', note: '現場の士気 −6', run: s => { addMorale(s, -6); return '話は聞いたが、対応は先送りにした。'; } }
+    ] },
+  { id: 'quit', w: 3, when: s => moraleOf(s) < 46 && !!bestRole(s), title: s => `${crewCall(s, bestRole(s))}から相談`,
+    text: s => `「ほかの会社から誘いがあって…」と、${crewCall(s, bestRole(s))}から退職の相談を受けました。現場の疲れがたまっているようです。`,
+    choices: [
+      { label: '待遇を上げて引き止める', note: '費用220万円 ・ 現場の士気 +10', ok: s => s.money >= 220, run: s => { addMoney(s, -220); addMorale(s, 10); return `${crewCall(s, bestRole(s))}は「もう少し頑張ります」と残ってくれた。`; } },
+      { label: '送り出す', note: '担当の体制が1段階下がる ・ 士気 −8', run: s => { const id = bestRole(s), nm = crewCall(s, id); s.staff[id] = Math.max(0, staffLv(s, id) - 1); addMorale(s, -8); return `${nm}が退職した。現場の体制が一段、薄くなった。`; } }
+    ] },
+  { id: 'idea', w: 1.6, when: s => moraleOf(s) >= 50 && s.day > 10, title: '新人アルバイトからの提案',
+    text: '「初心者のお客さんに、リフトの乗り方を声かけで教えてみたい」と、アルバイトの学生が提案してくれました。',
+    choices: [
+      { label: '採用する', note: '費用40万円 ・ 12日間 満足度 +3 ・ 士気 +6', ok: s => s.money >= 40, run: s => { addMoney(s, -40); addMod(s, { kind: 'sat', val: 3, days: 12, label: '声かけ運動' }); addMorale(s, 6); return '声かけ運動が始まり、リフト乗り場が和やかになった。'; } },
+      { label: '今回は見送る', note: '士気 −2', run: s => { addMorale(s, -2); return '提案はありがたく受け取り、見送りとした。'; } }
+    ] },
+  { id: 'night', w: 1.4, when: s => s.lv.groomer >= 1 && s.day > 6, title: '圧雪オペレーターの夜勤が続いている',
+    text: '夜明けまでの圧雪が続き、オペレーターが疲れた様子です。「今週はさすがにきつい」と話しています。',
+    choices: [
+      { label: '交代要員を入れる', note: '費用100万円 ・ 士気 +7', ok: s => s.money >= 100, run: s => { addMoney(s, -100); addMorale(s, 7); return '夜勤を交代制にした。顔色が戻ってきた。'; } },
+      { label: '続けてもらう', note: '士気 −7', run: s => { addMorale(s, -7); return 'もう少しだけ頑張ってもらうことにした。'; } }
+    ] },
+  { id: 'hiyari', w: 1.2, when: s => s.day > 6, title: 'ヒヤリハットの報告',
+    text: 'パトロールから「コース脇のネットが一部たるんでいる」と報告が上がりました。',
+    choices: [
+      { label: 'すぐ補修する', note: '費用50万円 ・ 評判 +1 ・ 士気 +3', ok: s => s.money >= 50, run: s => { addMoney(s, -50); addRep(s, 1); addMorale(s, 3); return '補修を済ませた。現場から「声を拾ってくれる」と評判。'; } },
+      { label: '後回しにする', note: '小さな賭け：事故が起きると費用と評判の低下', run: s => { if (R() < 0.3) { addMoney(s, -200); addRep(s, -4); addMorale(s, -4); return '後回しにした場所で転倒事故が起きた（費用200万円、評判 −4）。'; } addMorale(s, -1); return '幸い、何も起きなかった。'; } }
+    ] },
+  { id: 'part', w: 1.2, when: s => s.lv.restaurant >= 1 && s.day > 8, title: 'レストランのパートさんが足りない',
+    text: '週末にシフトの穴が空きそうです。厨房から「このままだと回らない」と声が上がっています。',
+    choices: [
+      { label: '時給を上げて募集', note: '費用60万円 ・ 士気 +4', ok: s => s.money >= 60, run: s => { addMoney(s, -60); addMorale(s, 4); return '時給を上げたところ、すぐに人が集まった。'; } },
+      { label: '数日は我慢してもらう', note: '5日間 満足度 −2 ・ 士気 −3', run: s => { addMod(s, { kind: 'sat', val: -2, days: 5, label: '食堂の人手不足' }); addMorale(s, -3); return '少人数で乗り切ることにした。食堂は少し混み合いそうだ。'; } }
+    ] },
+  { id: 'letter', w: 1.8, when: s => !!topBad(s) && s.day > 6, title: 'お客様からの手紙',
+    text: s => `${{ queue: '家族で来たお客様', rental: '初めてスキーをしたお客様', snow: '長年の常連のお客様', price: 'ご家族連れのお客様', food: '常連のお客様', staff: '常連のお客様', weather: '遠方から来たお客様' }[topBad(s)] || 'お客様'}から、「${VTOPIC[topBad(s)]}」についての率直な手紙が届きました。「好きなゲレンデだからこそ、伝えたい」とあります。`,
+    choices: [
+      { label: '真摯に受け止め、改善を約束', note: '10日間 満足度 +2 ・ 士気 +2', run: s => { addMod(s, { kind: 'sat', val: 2, days: 10, label: 'お客様の声への対応' }); addMorale(s, 2); return `手紙を全員で読み、「${VTOPIC[topBad(s)]}」の改善に取り組むことにした。`; } },
+      { label: 'お礼だけ返す', note: '何も起こらない', run: s => '丁寧なお礼状を返した。' }
+    ] },
+  { id: 'lost', w: 1, when: s => s.day > 5, title: '迷子の子どもを保護',
+    text: 'ゲレンデの下で、泣いている男の子を見つけたスタッフが保護しました。保護者は場内放送で探しているところです。',
+    choices: [
+      { label: '放送して、温かいココアを出す', note: '費用5万円 ・ 評判 +2 ・ 士気 +3', ok: s => s.money >= 5, run: s => { addMoney(s, -5); addRep(s, 2); addMorale(s, 3); return '無事に保護者と会えた。「また来ます」と笑顔で帰っていった。'; } },
+      { label: '放送だけ行う', note: '評判 +1', run: s => { addRep(s, 1); return '放送で保護者が見つかり、一件落着した。'; } }
+    ] }
+);
 if (typeof module !== 'undefined') module.exports = { ACH, newAch, careerTitle, postMortem, CAPEX, swapLift, swapCost, swapSub, mktText, mktF, rampF, riskRoll, fmax, liftMax, sizeOf, scnBrief, scnDem, applyTerrain, climateText, mkRnd, peekRange, facDays, seasonLength, peekDay, INS, insOn, insCut, insFee, setIns, ROLES, STAFF_COST, STAFF_WAGE, roleOf, staffLv, staffFx, staffWage, hireStaff, releaseStaff, PRODS, PRODK, prodOf, prodFx, startDev, tickProd, SCENARIOS, scnOf, scnEval, newScenario, RIDGE, ridgeY, GROUND, DEF_PATHS, DEF_COURSES, courseOf, courseGrades, evalCourse, GN, LDAYS, workOf, tickWorks, finishWorks, rushWork, rushCost, buildCourse, removeCourse, facDays, offSeason, GCAMPS, gcampReady, runGCamp, setGreenOpen, setGreenPrice, simpleOn, DIFF, startGreen, advanceGreen, hasGreen, passEstimate, sellPass, loanRate, loanLimit, renewLift, renewCost, liftAgeF, TECHS, SPONSORS, TOURNS, GREENS, techOn, buyTech, signSponsor, cancelSponsor, runTourn, buyGreen, segMix, rankInfo, ensureMgmt, greenYear, loanMax, scaleRank, lvOf, LIFT_MAKERS, RENT_BRANDS, liftCost, lmk, rbr, rentUnit, setBrand, partsF, RENT_ITEMS, LIFT_TYPES, LIFT_ORDER, CFG_DEF, buildLift, removeLift, setLift, buyStock, sellStock, setRentPrice, setMaint, setCfg, liftCap, ECON, FAC, ORDER, LOCS, CAMPS, EVENTS, WX, newState, startSeason, nextSeason, advanceDay, resolveEvent, build, loan, repay, runCamp, goalsFor, seasonLength, dateOf, dayInfo, simulateDay, totalUp };
 
 /* ===== UI: 画面描画・操作・山の眺め ===== */
@@ -3695,6 +3811,7 @@ function guideCard() {
 function todoItems() {
   const out = [], sm = S.phase === 'green' || S.phase === 'gend', ses = S.phase === 'season' || S.phase === 'pre';
   const f0 = S.forecast[0], f1 = S.forecast[1];
+  if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録タブで士気を確認できます）。', b: '記録へ', a: 'tab:log' });
   if (!sm && f0) {
     const hasGun = S.lv.snowgun > 0, d0 = dateOf(S, S.day), tag = dayInfo(d0).tag;
     if (hasGun && f0.t <= -2 && S.cfg.gun === 0) out.push({ t: `明日は${f0.t}℃の冷え込み。造雪機を動かせば雪を積み増せます。`, b: '動かす', a: 'gun:1' });
@@ -3964,7 +4081,20 @@ function chartMoney() {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="資金の推移（万円）">${s}</svg>`;
 }
 function renderFin() { $('ledger').innerHTML = ledgerHTML(S.last); $('season').innerHTML = seasonHTML(); $('chartV').innerHTML = chartVisitors(); $('chartM').innerHTML = chartMoney(); }
+function renderVoices() {
+  const el = $('voices'); if (!el || !S) return;
+  const m = Math.round(moraleOf(S)), hired = hiredRoles(S), vs = (S.voices || []).slice(0, 8);
+  el.innerHTML = `<div class="goal"><b>現場の士気</b><span class="v">${m}${m < 35 ? '・疲れが見える' : m >= 75 ? '・活気がある' : ''}</span><div class="meter ${m >= 50 ? 'ok' : ''}"><i style="width:${m}%"></i></div></div>
+    ${hired.length ? `<p class="hint" style="margin-top:6px">${hired.map(r => `${esc(r.name)}：${esc(crewName(S, r.id))}さん（Lv${staffLv(S, r.id)}）`).join(' ／ ')}</p>` : ''}
+    <div class="h" style="margin-top:12px">お客様の声</div>
+    ${vs.length ? `<ul class="logs vc">${vs.map(v => `<li class="${v.tone === 'good' ? 'good' : 'bad'}"><span class="dd">${esc(v.who)}</span><span class="t">${esc(v.txt)}</span></li>`).join('')}</ul>` : '<p class="hint">営業が始まると、お客様の声が届きます。</p>'}`;
+}
+function surveyHtml() {
+  const sv = surveyOf(S); if (!sv) return '';
+  return `<div class="card"><b>お客様アンケート</b><p class="hint" style="margin-top:6px">${sv.good ? `喜ばれたのは「${esc(VTOPIC[sv.good])}」。` : ''}${sv.bad ? `不満が多かったのは「${esc(VTOPIC[sv.bad])}」${sv.hint ? '。' + esc(sv.hint) + 'と、次の季節に効きそうです' : ''}。` : '大きな不満は出ませんでした。'}</p></div>`;
+}
 function renderLog() {
+  renderVoices();
   $('logs').innerHTML = S.log.length ? S.log.map(e => { const d = new Date(2026 + e.season - 1, 11, 1 + e.d); return `<li class="${e.kind}"><span class="dd">${d.getMonth() + 1}/${d.getDate()}</span><span class="t">${esc(e.txt)}</span></li>`; }).join('') : '<li><span></span><span class="empty">まだ記録はありません</span></li>';
 }
 const subSel = {};
@@ -4010,7 +4140,7 @@ const modalOpen = () => !$('modal').hidden;
 
 function showEvent() {
   const ev = EVENTS.find(e => e.id === S.pendingEvent); if (!ev) { S.pendingEvent = null; return; }
-  sheet.innerHTML = `<div class="eyebrow">できごと ・ ${esc(dlabel(dateOf(S, Math.max(0, S.day - 1))))}</div><h2>${ev.title}</h2><p>${ev.text}</p>
+  sheet.innerHTML = `<div class="eyebrow">できごと ・ ${esc(dlabel(dateOf(S, Math.max(0, S.day - 1))))}</div><h2>${evT(ev, 'title', S)}</h2><p>${evT(ev, 'text', S)}</p>
     <div class="choices">${ev.choices.map((c, i) => `<button class="choice" type="button" data-act="choice" data-i="${i}" ${c.ok && !c.ok(S) ? 'disabled' : ''}><b>${c.label}</b><span>${c.note}${c.ok && !c.ok(S) ? '（資金不足）' : ''}</span></button>`).join('')}</div>`;
   openModal();
 }
@@ -4036,7 +4166,7 @@ function showAch() {
   openModal();
 }
 function showSeasonEnd() {
-  const got = checkAch(); let endExtra = achHtml(got);
+  const got = checkAch(); let endExtra = surveyHtml() + achHtml(got);
   if (S.history.length >= 10 && !(S.tenShown)) { S.tenShown = true; addRecord('ten'); endExtra += `<div class="card"><b>10シーズンを走り切りました</b><div class="rankrow"><div class="rank" style="font-size:22px">${esc(careerTitle(S))}</div></div><p class="hint">累計の来場 ${nf(S.history.reduce((a, h) => a + (h.visitors || 0), 0))}人、資金 ${fmtM(S.money)}。このまま経営を続けることもできます。</p></div>`; }
   const r = S.result, msg = { S: '文句なしの大成功です。', A: '目標をすべて達成しました。', B: 'あと一歩。次のシーズンに期待。', C: '苦しいシーズンでした。', D: '立て直しが必要です。' }[r.rank];
   sheet.innerHTML = `<div class="eyebrow">第${r.season}シーズン 終了</div><h2>${esc(S.name)}の成績</h2>
