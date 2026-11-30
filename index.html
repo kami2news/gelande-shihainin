@@ -5270,7 +5270,7 @@ function corduroy() { const cv = document.createElement('canvas'); cv.width = 64
 function coursePolys() { const n = G.visC(), out = []; for (let i = 0; i < n; i++) { const p = G.pathOf(i), q = []; for (let k = 0; k <= 120; k++) { const a = G.posOn(p, k / 120), b = to3(a[0], a[1]); q.push(b); } out.push({ i, q, w: G.gradeOf(i) === 'k' ? 30 : 40, g: G.gradeOf(i) }); } return out; }
 function buildCourses(st) {
   disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys();
-  const mat = new THREE.MeshStandardMaterial({ map: st.summer ? null : (R.cord || (R.cord = corduroy())), color: st.summer ? 0x88b860 : 0xffffff, roughness: st.summer ? 0.95 : 0.5, emissive: st.summer ? 0x000000 : 0x3c4654, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mat = R.courseMat = new THREE.MeshStandardMaterial({ map: st.summer ? null : (R.cord || (R.cord = corduroy())), color: st.summer ? 0x88b860 : 0xffffff, roughness: st.summer ? 0.95 : 0.5, emissive: st.summer ? 0x000000 : 0x3c4654, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const berm = new THREE.MeshStandardMaterial({ color: st.summer ? 0x5c7a40 : 0xb9c8d6, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const strip = (q, o0, o1, lift, m2, uvs) => { const n = q.length, posA = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), idx = []; let along = 0;
     for (let k = 0; k < n; k++) { const a = q[Math.max(0, k - 1)], b = q[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; if (k) along += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]);
@@ -5451,7 +5451,8 @@ function buildPeople() { R.ppl = { ski: crowd('ski', 320), stand: crowd('stand',
 const colHash = s => { if (!s._c3) { s._c3 = parseInt((s.col || '#ff7a33').slice(1), 16); } return s._c3; };
 function updPeople(dt, st) {
   const S = G.S, sk = G.skiers, cnt = { ski: 0, stand: 0, seat: 0 }, c = new THREE.Color();
-  const put = (kind, s, p, yaw, pitch, roll) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, _s); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); };
+  const PS = R.pscale || (R.pscale = new THREE.Vector3(1.45, 1.45, 1.45));
+  const put = (kind, s, p, yaw, pitch, roll) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); };
   for (const s of sk) {
     if (s.hid || s.gone) continue;
     if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); put('stand', s, p, s._yaw || 0, 0, 0); continue; }
@@ -5469,8 +5470,8 @@ function updPeople(dt, st) {
 function trackYaw(s, p) { let turn = 0; if (s._p3) { const dx = p.x - s._p3.x, dz = p.z - s._p3.z; if (dx * dx + dz * dz > 0.0004) { const y = Math.atan2(dx, dz); if (s._yaw == null) s._yaw = y; let d = y - s._yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; s._yaw += d * 0.25; turn = d; } } s._p3 = p.clone(); return turn; }
 
 /* ---------- ふもと（施設・駐車場・照明） ---------- */
-function house(x, z, w, d, h, body, floors, fac, roofCol) {
-  const g = new THREE.Group(), y0 = H(x, z) ; g.position.set(x, y0, z); g.userData.fac = fac;
+function house(x, z, w, d, h, body, floors, fac, roofCol, k = 1.5) {
+  w *= k; d *= k; h *= k; const g = new THREE.Group(), y0 = gH(x, z); g.position.set(x, y0, z); g.userData.fac = fac;
   const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: body, roughness: 0.85 })); b.position.y = h / 2; g.add(b);
   const rs = new THREE.Shape(); rs.moveTo(-w / 2 - 1.2, 0); rs.lineTo(0, Math.min(h * 0.45, w * 0.28)); rs.lineTo(w / 2 + 1.2, 0); rs.lineTo(-w / 2 - 1.2, 0);
   const rg = new THREE.ExtrudeGeometry(rs, { depth: d + 2.4, bevelEnabled: false }); rg.translate(0, h, -d / 2 - 1.2); const roof = new THREE.Mesh(rg, R.roofMat); g.add(roof);
@@ -5484,7 +5485,9 @@ function buildVillage(st) {
   R.roofMat = R.roofMat || new THREE.MeshStandardMaterial({ color: 0xf5f8fb, roughness: 0.95 }); R.roofMat.color.setHex(st.summer ? 0x5a4a44 : 0xf5f8fb);
   const X = id => (G.FXPOS[id] - 400) * KX;
   if (lv('restaurant') > 0) grp.add(house(X('restaurant'), Z0, 30 + lv('restaurant') * 4, 18, 8, 0xb5503c, 2, 'restaurant'));
-  if (lv('lodge') > 0) { const l = lv('lodge'), fl = 1 + Math.ceil(l / 2); grp.add(house(X('lodge'), Z0 - 4, 36 + l * 7, 20, 3.4 * fl + 2, 0x8a5a3c, fl, 'lodge')); }
+  if (lv('lodge') > 0) { const l = lv('lodge'), fl = 1 + Math.ceil(l / 2), wd = Math.min(24 + l * 4, 40); grp.add(house(X('lodge'), Z0 - 6, wd, 16, 3.3 * fl + 2, 0x8a5a3c, fl, 'lodge', null, 1.25));
+    if (l >= 3) { const w2 = house(X('lodge') + wd * 0.62 + 8, Z0 - 22, Math.min(14 + l * 3, 30), 14, 3.3 * Math.max(1, fl - 1) + 2, 0x7a4e34, Math.max(1, fl - 1), 'lodge', null, 1.25); w2.rotation.y = Math.PI / 2; grp.add(w2); }
+    if (l >= 6) { const w3 = house(X('lodge') - wd * 0.62 - 8, Z0 - 22, Math.min(14 + l * 3, 30), 14, 3.3 * Math.max(1, fl - 1) + 2, 0x7a4e34, Math.max(1, fl - 1), 'lodge', null, 1.25); w3.rotation.y = -Math.PI / 2; grp.add(w3); } }
   if (lv('rental') > 0) grp.add(house(X('rental'), Z0, 22 + lv('rental') * 3, 14, 6.5, 0x3b6e96, 1, 'rental'));
   if (lv('shop') > 0) grp.add(house(X('shop'), Z0, 18 + lv('shop') * 3, 12, 6, 0x6f8656, 1, 'shop'));
   if (lv('onsen') > 0) grp.add(house(X('onsen'), Z0, 24 + lv('onsen') * 4, 16, 6.5, 0xd7c9ad, 1, 'onsen', 0x6b4b36));
@@ -5496,6 +5499,15 @@ function buildVillage(st) {
   const cars = new THREE.InstancedMesh(carG, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), 220); cars.castShadow = true; cars.count = 0; grp.add(cars); R.cars = cars; R.carSlots = [];
   for (let r = 0; r < 8; r++) for (let k = 0; k < 26; k++) R.carSlots.push([lc[0] - 135 + k * 10.6 + (r % 2) * 2, lc[1] - 60 + r * 16.5]);
   const c = new THREE.Color(), m = new THREE.Matrix4(); for (let i = 0; i < 220; i++) cars.setColorAt(i, c.setHex([0xf2f4f6, 0x1d2630, 0x8c96a0, 0xc0392b, 0x2b5fa8, 0xd7d0c4, 0x3c4a3a][(i * 7) % 7]));
+  // ふもとの町並み（宿・民宿・売店。施設とは別の背景）
+  { SEED = 991 + (G.terr | 0); const cols = [0x8a5a3c, 0x6e4a34, 0xa8643c, 0x5a6e7e, 0x9a8a72, 0x7a3a2c, 0xc9b79a], spots = [];
+    for (let k = 0; k < 140 && spots.length < 34; k++) { const side = k % 2 ? 1 : -1, X = side * (330 + rnd() * 380), Z = 150 + rnd() * 300; if (spots.some(p => Math.hypot(p[0] - X, p[1] - Z) < 34)) continue; spots.push([X, Z]); }
+    for (let k = 0; k < 10; k++) { const X = -260 + k * 58 + (rnd() - 0.5) * 16, Z = Z0 + 70 + rnd() * 40; if (Math.abs(X - lc[0]) < 160) continue; spots.push([X, Z]); }
+    spots.forEach((p, i) => { const fl = 1 + Math.floor(rnd() * 3), h = house(p[0], p[1], 12 + rnd() * 14, 9 + rnd() * 6, 3.3 * fl + 1.5, cols[i % cols.length], fl, null, null, 1.2); h.rotation.y = (rnd() - 0.5) * 0.5 + (Math.abs(p[0]) > 300 ? Math.sign(p[0]) * 0.4 : 0); grp.add(h); });
+    // 町の木（雪をかぶった針葉樹を少し）
+    const tg = coniferGeo(!st.summer && st.sA > 0.25), tm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), tl = [];
+    for (let k = 0; k < 400 && tl.length < 160; k++) { const X = (rnd() - 0.5) * 1500, Z = 190 + rnd() * 320; if (Math.abs(X) < 300 && Z < 330) continue; if (spots.some(p => Math.hypot(p[0] - X, p[1] - Z) < 16)) continue; if (Math.hypot(X - lc[0], Z - lc[1]) < 170) continue; tl.push([X, Z, 0.8 + rnd() * 0.6]); }
+    const ti = new THREE.InstancedMesh(tg, tm, tl.length), tmx = new THREE.Matrix4(); tl.forEach((t, i) => { tmx.makeScale(t[2], t[2], t[2]).setPosition(t[0], gH(t[0], t[1]), t[1]); ti.setMatrixAt(i, tmx); }); ti.castShadow = true; grp.add(ti); }
   // 駐車場の白線と周りの雪の土手
   { const cv2 = document.createElement('canvas'); cv2.width = 256; cv2.height = 128; const g2 = cv2.getContext('2d'); g2.fillStyle = st.summer ? '#5d646b' : '#a9b2ba'; g2.fillRect(0, 0, 256, 128); if (!st.summer) { g2.fillStyle = 'rgba(255,255,255,.45)'; for (let k = 0; k < 40; k++) g2.fillRect(Math.random() * 256, Math.random() * 128, 6 + Math.random() * 18, 2); } g2.fillStyle = 'rgba(255,255,255,.9)'; for (let r = 0; r < 4; r++) for (let k = 0; k <= 26; k++) g2.fillRect(k * 256 / 26 - 0.6, r * 32 + 4, 1.2, 12);
     const tx = new THREE.CanvasTexture(cv2); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; lot.material.map = tx; lot.material.color.setHex(0xffffff); lot.material.needsUpdate = true;
@@ -5539,7 +5551,9 @@ function applyEnv(st, now) {
   const fogC = night ? 0x0d1628 : dusk ? 0xc8a8a0 : over ? 0xc5ced6 : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 900; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2400 : 4200;
   R.scene.background = night ? new THREE.Color(0x0a1222) : null; R.renderer.toneMappingExposure = night ? 0.85 : dusk ? 0.7 : over ? 0.75 : 0.62;
   const lit = night || dusk, lightsOn = night && G.S.lv.lights > 0; R.bloom.strength = night ? 0.8 : dusk ? 0.3 : 0;
-  R.winMat.emissiveIntensity = lit ? 2.2 : 0; R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
+  R.winMat.emissiveIntensity = lit ? 2.2 : 0;
+  if (R.courseMat && !st.summer) { if (lightsOn) { R.courseMat.emissive.setHex(0xffe6c0); R.courseMat.emissiveIntensity = 0.55; } else { R.courseMat.emissive.setHex(0x3c4654); R.courseMat.emissiveIntensity = night ? 0.35 : 1; } }
+  if (night) { R.hemi.intensity = 0.75; R.hemi.color.setHex(0x3a4f88); } R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
   R.flakes.visible = snowW || rain; R.flakes.material.size = rain ? 0.3 : w === 'blizzard' ? 0.9 : 0.7; R.flakes.material.color.setHex(rain ? 0x9fb2c4 : night ? 0xc8d4ff : 0xffffff); R.wind = w === 'blizzard' ? 14 : 1.5; R.fall = rain ? 40 : w === 'blizzard' ? 12 : 6;
 }
 
