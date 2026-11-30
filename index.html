@@ -3269,6 +3269,7 @@ function backdrop(c, o) {
   }
   if (!BDK.bad || BDK.key !== key) c.drawImage(BDK.cv, -PAD, 0, W + 2 * PAD, 300);
 }
+function glow(c, x, y, r, a, sy) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,230,150,' + a + ')'); g.addColorStop(0.45, 'rgba(255,220,130,' + (a * 0.45) + ')'); g.addColorStop(1, 'rgba(255,210,120,0)'); c.save(); c.translate(x, y); c.scale(1, sy || 1); c.translate(-x, -y); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); }
 function drawScene(dt, T) {
   if (!S) return; syncTerrain();
   animK = STEP[speed] >= 30000 ? 2 * Math.max(1, 60 / (STEP[speed] / 1000)) : ({ 15: 3, 10: 3.5, 5: 4.5 })[speed] || 3; const dtA = dt * animK; TA += dtA;
@@ -3383,7 +3384,7 @@ function drawScene(dt, T) {
       const ang = -0.75 + (reduceMotion ? 0 : Math.sin(TA * 0.45 + i * 1.3) * 0.22);
       c.fillStyle = '#44525e'; c.fillRect(gx - 1, gy - 9, 2, 9); c.fillStyle = '#39454f'; c.fillRect(gx - 3, gy - 1, 6, 1.4);
       c.save(); c.translate(gx, gy - 10); c.scale(dir, 1); c.rotate(ang); c.fillStyle = '#6a7c8a'; c.fillRect(-1.5, -1.8, 7, 3.4); c.fillStyle = '#9fb0bd'; c.fillRect(5.5, -2.4, 1.6, 4.6); if (run) { c.fillStyle = '#5ec8ff'; c.fillRect(-1.5, -2.2, 1.2, 1); } c.restore();
-      if (run && lit) { c.fillStyle = 'rgba(255,240,180,.8)'; c.beginPath(); c.arc(gx, gy - 11.5, 0.9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,240,180,.18)'; c.beginPath(); c.arc(gx, gy - 11.5, 7, 0, 7); c.fill(); }
+      if (run && lit) { c.fillStyle = 'rgba(255,240,180,.8)'; c.beginPath(); c.arc(gx, gy - 11.5, 0.9, 0, 7); c.fill(); glow(c, gx, gy - 11.5, 8, 0.35); }
       if (run && !reduceMotion) {
         const th = 0.85 + ang * 0.0, v0 = 36, K = 26;
         for (let k = 0; k < K; k++) {
@@ -3408,9 +3409,18 @@ function drawScene(dt, T) {
     // 鉄塔（トラス＋滑車）
     if (!carpet) for (let k = 1; k < nT; k++) {
       const t = k / nT, x = l.x0 + (l.x1 - l.x0) * t, y = l.y0 + (l.y1 - l.y0) * t, top = y - CH - 2.2, hw = rope ? 2.6 : 1.7;
-      c.strokeStyle = '#3a4752'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - hw, y + 1); c.lineTo(x - 0.6, top); c.moveTo(x + hw, y + 1); c.lineTo(x + 0.6, top); c.stroke();
-      c.lineWidth = 0.45; c.beginPath(); for (let z = 0; z < 3; z++) { const y1 = y + 1 - (y + 1 - top) * z / 3, y2 = y + 1 - (y + 1 - top) * (z + 1) / 3; c.moveTo(x - hw + (hw - 0.6) * z / 3, y1); c.lineTo(x + hw - (hw - 0.6) * (z + 1) / 3, y2); c.moveTo(x + hw - (hw - 0.6) * z / 3, y1); c.lineTo(x - hw + (hw - 0.6) * (z + 1) / 3, y2); } c.stroke();
-      c.fillStyle = '#4a5864'; c.fillRect(x - hw - 1, y + 0.4, hw * 2 + 2, 1.4);
+      if (gond || rope) {
+        c.strokeStyle = '#3a4752'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - hw, y + 1); c.lineTo(x - 0.6, top); c.moveTo(x + hw, y + 1); c.lineTo(x + 0.6, top); c.stroke();
+        c.lineWidth = 0.45; c.beginPath(); for (let z = 0; z < 3; z++) { const y1 = y + 1 - (y + 1 - top) * z / 3, y2 = y + 1 - (y + 1 - top) * (z + 1) / 3; c.moveTo(x - hw + (hw - 0.6) * z / 3, y1); c.lineTo(x + hw - (hw - 0.6) * (z + 1) / 3, y2); c.moveTo(x + hw - (hw - 0.6) * z / 3, y1); c.lineTo(x - hw + (hw - 0.6) * (z + 1) / 3, y2); } c.stroke();
+      } else {
+        // 鋼管柱（下が太く上が細い）＋陰影、点検はしご
+        const pg = c.createLinearGradient(x - 0.9, 0, x + 0.9, 0); pg.addColorStop(0, '#5d6b77'); pg.addColorStop(0.4, '#9aa7b2'); pg.addColorStop(1, '#3b4751');
+        c.fillStyle = pg; c.beginPath(); c.moveTo(x - 0.95, y + 1); c.lineTo(x - 0.6, top + 0.6); c.lineTo(x + 0.6, top + 0.6); c.lineTo(x + 0.95, y + 1); c.fill();
+        c.strokeStyle = 'rgba(40,50,60,.55)'; c.lineWidth = 0.18; c.beginPath(); for (let yy = y - 1; yy > top + 2; yy -= 1.1) { c.moveTo(x + 0.7, yy); c.lineTo(x + 1.5, yy); } c.moveTo(x + 1.5, y - 1); c.lineTo(x + 1.5, top + 2); c.stroke();
+        c.fillStyle = '#3b4751'; c.fillRect(x - 0.3, top - 0.2, 0.6, 1.2);
+      }
+      c.fillStyle = 'rgba(40,62,86,.22)'; c.beginPath(); c.ellipse(x + 1.5, y + 1.4, 3.2, 0.7, 0, 0, 7); c.fill();
+      c.fillStyle = '#8b939a'; c.fillRect(x - hw * 0.8 - 0.6, y + 0.4, hw * 1.6 + 1.2, 1.1);
       c.fillStyle = '#2f3b45'; c.fillRect(x - 3.6, top - 0.6, 7.2, 1.2);
       if (!tow) [-2.4, 2.4].forEach(o => wheel(x + o, top + 0.1, 0.9, spin * (o > 0 ? 1 : -1) + k)); else wheel(x, top + 0.1, 0.9, spin + k);
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 3.6, top - 1.3, 7.2, 0.9); }
@@ -3426,7 +3436,7 @@ function drawScene(dt, T) {
       c.fillStyle = top ? '#b9c6d1' : '#e06a2c'; c.beginPath(); c.moveTo(bx - hw - 1.6, by - hh + 0.6); c.lineTo(bx, by - hh - 2.2); c.lineTo(bx + hw + 1.6, by - hh + 0.6); c.closePath(); c.fill();
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.moveTo(bx - hw - 1.6, by - hh + 0.6); c.lineTo(bx, by - hh - 2.2); c.lineTo(bx + hw + 1.6, by - hh + 0.6); c.lineTo(bx + hw + 0.4, by - hh - 0.2); c.lineTo(bx, by - hh - 3.2); c.lineTo(bx - hw - 0.4, by - hh - 0.2); c.fill(); }
       if (!big || rope) { const wy = by - CH + (rope ? 0 : 0.2); wheel(bx, wy, rope ? 3.2 : 2.5, spin * (top ? -1 : 1)); }
-      if (nite) { c.fillStyle = 'rgba(255,226,140,.22)'; c.beginPath(); c.arc(bx, by - 5, 9, 0, 7); c.fill(); }
+      if (nite) glow(c, bx, by - 5, 12, 0.4);
     });
     // マジックカーペット：ベルトと乗客
     if (carpet) {
@@ -3535,7 +3545,30 @@ function drawScene(dt, T) {
   // ベースエリア
   const gg = c.createLinearGradient(0, GROUND, 0, H); if (summer) { gg.addColorStop(0, '#7fb35a'); gg.addColorStop(1, '#4f8a42'); } else { gg.addColorStop(0, '#f3f8fc'); gg.addColorStop(1, '#c8dae7'); } c.fillStyle = gg; c.fillRect(-PAD, GROUND, W + 2 * PAD, H - GROUND + 1);
   c.fillStyle = 'rgba(52,86,108,.25)'; c.fillRect(-PAD, GROUND, W + 2 * PAD, 1);
-  if (!summer) { c.fillStyle = 'rgba(150,182,206,.28)'; for (let k = 0; k < 14; k++) { const dx = -PAD + ((k * 193 + 57) % (W + 2 * PAD)), dy = GROUND + 8 + (k * 37) % (H - GROUND - 14); c.beginPath(); c.ellipse(dx, dy, 46 + (k * 29) % 50, 2.2 + (k % 3), 0, 0, 7); c.fill(); } }
+  if (summer) {
+    c.fillStyle = 'rgba(40,90,40,.10)'; for (let k = 0; k < 10; k++) { const sx = 270 + k * 52; if (k % 2) c.fillRect(sx, GROUND + 1, 26, H - GROUND); }
+    for (let k = 0; k < 26; k++) { const dx = -PAD + ((k * 193 + 57) % (W + 2 * PAD)), dy = GROUND + 8 + (k * 37) % (H - GROUND - 12); c.fillStyle = k % 3 ? 'rgba(30,80,30,.14)' : 'rgba(200,230,140,.16)'; c.beginPath(); c.ellipse(dx, dy, 14 + (k * 29) % 30, 2 + (k % 3), 0, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(30,60,30,.18)'; const sg2 = c.createLinearGradient(0, GROUND, 0, GROUND + 10); sg2.addColorStop(0, 'rgba(30,60,30,.25)'); sg2.addColorStop(1, 'rgba(30,60,30,0)'); c.fillStyle = sg2; c.fillRect(-PAD, GROUND, W + 2 * PAD, 10);
+    c.fillStyle = '#b7b2a4'; c.fillRect(22, GROUND + 12.5, 236, 1.6); c.fillRect(22, GROUND + 60, 236, 1.6); c.fillRect(256.5, GROUND + 12.5, 1.6, 49);
+  }
+  if (!summer) {
+    // 山すその影と照り返し
+    const sg = c.createLinearGradient(0, GROUND, 0, GROUND + 16); sg.addColorStop(0, 'rgba(96,130,160,.30)'); sg.addColorStop(1, 'rgba(96,130,160,0)'); c.fillStyle = sg; c.fillRect(-PAD, GROUND, W + 2 * PAD, 16);
+    // 雪のうねり（吹きだまり）：上が明るく下に影
+    for (let k = 0; k < 22; k++) { const dx = -PAD + ((k * 193 + 57) % (W + 2 * PAD)), dy = GROUND + 10 + (k * 37) % (H - GROUND - 16), rw = 30 + (k * 29) % 60, rh = 2.4 + (k % 3) * 0.9;
+      c.fillStyle = 'rgba(130,165,195,.22)'; c.beginPath(); c.ellipse(dx + 3, dy + rh * 0.6, rw, rh, 0, 0, Math.PI); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(dx, dy - rh * 0.3, rw * 0.8, rh * 0.7, 0, Math.PI, 7); c.fill(); }
+    // 圧雪車のコーデュロイ（ゲレンデ下部の整地帯）
+    c.strokeStyle = 'rgba(150,180,205,.32)'; c.lineWidth = 0.35;
+    for (let k = 0; k < 9; k++) { const yy = GROUND + 3 + k * 1.2; c.beginPath(); c.moveTo(270, yy); c.lineTo(700, yy); c.stroke(); }
+    // スキーの跡（ゆるい S 字）
+    c.strokeStyle = 'rgba(140,170,198,.35)'; c.lineWidth = 0.4;
+    for (let k = 0; k < 7; k++) { const x0 = 300 + k * 52, y0 = GROUND + 2; c.beginPath(); c.moveTo(x0, y0); for (let j = 1; j <= 8; j++) c.lineTo(x0 + Math.sin(j * 1.3 + k) * 6 - j * 2, y0 + j * 3.6); c.stroke(); }
+    // 駐車場からロッジへ踏み固められた道
+    c.fillStyle = 'rgba(170,192,212,.35)'; c.beginPath(); c.moveTo(256, GROUND + 26); c.quadraticCurveTo(300, GROUND + 20, 340, GROUND + 22); c.lineTo(340, GROUND + 28); c.quadraticCurveTo(300, GROUND + 27, 256, GROUND + 33); c.fill();
+    // 細かい雪のきらめき
+    c.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 60; k++) { const px = -PAD + ((k * 211 + 13) % (W + 2 * PAD)), py = GROUND + 4 + (k * 71) % (H - GROUND - 6); c.fillRect(px, py, 0.6, 0.6); }
+  }
   // 駐車場（除雪したアスファルト、まわりに雪の壁）
   { const lx = 24, ly = GROUND + 14, lw = 232, lh = 46, ag = c.createLinearGradient(0, ly, 0, ly + lh);
     if (summer) { ag.addColorStop(0, '#656b72'); ag.addColorStop(1, '#565c63'); } else { ag.addColorStop(0, 'rgba(104,116,130,.72)'); ag.addColorStop(1, 'rgba(84,98,114,.62)'); }
@@ -3543,7 +3576,7 @@ function drawScene(dt, T) {
     if (!summer) { c.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 26; k++) { const px = lx + 4 + (k * 37) % (lw - 8), py = ly + 3 + (k * 53) % (lh - 6); c.fillRect(px, py, 5 + k % 4, 0.7); }
       c.fillStyle = 'rgba(70,90,110,.20)'; c.fillRect(lx, ly + lh - 1, lw, 1.4);
       for (let k = 0; k < 12; k++) { const bx = lx + 10 + k * 20; c.fillStyle = 'rgba(90,120,150,.28)'; c.beginPath(); c.ellipse(bx + 2, ly - 0.2, 12, 3.4, 0, 0, 7); c.fill(); c.fillStyle = '#fbfdff'; c.beginPath(); c.ellipse(bx, ly - 1.4, 11, 3.2, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.ellipse(bx - 3, ly - 2.4, 5, 1.6, 0, 0, 7); c.fill(); }
-      for (let k = 0; k < 3; k++) { const by = ly + 8 + k * 14; c.fillStyle = '#f2f7fb'; c.beginPath(); c.ellipse(lx + lw + 1, by, 6, 8, 0, 0, 7); c.fill(); } }
+      c.fillStyle = 'rgba(90,120,150,.22)'; c.fillRect(lx + lw, ly + 1, 3.2, lh - 1); c.fillStyle = '#f5f9fc'; c.beginPath(); c.moveTo(lx + lw, ly - 1); c.quadraticCurveTo(lx + lw + 5, ly + lh * 0.5, lx + lw, ly + lh + 1); c.fill(); }
     c.fillStyle = 'rgba(255,255,255,.34)'; for (let k = 0; k <= 14; k++) c.fillRect(lx + 4 + k * 16.2 - 0.3, ly + 3, 0.6, 19); }
   const slotsAll = Math.round(14 + FAC.parking.val[S.lv.parking] / 3600 * 30);
   const cars = dayOpen ? Math.round(clamp(S.last.V / FAC.parking.val[S.lv.parking], 0, 1) * slotsAll * carProf(hv, S.lv.lights > 0 && !summer)) : (S.phase === 'pre' ? 0 : Math.round(slotsAll * 0.1));
@@ -3610,7 +3643,7 @@ function drawScene(dt, T) {
     if (lvH >= 5) { const lw = 34 + lvH * 8, fl = 1 + Math.ceil(lvH / 2), ry = roofY(10 + fl * 9, lw); c.fillStyle = '#56626c'; c.fillRect(400 + lw * 0.32, ry - 14, 1, 16); c.fillStyle = '#d33a3a'; c.beginPath(); const fw = reduceMotion ? 0 : Math.sin(t0 * 3) * 1; c.moveTo(400 + lw * 0.32 + 1, ry - 14); c.lineTo(400 + lw * 0.32 + 9, ry - 12 + fw); c.lineTo(400 + lw * 0.32 + 1, ry - 9); c.fill(); }
     if (lvH >= 7) { const lw = 34 + lvH * 8, fl = 1 + Math.ceil(lvH / 2), ry = roofY(10 + fl * 9, lw); c.fillStyle = '#d9d2c4'; c.fillRect(400 - lw * 0.3 - 4, ry - 6, 8, 9); c.fillStyle = '#43342b'; c.beginPath(); c.moveTo(400 - lw * 0.3 - 5.5, ry - 6); c.lineTo(400 - lw * 0.3, ry - 12); c.lineTo(400 - lw * 0.3 + 5.5, ry - 6); c.fill(); c.fillStyle = '#33414d'; c.beginPath(); c.arc(400 - lw * 0.3, ry - 2, 2.3, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(400 - lw * 0.3, ry - 2, 1.7, 0, 7); c.fill(); }
     if (lvH >= 9 && lit) { c.fillStyle = 'rgba(255,226,140,.9)'; c.fillRect(400 - 16, fy - 10 - (1 + Math.ceil(lvH / 2)) * 9 + 4, 32, 3); }
-    if (lvR >= 2) { const rw = 18 + lvR * 4; for (let k = 0; k < Math.min(4, lvR - 1); k++) { const px = 310 - rw / 2 - 8 - k * 11; c.fillStyle = '#6b7885'; c.fillRect(px, fy - 7, 0.9, 7); c.fillStyle = ['#e63946', '#ffd23f', '#2b82c6', '#2a9d63'][k]; c.beginPath(); c.arc(px, fy - 7, 5, Math.PI, 0); c.fill(); c.fillStyle = '#f4efe4'; c.fillRect(px - 3, fy - 2.2, 6, 0.8); if (lit) { c.fillStyle = 'rgba(255,200,110,.3)'; c.beginPath(); c.arc(px, fy - 3, 6, 0, 7); c.fill(); } } }
+    if (lvR >= 2) { const rw = 18 + lvR * 4; for (let k = 0; k < Math.min(4, lvR - 1); k++) { const px = 310 - rw / 2 - 8 - k * 11; c.fillStyle = '#6b7885'; c.fillRect(px, fy - 7, 0.9, 7); c.fillStyle = ['#e63946', '#ffd23f', '#2b82c6', '#2a9d63'][k]; c.beginPath(); c.arc(px, fy - 7, 5, Math.PI, 0); c.fill(); c.fillStyle = '#f4efe4'; c.fillRect(px - 3, fy - 2.2, 6, 0.8); if (lit) glow(c, px, fy - 3, 8, 0.4); } }
     if (lvR >= 4) { c.fillStyle = '#d63a3a'; c.fillRect(310 - 11, fy - 11 - lvR * 1.6 - 1, 22, 4); c.fillStyle = '#fff'; c.fillRect(310 - 9, fy - 10.4 - lvR * 1.6, 18, 0.8); }
     if (lvRe >= 2) { const rw = 16 + lvRe * 3.5; for (let k = 0; k < Math.min(8, lvRe * 2); k++) { const sx = 500 - rw / 2 - 6 + (k % 2) * 0 - Math.floor(k / 2) * 2.2 - 3; c.strokeStyle = JACKETS[(k * 3) % 8]; c.lineWidth = 0.9; c.beginPath(); c.moveTo(sx, fy + 0.5); c.lineTo(sx + 1.6, fy - 11 - (k % 3)); c.stroke(); } c.strokeStyle = '#56626c'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(500 - rw / 2 - 11, fy - 5); c.lineTo(500 - rw / 2 - 1, fy - 5); c.stroke(); }
     const lvS = lvOf(S, 'shop'); if (lvS >= 3) { const sw = 14 + lvS * 3.5; for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? '#fff' : '#d63a3a'; c.fillRect(580 - sw / 2 + k * sw / 5, fy - 9, sw / 5, 3.2); } }
@@ -3631,7 +3664,7 @@ function drawScene(dt, T) {
   // 歩く人（ベース）
   if (active && !summer) { const n = clamp(Math.round(S.last.V / 90), 1, 10); for (let k = 0; k < n; k++) { const px = 270 + ((k * 53.7 + T * (3 + (k % 5))) % 420), py = GROUND + 8 + (k % 4) * 5 + Math.sin(T * 3 + k) * 0.6; c.fillStyle = JACKETS[(k * 3) % 8]; c.fillRect(px - 0.9, py - 3, 1.8, 3); c.fillStyle = '#ffe0c2'; c.fillRect(px - 0.7, py - 4.4, 1.4, 1.4); } }
   // 照明ポール
-  if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); c.fillStyle = '#39454f'; c.fillRect(lx, GROUND - 6, 1.2, 12); c.fillStyle = lit ? '#fff2b0' : '#9aa6b0'; c.fillRect(lx - 2, GROUND - 7, 5.2, 1.6); if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,226,140,.20)'; c.beginPath(); c.arc(lx + 0.6, GROUND - 4, 10, 0, 7); c.fill(); } }
+  if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); c.fillStyle = '#39454f'; c.fillRect(lx, GROUND - 6, 1.2, 12); c.fillStyle = lit ? '#fff2b0' : '#9aa6b0'; c.fillRect(lx - 2, GROUND - 7, 5.2, 1.6); if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,240,190,.10)'; c.beginPath(); c.moveTo(lx - 1.5, GROUND - 6); c.lineTo(lx - 9, GROUND + 7); c.lineTo(lx + 11, GROUND + 7); c.lineTo(lx + 3.5, GROUND - 6); c.fill(); glow(c, lx + 1, GROUND + 7, 16, 0.45, 0.28); glow(c, lx + 0.6, GROUND - 6.5, 5, 0.7); } }
 
   drawDetail(c, dt, T, { summer, autumn, active, w, nC, sA, dark, nightT });
   // 天気（切り替わりは前後の天気を混ぜる）
@@ -3656,14 +3689,14 @@ function drawScene(dt, T) {
   }
   // 夜（ダークテーマ）と照明
   if (dark) { c.fillStyle = 'rgba(6,14,28,.46)'; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40); }
-  else if (nightT > 0) { c.fillStyle = `rgba(14,24,56,${(0.42 * nightT).toFixed(2)})`; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40); }
+  else if (nightT > 0) { c.fillStyle = `rgba(12,20,50,${(0.52 * nightT).toFixed(2)})`; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40); }
   if (S.lv.lights > 0) {
     for (let i = 0; i < Math.min(nC, S.lv.lights + 1); i++) {
       const p = pathOf(i);
-      for (let j = 4; j < 40; j += 6) { const q = p[j]; if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,226,140,.28)'; c.beginPath(); c.arc(q[0] + 7, q[1] - 4, 6, 0, 7); c.fill(); } c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(q[0] + 7, q[1] - 4, 1.3, 0, 7); c.fill(); }
+      for (let j = 4; j < 40; j += 6) { const q = p[j]; if (dark || nightT > 0.3) glow(c, q[0] + 7, q[1] - 4, 8, 0.45); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(q[0] + 7, q[1] - 4, 1.3, 0, 7); c.fill(); }
     }
   }
-  if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,226,140,.18)'; [[400, 244], [310, 246], [500, 246], [580, 246], [660, 246]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 18, 0, 7); c.fill(); }); }
+  if (dark || nightT > 0.3) { c.save(); c.globalCompositeOperation = 'lighter'; [[400, 244], [310, 246], [500, 246], [580, 246], [660, 246]].forEach(p => glow(c, p[0], p[1] + 4, 26, 0.22, 0.32)); if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); glow(c, lx + 1, GROUND + 6, 18, 0.25, 0.3); glow(c, lx + 0.6, GROUND - 6.5, 4, 0.6); } c.restore(); }
   if (cutT > 0) {
     cutT -= dt; const k = cutT > 0.5 ? 1 : clamp(cutT / 0.5, 0, 1);
     c.fillStyle = `rgba(10,20,32,${(k * 0.92).toFixed(3)})`; c.fillRect(-PAD, -40, W + 2 * PAD, H + 40);
