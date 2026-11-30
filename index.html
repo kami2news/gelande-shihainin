@@ -5217,13 +5217,19 @@ function build() {
   const camera = new THREE.PerspectiveCamera(36, 2, 1, 16000); R.camera = camera;
   const controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = 0.07; controls.maxPolarAngle = 1.47; controls.minDistance = 20; controls.maxDistance = 2600; controls.listenToKeyEvents(cv); controls.keyPanSpeed = 22; R.controls = controls;
   camera.position.set(80, 95, 760); controls.target.set(0, 85, -40); controls.update();
-  const sky = new Sky(); sky.scale.setScalar(30000); scene.add(sky); R.sky = sky; const su = sky.material.uniforms; su.turbidity.value = 3; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+  const sky = new Sky(); sky.scale.setScalar(30000); sky.visible = false; R.sky = sky; const su = sky.material.uniforms; su.turbidity.value = 3; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+  // 自前の空（天頂・地平の色を天気と時刻で決める。太陽の光輪つき）
+  R.dome = new THREE.Mesh(new THREE.SphereGeometry(14000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { zen: { value: new THREE.Color(0x3f7fc8) }, hor: { value: new THREE.Color(0xcfe2f2) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0xfff4d8) }, sunK: { value: 1 } },
+    vertexShader: 'varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
+    fragmentShader: 'uniform vec3 zen; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunK; varying vec3 vd; void main(){ float h = clamp(vd.y, -0.2, 1.0); vec3 c = mix(hor, zen, pow(max(h, 0.0), 0.55)); float s = max(dot(normalize(vd), normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.35) * sunK; gl_FragColor = vec4(c, 1.0); }' }));
+  R.dome.renderOrder = -10; R.dome.frustumCulled = false; scene.add(R.dome);
   R.hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4d5a66, 0.9); scene.add(R.hemi);
   const sun = new THREE.DirectionalLight(0xfff2de, 3); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 800, bottom: -800, near: 10, far: 4000 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun, sun.target); sun.target.position.set(0, 100, -100); R.sun = sun;
   R.composer = new EffectComposer(renderer); R.composer.addPass(new RenderPass(scene, camera)); R.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0, 0.6, 0.86); R.composer.addPass(R.bloom); R.composer.addPass(new OutputPass());
   R.steel = new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.45, metalness: 0.7 }); R.dark = new THREE.MeshStandardMaterial({ color: 0x2b3238, roughness: 0.6, metalness: 0.5 });
   R.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd590, emissiveIntensity: 0 }); R.winMat = new THREE.MeshStandardMaterial({ color: 0x7fa8c4, emissive: 0xffc870, emissiveIntensity: 0, roughness: 0.15, metalness: 0.2 });
-  buildTerrain(); buildPeople(); buildFlakes();
+  buildTerrain(); buildPeople(); buildFlakes(); buildClouds();
   new ResizeObserver(resize).observe(wrap); buildViewBar();
   // クリック：当たった場所を正面図の座標に戻し、2Dと同じ判定で詳細を開く
   let dn = null; cv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY]; });
@@ -5287,6 +5293,10 @@ function colorTerrain(st) {
     else if (y > 470) c.lerp(SNOW, smooth(470, 560, y));
     const rock = smooth(0.36, 0.52, slope + fbm(x * 0.05 + 9, z * 0.05, 3) * 0.25); if (rock > 0) c.lerp(ROCK.clone().lerp(ROCKD, clamp(fbm(x * 0.1, z * 0.1) + 0.5, 0, 1)), rock * 0.92);
     if (!st.summer && y > 20 && y < 330 && z < ZB) c.lerp(FOR, 0.2 * smooth(330, 250, y));
+    if (!st.summer) { // 風で削れた尾根筋（青みの硬い雪）と、吹きだまり（明るい新雪）
+      const wind = ridged(x * 0.012 + 5, z * 0.012 + 2, 3); if (y > 120) c.lerp(new THREE.Color(0xb7c6d8), clamp((wind - 0.62) * 2.5, 0, 0.45));
+      c.lerp(new THREE.Color(0xfbfdff), clamp((fbm(x * 0.02 + 3, z * 0.02 + 8, 3) - 0.12) * 2.2, 0, 0.5) * snowAmt);
+      if (z > ZB - 10 && z < ZB + 220 && Math.abs(x) < 520) c.lerp(new THREE.Color(0xc9d2dc), clamp(0.25 - Math.abs(fbm(x * 0.05, z * 0.05, 2)) * 1.2, 0, 0.22)); }
     col.setXYZ(i, c.r, c.g, c.b);
   }
   col.needsUpdate = true;
@@ -5449,8 +5459,19 @@ function buildLifts() {
         [-4, 4].forEach(x => [-6, 6].forEach(z => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6.5, 0.8), R.steel); l.position.set(x, 3.25, z); g.add(l); }));
         const hood = new THREE.Mesh(new THREE.CapsuleGeometry(4.2, 16, 6, 16), new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.35, metalness: 0.1 })); hood.rotation.x = Math.PI / 2; hood.scale.set(1.15, 1, 0.55); hood.position.set(0, 7.7, 0); g.add(hood);
         const band = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.7, 24.2), accM); band.position.set(0, 6.6, 0); g.add(band); }
-      else { const post = new THREE.Mesh(new THREE.BoxGeometry(1, ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : 6.5, 1), R.steel); post.position.y = post.geometry.parameters.height / 2; g.add(post);
-        const wheel = new THREE.Mesh(new THREE.TorusGeometry(cf.sep, 0.18, 6, 24), R.dark); wheel.rotation.x = Math.PI / 2; wheel.position.y = post.geometry.parameters.height; g.add(wheel); }
+      else { const ph = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : 6.5, small = ty === 'rope';
+        // 鋼のやぐら（4本脚＋筋交い）、大車輪、モーター室（山頂側）または緊張装置（山麓側）
+        const lw = small ? 0.6 : 1.8; [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const lg2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, ph, 0.35), R.steel); lg2.position.set(sx * lw, ph / 2, sz * lw); g.add(lg2); }));
+        if (!small) [-1, 1].forEach(sx => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.15, Math.hypot(ph * 0.8, lw * 2), 0.15), R.steel); br.position.set(sx * lw, ph * 0.45, 0); br.rotation.x = Math.atan2(lw * 2, ph * 0.8); g.add(br); });
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(lw * 2 + 0.8, 0.5, lw * 2 + 0.8), R.dark); cap.position.y = ph; g.add(cap);
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(cf.sep, small ? 0.12 : 0.22, 8, 32), R.dark); wheel.rotation.x = Math.PI / 2; wheel.position.y = ph + 0.3; g.add(wheel);
+        for (let k = 0; k < 6; k++) { const sp2 = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2, 0.12, 0.12), R.steel); sp2.rotation.y = k * Math.PI / 6; sp2.position.y = ph + 0.3; g.add(sp2); }
+        if (!small) { const L2 = d.L; if (top) { const mh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3, 3.6), new THREE.MeshStandardMaterial({ color: L2.acc, roughness: 0.6 })); mh.position.set(0, ph + 2, -cf.sep - 1.2); g.add(mh); const mr = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.35, 4), R.roofMat || R.dark); mr.position.set(0, ph + 3.7, -cf.sep - 1.2); g.add(mr); }
+          else { const tw2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, ph + 2, 1.4), R.steel); tw2.position.set(0, (ph + 2) / 2, -cf.sep - 1.6); g.add(tw2); const wt = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 1.8), R.stoneMat || R.dark); wt.position.set(0, ph * 0.45, -cf.sep - 1.6); g.add(wt); }
+          // 乗り場／降り場のスロープとロープ柵
+          const rmp = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 4, 0.6, 9), R.rampMat || (R.rampMat = new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.8 }))); rmp.position.set(0, top ? 1.0 : 0.25, top ? 5 : 4); rmp.rotation.x = top ? 0.12 : 0; g.add(rmp);
+          for (let k = 0; k < 5; k++) [-1, 1].forEach(sx => { const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 5), R.poleMat || R.steel); fp.position.set(sx * (cf.sep + 2.6), 0.55, (top ? 1 : 0) + k * 2.2); g.add(fp); });
+          if (top) { const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5 * 112 / 512), new THREE.MeshStandardMaterial({ map: signTex('ここで降りる'), roughness: 0.6 })); sg2.position.set(0, ph + 1.2, cf.sep + 0.3); sg2.rotation.y = Math.PI; g.add(sg2); } } }
       if (!top) { const hut = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.2, 4), new THREE.MeshStandardMaterial({ color: 0xe3ddd0, roughness: 0.8 })); hut.position.set(9, 1.6, 8); g.add(hut); const rf = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.5, 4.7), new THREE.MeshStandardMaterial({ color: 0xf6f9fb })); rf.position.set(9, 3.45, 8); g.add(rf); const wn = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.3), R.winMat); wn.position.set(9, 2, 10.01); g.add(wn); }
       g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     });
@@ -5627,6 +5648,13 @@ function buildVillage(st) {
       const cnt = Math.min(24, n * 3), gi = new THREE.InstancedMesh(gunG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide }), cnt), mm = new THREE.Matrix4(); R.guns = [];
       for (let k = 0; k < cnt; k++) { const cp = R.polys[k % R.polys.length], j = Math.floor((0.15 + 0.7 * ((k * 0.381) % 1)) * (cp.q.length - 1)), a = cp.q[Math.max(0, j - 1)], b = cp.q[Math.min(cp.q.length - 1, j + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, sd = k % 2 ? 1 : -1, x = cp.q[j][0] - dz / L * sd * (cp.w / 2 + 3), z = cp.q[j][1] + dx / L * sd * (cp.w / 2 + 3), y = gH(x, z); mm.makeRotationY(Math.atan2(-sd * dz, sd * dx) + Math.PI / 2).setPosition(x, y, z); gi.setMatrixAt(k, mm); R.guns.push([x, y + 2.8, z]); }
       gi.castShadow = true; grp.add(gi); } }
+  // ふもとの踏み固められた雪（足あと・スキー跡・雪上車の轍）
+  if (!st.summer) { const tcv = document.createElement('canvas'); tcv.width = tcv.height = 512; const tg2 = tcv.getContext('2d'); tg2.clearRect(0, 0, 512, 512);
+    for (let k = 0; k < 260; k++) { const x0 = Math.random() * 512, y0 = Math.random() * 512, a = Math.random() * Math.PI * 2; tg2.strokeStyle = 'rgba(120,145,170,' + (0.05 + Math.random() * 0.08) + ')'; tg2.lineWidth = 1 + Math.random() * 2; tg2.beginPath(); tg2.moveTo(x0, y0); tg2.bezierCurveTo(x0 + Math.cos(a) * 40, y0 + Math.sin(a) * 40, x0 + Math.cos(a + 0.6) * 80, y0 + Math.sin(a + 0.6) * 80, x0 + Math.cos(a + 0.3) * 120, y0 + Math.sin(a + 0.3) * 120); tg2.stroke(); }
+    for (let k = 0; k < 6; k++) { const yy = 60 + k * 70; tg2.fillStyle = 'rgba(140,160,185,.10)'; tg2.fillRect(0, yy, 512, 14); tg2.fillStyle = 'rgba(255,255,255,.18)'; for (let x = 0; x < 512; x += 6) tg2.fillRect(x, yy + 2, 2, 10); }
+    const ttx = new THREE.CanvasTexture(tcv); ttx.wrapS = ttx.wrapT = THREE.RepeatWrapping; ttx.repeat.set(3, 2);
+    const pw = 760, pd = 260, pg2 = new THREE.PlaneGeometry(pw, pd, 76, 26); pg2.rotateX(-Math.PI / 2); const cz2 = ZB + pd / 2 - 20; { const pp = pg2.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, gH(pp.getX(i), pp.getZ(i) + cz2) + 0.2); }
+    const pm = new THREE.Mesh(pg2, new THREE.MeshStandardMaterial({ map: ttx, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); pm.position.z = cz2; pm.receiveShadow = true; grp.add(pm); }
   // 吹き流し（風の強さで向きと張りが変わる）と積雪計
   { R.socks = []; const sm = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.7 }), sm2 = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.7 });
     [[-60, Z0 - 30], [120, Z0 - 40]].concat((R.liftDefs || []).map(d => [d.B[0] + 10, d.B[1] + 6])).forEach(([x, z]) => { const y = gH(x, z), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 7, 6), R.steel); pole.position.set(x, y + 3.5, z); grp.add(pole); const hg = new THREE.Group(); hg.position.set(x, y + 7, z); grp.add(hg);
@@ -5655,6 +5683,13 @@ function buildSmoke() { const n = 240, g = new THREE.BufferGeometry(); g.setAttr
   R.smoke = new THREE.Points(g, new THREE.PointsMaterial({ size: 4.5, map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false, opacity: 0.8 })); R.smokeAge = new Float32Array(n).map((_, i) => i / n); R.scene.add(R.smoke); }
 function updSmoke(dt) { const S = R.smokeSrc || []; if (!R.smoke) buildSmoke(); const a = R.smoke.geometry.attributes.position.array, n = R.smokeAge.length; R.smoke.visible = S.length > 0; if (!S.length) return; const per = Math.max(1, Math.floor(n / Math.min(S.length, 24)));
   for (let i = 0; i < n; i++) { let t = R.smokeAge[i] += dt * 0.12; if (t > 1) t = R.smokeAge[i] = t - 1; const src = S[Math.floor(i / per) % Math.min(S.length, 24)]; a[i * 3] = src.x + t * 6 + Math.sin(i + t * 4) * 0.8; a[i * 3 + 1] = src.y + t * 14; a[i * 3 + 2] = src.z + t * 2; } R.smoke.geometry.attributes.position.needsUpdate = true; }
+function buildClouds() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  for (let k = 0; k < 14; k++) { const x = 28 + Math.random() * 72, y = 58 + Math.random() * 18 - (Math.abs(x - 64) < 22 ? 10 : 0), r = 12 + Math.random() * 16, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 40, 0, 100); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(120,135,155,.55)'); g.fillStyle = sh; g.fillRect(0, 0, 128, 128);
+  const tx = new THREE.CanvasTexture(cv); R.cloudMat = new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }); R.clouds = [];
+  for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(R.cloudMat); const a = rnd() * Math.PI * 1.2 - Math.PI * 0.6, r = 1500 + rnd() * 2600; s.position.set(Math.sin(a) * r, 620 + rnd() * 520, -Math.cos(a) * r - 400); const sc = 480 + rnd() * 700; s.scale.set(sc, sc * 0.42, 1); s.userData.v = 4 + rnd() * 8; R.scene.add(s); R.clouds.push(s); }
+}
 function buildFlakes() { const n = 9000, g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([(rnd() - 0.5) * 700, rnd() * 300, (rnd() - 0.5) * 700], i * 3); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const fc = document.createElement('canvas'); fc.width = fc.height = 32; const fg = fc.getContext('2d'), gr = fg.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, 32, 32);
   R.flakes = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, map: new THREE.CanvasTexture(fc), transparent: true, opacity: 0.85, depthWrite: false })); R.flakes.visible = false; R.scene.add(R.flakes); }
 
@@ -5663,12 +5698,14 @@ function applyEnv(st, now) {
   const h = st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = window.__W3 || st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
   const k = clamp((h - 6) / 12, 0, 1), elev = night ? -14 : Math.max(2.5, Math.sin(k * Math.PI) * 38), az = lerp(70, -70, k);
   const sv = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az)); R.sky.material.uniforms.sunPosition.value.copy(sv);
-  R.sky.material.uniforms.turbidity.value = over ? 12 : dusk ? 6 : 3; R.sky.material.uniforms.rayleigh.value = night ? 0.15 : over ? 3 : dusk ? 2.4 : 1.4; R.sky.visible = !night;
+  if (R.cloudMat) { const cn = w === 'clear' ? 0 : w === 'fine' ? 0.3 : over ? 0.85 : 0.5; R.clouds.forEach((s, i) => { s.visible = i / R.clouds.length < cn; }); R.cloudMat.color.setHex(night ? 0x2a3448 : dusk ? 0xffc8a8 : over ? 0xb8c2cc : 0xffffff); R.cloudMat.opacity = over ? 1 : 0.85; }
+  R.sky.material.uniforms.turbidity.value = over ? 12 : dusk ? 6 : 3; R.sky.material.uniforms.rayleigh.value = night ? 0.15 : over ? 3 : dusk ? 2.4 : 2.2; if (!over && !dusk && !night) R.sky.material.uniforms.turbidity.value = 1.8; R.sky.visible = false; { const U = R.dome.material.uniforms; U.sunDir.value.copy(sv); U.sunK.value = night || over ? 0 : dusk ? 0.8 : 1;
+    U.zen.value.setHex(night ? 0x060b18 : over ? (w === 'blizzard' ? 0x9aa4ae : 0x8a98a6) : dusk ? 0x3a5a8c : 0x2f6fbf); U.hor.value.setHex(night ? 0x16203a : over ? 0xc6ced6 : dusk ? 0xf0b28a : st.summer ? 0xbcd8ee : 0xd2e4f4); U.sunCol.value.setHex(dusk ? 0xffb070 : 0xfff2d0); }
   if (night) R.sun.position.set(-700, 1000, 500); else R.sun.position.copy(sv.clone().multiplyScalar(1800).add(new THREE.Vector3(0, 0, -100)));
   R.sun.color.setHex(night ? 0x9db4ff : dusk ? 0xffc79e : 0xfff2de); R.sun.intensity = night ? 0.3 : over ? 0.8 : dusk ? 1.6 : 3.1;
   R.hemi.color.setHex(night ? 0x2a3b66 : dusk ? 0x9fb4d8 : 0xcfe6ff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x4a5a3a : 0x4d5a66); R.hemi.intensity = night ? 0.5 : over ? 1.6 : 0.9;
   const fogC = night ? 0x0d1628 : dusk ? 0xc8a8a0 : over ? 0xc5ced6 : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 1100; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2600 : 9500;
-  R.scene.background = night ? new THREE.Color(0x0a1222) : null; R.renderer.toneMappingExposure = night ? 0.85 : dusk ? 0.7 : over ? 0.75 : 0.62;
+  R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.85 : dusk ? 0.7 : over ? 0.75 : 0.62;
   const lit = night || dusk, lightsOn = night && G.S.lv.lights > 0; R.bloom.strength = night ? 0.8 : dusk ? 0.3 : 0;
   R.winMat.emissiveIntensity = lit ? 2.2 : 0; if (R.stGlass) R.stGlass.emissiveIntensity = lit ? 0.9 : 0; (R.signs || []).concat(R.liftSigns || []).forEach(m => m.emissiveIntensity = lit ? 0.6 : 0);
   if (R.courseMat && !st.summer) { if (lightsOn) { R.courseMat.emissive.setHex(0xffe6c0); R.courseMat.emissiveIntensity = 0.16; } else { R.courseMat.emissive.setHex(0x3c4654); R.courseMat.emissiveIntensity = night ? 0.35 : 1; } }
@@ -5698,6 +5735,7 @@ function tick(now) {
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
   updLifts(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const g = R.flakes.geometry, a = g.attributes.position.array, t = R.controls.target; for (let i = 0; i < a.length; i += 3) { let y = a[i + 1] - dt * (R.fall + (i % 5)); a[i] += (Math.sin(now * 0.0005 + i) * 1.5 + R.wind) * dt; if (y < 0) y += 300; if (a[i] > 350) a[i] -= 700; a[i + 1] = y; } g.attributes.position.needsUpdate = true; R.flakes.position.set(t.x, t.y - 80, t.z); }
+  if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
   stepCam(rawDt); R.controls.update(); R.composer.render();
 }
 
