@@ -1772,7 +1772,7 @@ function finishSeason(s) {
   if (sc && s.scnData) s.scnData.closed = (s.scnData.closed || 0) + st.closed;
   if (sc && sc.final && sc.ok) { s.scn.done = true; log(s, `シナリオ「${sc.name}」をクリアしました！`, 'good'); }
   s.result = { sc, green: gy, rpGain, spend, prevSpend, spendUp, reserveAdd, scn, passSold: s.pass ? s.pass.sold : 0, passRev: s.pass ? s.pass.rev : 0, rate: loanRate(s), season: s.season, visitors: st.visitors, revenue: st.revenue, cost: st.cost, interest, offcost, profit, rep: s.rep, best: st.best, bestDay: st.bestDay, closed: st.closed, goals, met, rank, money: s.money };
-  s.history.push({ season: s.season, profit, rank, op: st.revenue - st.cost, spend });
+  s.history.push({ season: s.season, profit, rank, op: st.revenue - st.cost, spend, closed: st.closed, visitors: st.visitors, money: s.money });
   s.phase = s.money < dfOf(s).bk ? 'over' : 'end';
 }
 
@@ -2291,7 +2291,7 @@ function swapLift(s, id, type) {
   if (LIFT_REQ[type] && !techOn(s, LIFT_REQ[type])) return { ok: false, msg: `研究「${techOf(LIFT_REQ[type]).name}」が必要です` };
   const off = s.phase === 'green' || s.phase === 'gend', sub = swapSub(s, l, type), c = swapCost(s, l, type) - sub, res = Math.min(s.reserve || 0, c), need = c - res;
   if (s.money < need) return { ok: false, msg: '資金が足りません' };
-  s.reserve = (s.reserve || 0) - res; s.money -= need; s.stats.capex += c; if (sub) s.subYr = s.season;
+  s.reserve = (s.reserve || 0) - res; s.money -= need; s.stats.capex += c; if (sub) s.subYr = s.season; s.swapped = true;
   const from = liftName(s, l); l.type = type; l.mk = 0; l.age = 0; l.o20 = l.o30 = false; l.spd = 1; if (!off) { l.down = Math.max(l.down, LDAYS[type] || 6); l.cons = true; ensureMgmt(s); addWork(s, { k: 'lift', id: l.id, days: l.down, total: l.down, cost: c, label: liftName(s, l) }); }
   log(s, `${from}を${LIFT_TYPES[type].name}に架け替え（${nf(c)}万円${sub ? '、補助金' + nf(sub) + '万円を除く自己負担' : ''}）。`, 'build');
   return { ok: true, msg: `${LIFT_TYPES[type].name}に架け替えました（${nf(c)}万円）` };
@@ -2627,7 +2627,41 @@ function newScenario(id, name, diff) {
   return s;
 }
 
-if (typeof module !== 'undefined') module.exports = { CAPEX, swapLift, swapCost, swapSub, mktText, mktF, rampF, riskRoll, fmax, liftMax, sizeOf, scnBrief, scnDem, applyTerrain, climateText, mkRnd, peekRange, facDays, seasonLength, peekDay, INS, insOn, insCut, insFee, setIns, ROLES, STAFF_COST, STAFF_WAGE, roleOf, staffLv, staffFx, staffWage, hireStaff, releaseStaff, PRODS, PRODK, prodOf, prodFx, startDev, tickProd, SCENARIOS, scnOf, scnEval, newScenario, RIDGE, ridgeY, GROUND, DEF_PATHS, DEF_COURSES, courseOf, courseGrades, evalCourse, GN, LDAYS, workOf, tickWorks, finishWorks, rushWork, rushCost, buildCourse, removeCourse, facDays, offSeason, GCAMPS, gcampReady, runGCamp, setGreenOpen, setGreenPrice, simpleOn, DIFF, startGreen, advanceGreen, hasGreen, passEstimate, sellPass, loanRate, loanLimit, renewLift, renewCost, liftAgeF, TECHS, SPONSORS, TOURNS, GREENS, techOn, buyTech, signSponsor, cancelSponsor, runTourn, buyGreen, segMix, rankInfo, ensureMgmt, greenYear, loanMax, scaleRank, lvOf, LIFT_MAKERS, RENT_BRANDS, liftCost, lmk, rbr, rentUnit, setBrand, partsF, RENT_ITEMS, LIFT_TYPES, LIFT_ORDER, CFG_DEF, buildLift, removeLift, setLift, buyStock, sellStock, setRentPrice, setMaint, setCfg, liftCap, ECON, FAC, ORDER, LOCS, CAMPS, EVENTS, WX, newState, startSeason, nextSeason, advanceDay, resolveEvent, build, loan, repay, runCamp, goalsFor, seasonLength, dateOf, dayInfo, simulateDay, totalUp };
+/* ---------- 実績と総括 ---------- */
+const RANKPT = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+const ACH = [
+  { id: 'first', n: '初めての黒字', d: 'シーズンの最終利益が黒字になる', ok: s => s.history.some(h => h.profit > 0) },
+  { id: 'rankS', n: '文句なしの大成功', d: '評価Sを取る', ok: s => s.history.some(h => h.rank === 'S') },
+  { id: 'run3', n: '3シーズン連続黒字', d: '黒字を3シーズン続ける', ok: s => s.history.some((h, i) => i >= 2 && s.history.slice(i - 2, i + 1).every(x => x.profit > 0)) },
+  { id: 'ovh', n: '節目の改修を乗り切る', d: '築20年超のリフトの大規模改修を払ったうえで、経営を続ける', ok: s => s.lifts.some(l => l.o20) && s.money > 0 },
+  { id: 'sub', n: '補助金を活用', d: '老朽リフトの更新・架け替えで補助金を受ける', ok: s => s.subYr != null },
+  { id: 'swap', n: '架け替えで輸送力アップ', d: 'リフトを上位の型式に架け替える', ok: s => !!s.swapped },
+  { id: 'warm', n: '暖冬を耐えた', d: '休業が20日以上あっても黒字で終える', ok: s => s.history.some(h => (h.closed || 0) >= 20 && h.profit > 0) },
+  { id: 'debt0', n: '無借金経営', d: '5シーズン運営して、借入がゼロ', ok: s => s.history.length >= 5 && s.debt <= 0 },
+  { id: 'rescue', n: '再建成功', d: '再生モードで借入を完済する', ok: s => s.mode === 'rescue' && s.history.length >= 1 && s.debt <= 0 },
+  { id: 'million', n: '延べ100万人', d: '累計の来場者が100万人に届く', ok: s => s.history.reduce((a, h) => a + (h.visitors || 0), 0) >= 1000000 },
+  { id: 'ten', n: '10シーズン運営', d: '10シーズン続ける', ok: s => s.history.length >= 10 },
+  { id: 'real5', n: 'リアルで5シーズン', d: '難易度「リアル」で5シーズン続ける', ok: s => s.diff === 'real' && s.history.length >= 5 }
+];
+function newAch(s, have) { return ACH.filter(a => !have[a.id] && a.ok(s)); }
+function careerTitle(s) {
+  if (s.history.length < 3) return '新米支配人';
+  const h = s.history, n = Math.max(1, h.length), avg = h.reduce((a, x) => a + (RANKPT[x.rank] || 0), 0) / n, loss = h.filter(x => x.profit < 0).length;
+  if (avg >= 3.3) return '名支配人'; if (avg >= 2.5) return '敏腕支配人'; if (avg >= 1.6) return '堅実な支配人'; if (loss <= n / 2) return '苦労人の支配人'; return '粘り強い支配人';
+}
+function postMortem(s) {
+  const r = s.result || {}, st = s.stats || {}, rev = Math.max(1, r.revenue || st.revenue || 1), tips = [];
+  const ratio = (r.interest || 0) / rev, capex = (st.capex || 0) / rev;
+  if (ratio >= 0.06) tips.push(`借入の利息が売上の${Math.round(ratio * 100)}%を占めました。利益が薄いうちの借入は、返済の見通しを立ててから。`);
+  if ((r.closed || 0) >= 15) tips.push(`雪不足や荒天で${r.closed}日休業しました。造雪機や営業日数の確保が、固定費を回収するカギです。`);
+  if (capex >= 0.5) tips.push(`設備投資が売上の${Math.round(capex * 100)}%に達しました。投資は回収まで年単位。余力を残して進めましょう。`);
+  const lifts = (s.lifts || []).filter(l => (l.age | 0) >= 20).length;
+  if (lifts) tips.push(`築20年超のリフトが${lifts}本あります。節目の大規模改修に備えて、更新積立金を設定しましょう。`);
+  if ((r.cost || 0) > rev * 0.95) tips.push('営業費用が売上とほぼ同じでした。料金、営業時間、スタッフ体制を見直す余地があります。');
+  if (!tips.length) tips.push('固定費が重く、利益が薄い中で資金がつきました。実際のスキー場でも、設備の更新が重なる年が経営の山場になります。');
+  return tips.slice(0, 3);
+}
+if (typeof module !== 'undefined') module.exports = { ACH, newAch, careerTitle, postMortem, CAPEX, swapLift, swapCost, swapSub, mktText, mktF, rampF, riskRoll, fmax, liftMax, sizeOf, scnBrief, scnDem, applyTerrain, climateText, mkRnd, peekRange, facDays, seasonLength, peekDay, INS, insOn, insCut, insFee, setIns, ROLES, STAFF_COST, STAFF_WAGE, roleOf, staffLv, staffFx, staffWage, hireStaff, releaseStaff, PRODS, PRODK, prodOf, prodFx, startDev, tickProd, SCENARIOS, scnOf, scnEval, newScenario, RIDGE, ridgeY, GROUND, DEF_PATHS, DEF_COURSES, courseOf, courseGrades, evalCourse, GN, LDAYS, workOf, tickWorks, finishWorks, rushWork, rushCost, buildCourse, removeCourse, facDays, offSeason, GCAMPS, gcampReady, runGCamp, setGreenOpen, setGreenPrice, simpleOn, DIFF, startGreen, advanceGreen, hasGreen, passEstimate, sellPass, loanRate, loanLimit, renewLift, renewCost, liftAgeF, TECHS, SPONSORS, TOURNS, GREENS, techOn, buyTech, signSponsor, cancelSponsor, runTourn, buyGreen, segMix, rankInfo, ensureMgmt, greenYear, loanMax, scaleRank, lvOf, LIFT_MAKERS, RENT_BRANDS, liftCost, lmk, rbr, rentUnit, setBrand, partsF, RENT_ITEMS, LIFT_TYPES, LIFT_ORDER, CFG_DEF, buildLift, removeLift, setLift, buyStock, sellStock, setRentPrice, setMaint, setCfg, liftCap, ECON, FAC, ORDER, LOCS, CAMPS, EVENTS, WX, newState, startSeason, nextSeason, advanceDay, resolveEvent, build, loan, repay, runCamp, goalsFor, seasonLength, dateOf, dayInfo, simulateDay, totalUp };
 
 /* ===== UI: 画面描画・操作・山の眺め ===== */
 const KEY = 'gelande-shihainin-v2';
@@ -3980,7 +4014,30 @@ function showEvent() {
     <div class="choices">${ev.choices.map((c, i) => `<button class="choice" type="button" data-act="choice" data-i="${i}" ${c.ok && !c.ok(S) ? 'disabled' : ''}><b>${c.label}</b><span>${c.note}${c.ok && !c.ok(S) ? '（資金不足）' : ''}</span></button>`).join('')}</div>`;
   openModal();
 }
+/* ---------- 実績と記録（ブラウザに保存） ---------- */
+const ACHKEY = 'gelande-ach', RECKEY = 'gelande-rec';
+function loadJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function saveJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+function checkAch() { if (!S) return []; const have = loadJ(ACHKEY, {}), got = newAch(S, have); got.forEach(a => { have[a.id] = Date.now(); }); if (got.length) saveJ(ACHKEY, have); return got; }
+function addRecord(kind) {
+  if (!S || S.recDone === kind + S.season) return; S.recDone = kind + S.season;
+  const L = LOCS[S.loc], rec = loadJ(RECKEY, []); rec.unshift({ name: S.name, loc: L ? L.name : '', diff: dfOf(S).n, seasons: S.history.length, money: Math.round(S.money), title: careerTitle(S), kind, at: Date.now() });
+  saveJ(RECKEY, rec.slice(0, 20));
+}
+function achHtml(got) { return got.length ? `<div class="card"><b>実績を解除しました</b>${got.map(a => `<div class="chk"><span>${esc(a.n)}</span><span class="ok">${esc(a.d)}</span></div>`).join('')}</div>` : ''; }
+function showAch() {
+  const have = loadJ(ACHKEY, {}), rec = loadJ(RECKEY, []);
+  sheet.innerHTML = `<div class="eyebrow">実績と記録</div><h2>これまでの歩み</h2>
+    <div>${ACH.map(a => `<div class="chk"><span>${have[a.id] ? '' : '？ '}${esc(have[a.id] ? a.n : '未解除')}</span><span class="${have[a.id] ? 'ok' : 'ng'}">${esc(a.d)}</span></div>`).join('')}</div>
+    <p class="hint">解除 ${Object.keys(have).filter(k => ACH.some(a => a.id === k)).length} / ${ACH.length}</p>
+    <h2 style="font-size:16px;margin-top:6px">経営の記録</h2>
+    ${rec.length ? `<table class="tbl"><tbody>${rec.map(r => `<tr><td>${esc(r.name)}（${esc(r.loc)}・${esc(r.diff)}）<br><span class="small muted">${r.kind === 'over' ? '閉鎖' : '10シーズン達成'} ・ ${esc(r.title)}</span></td><td>${r.seasons}シーズン<br><span class="small muted">資金 ${fmtM(r.money)}</span></td></tr>`).join('')}</tbody></table>` : '<p class="hint">まだ記録がありません。10シーズン続けるか、閉鎖になると残ります。</p>'}
+    <button class="btn wide" type="button" data-act="close">閉じる</button>`;
+  openModal();
+}
 function showSeasonEnd() {
+  const got = checkAch(); let endExtra = achHtml(got);
+  if (S.history.length >= 10 && !(S.tenShown)) { S.tenShown = true; addRecord('ten'); endExtra += `<div class="card"><b>10シーズンを走り切りました</b><div class="rankrow"><div class="rank" style="font-size:22px">${esc(careerTitle(S))}</div></div><p class="hint">累計の来場 ${nf(S.history.reduce((a, h) => a + (h.visitors || 0), 0))}人、資金 ${fmtM(S.money)}。このまま経営を続けることもできます。</p></div>`; }
   const r = S.result, msg = { S: '文句なしの大成功です。', A: '目標をすべて達成しました。', B: 'あと一歩。次のシーズンに期待。', C: '苦しいシーズンでした。', D: '立て直しが必要です。' }[r.rank];
   sheet.innerHTML = `<div class="eyebrow">第${r.season}シーズン 終了</div><h2>${esc(S.name)}の成績</h2>
     <div class="rankrow"><div class="rank" aria-label="評価 ${r.rank}">${r.rank}</div><div><b>${msg}</b><div class="hint">目標 ${r.met} / 3 を達成 ・ 開発ポイント +${r.rpGain || 0}</div></div></div>
@@ -3997,6 +4054,7 @@ function showSeasonEnd() {
       <tr><td>休業日数</td><td>${r.closed}日</td></tr><tr><td>現在の資金</td><td>${fmtM(r.money)}</td></tr></tbody></table>
     ${r.sc ? `<p class="hint"><b>シナリオ「${esc(r.sc.name)}」第${r.sc.season}/${r.sc.seasons}シーズン</b><br>${r.sc.checks.map(c => (c.ok ? '達成' : '未達') + '：' + esc(c.label) + '（' + esc(String(c.now)) + '）').join('<br>')}${r.sc.final ? (r.sc.ok ? '<br><b>シナリオクリア！</b> このまま経営を続けられます。' : '<br>今回は未達成。続けて挑戦できます。') : ''}</p>` : ''}
     ${r.scn ? `<p class="hint"><b>再生の目標</b>：第3シーズンまでに借入を0に（いま ${nf(r.scn.debt)}万円）${r.scn.ok ? ' → 達成！' : r.scn.season >= 3 ? ' → 未達成' : ''}</p>` : ''}
+    ${endExtra}
     ${hasGreen(S) ? `<button class="btn primary wide" type="button" data-act="toGreen">グリーンシーズンへ（7/1〜10/31）</button><button class="btn wide" type="button" data-act="nextSeason">夏は営業せず次の準備へ</button>` : `<button class="btn primary wide" type="button" data-act="nextSeason">オフシーズンの準備へ</button>`}`;
   openModal();
 }
@@ -4011,8 +4069,12 @@ function showGreenEnd() {
   openModal();
 }
 function showOver() {
-  sheet.innerHTML = `<div class="eyebrow">閉鎖</div><h2>資金がつきて、営業を続けられなくなりました</h2><p class="muted">${esc(S.name)}は第${S.season}シーズンで幕を閉じます。設備の増強は、維持費と資金繰りとの相談です。次は借入も使いながら、混雑と閑散を見て入場料を動かしてみてください。</p>
-    <button class="btn primary wide" type="button" data-act="restart">最初からやり直す</button>`;
+  const got = checkAch(); addRecord('over');
+  sheet.innerHTML = `<div class="eyebrow">閉鎖</div><h2>資金がつきて、営業を続けられなくなりました</h2><p class="muted">${esc(S.name)}は第${S.season}シーズンで幕を閉じます（${esc(careerTitle(S))}）。</p>
+    <div class="card"><b>振り返り</b>${postMortem(S).map(x => `<p class="hint" style="margin-top:6px">${esc(x)}</p>`).join('')}</div>
+    ${achHtml(got)}
+    <button class="btn primary wide" type="button" data-act="restart">最初からやり直す</button>
+    <button class="btn wide" type="button" data-act="ach">実績と記録を見る</button>`;
   openModal();
 }
 function showMenu(confirm) {
@@ -4024,6 +4086,7 @@ function showMenu(confirm) {
     <li>資金が破産ライン（ふつう：−1,500万円）を下回ると閉鎖。苦しいときは借入も手です。難易度は開始時に選びます。</li>
     <li>冬のあとは、通年事業があれば「グリーンシーズン」（7/1〜10/31）を営業できます。</li></ul>
     ${confirm ? `<p><b>いまのスキー場のデータは消えます。本当にやり直しますか？</b></p><button class="btn primary wide" type="button" data-act="restart">はい、最初からやり直す</button>` : `<button class="btn wide" type="button" data-act="askRestart">最初からやり直す</button>`}
+    <button class="btn wide" type="button" data-act="ach">実績と記録</button>
     <button class="btn wide" type="button" data-act="saveio">セーブの書き出し・読み込み</button>
     <button class="btn wide" type="button" data-act="close">閉じる</button>`;
   openModal();
@@ -4212,6 +4275,7 @@ sheet.addEventListener('click', e => {
   else if (a === 'it-build') { toast(build(S, b.dataset.id).msg); closeModal(); renderAll(); save(); }
   else if (a === 'it-rmcourse') { toast(removeCourse(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
   else if (a === 'saveio') showSaveIO();
+  else if (a === 'ach') showAch();
   else if (a === 'io-copy') { const t = $('ioOut'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('コピーしました'), () => { document.execCommand('copy'); toast('コピーしました'); }); } catch (er) { try { document.execCommand('copy'); toast('コピーしました'); } catch (e2) { toast('選択した文字列を手動でコピーしてください'); } } }
   else if (a === 'io-load') { try { const o = parseSave($('ioIn').value); S = o; skiers = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } closeModal(); $('start').hidden = true; playing = false; tab = 'ops'; syncTabs(); renderAll(); toast('セーブを読み込みました'); if (S.pendingEvent) showEvent(); } catch (er) { showSaveIO('読み込めませんでした。書き出した文字列かファイルを確認してください。'); } }
   else if (a === 'away') { runAway(+b.dataset.n); }
@@ -4308,6 +4372,7 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && S && (S.ph
 /* ================= 起動 ================= */
 S = newState('nagano', 'ましろ高原スキー場');
 S.log = [];
+window.__dbgUI = { showOver, showAch, showSeasonEnd, state: () => S };
 buildOps(); buildParams(); buildFac(); fit(); renderAll(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
