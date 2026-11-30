@@ -2801,6 +2801,53 @@ function loadSave() {
     return o && o.v === 2 && o.lv && o.phase && o.forecast ? ensureMgmt(o) : null;
   } catch (e) { return null; }
 }
+
+/* ================= 音（効果音は合成、BGMは audio/bgm.mp3 を置くと鳴る） ================= */
+const BGM_SRC = 'audio/bgm.mp3';
+const SND = (() => {
+  let ctx = null, bgm = null, bgmBad = false, unlocked = false;
+  const st = (() => { try { const v = JSON.parse(localStorage.getItem('gelande-snd')); if (v) return { sfx: v.sfx !== false, bgm: v.bgm !== false }; } catch (e) { } return { sfx: true, bgm: true }; })();
+  const keep = () => { try { localStorage.setItem('gelande-snd', JSON.stringify(st)); } catch (e) { } };
+  const AC = window.AudioContext || window.webkitAudioContext;
+  function tone(f, t0, d, o) {
+    o = o || {}; const c = ctx, os = c.createOscillator(), g = c.createGain(), v = (o.v == null ? 0.07 : o.v);
+    os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, c.currentTime + t0); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, c.currentTime + t0 + d);
+    g.gain.setValueAtTime(0.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(v, c.currentTime + t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + d);
+    os.connect(g); g.connect(c.destination); os.start(c.currentTime + t0); os.stop(c.currentTime + t0 + d + 0.05);
+  }
+  const SET = {
+    tap: () => tone(660, 0, 0.05, { type: 'triangle', v: 0.03 }),
+    build: () => { tone(392, 0, 0.1, { type: 'triangle' }); tone(523, 0.09, 0.16, { type: 'triangle' }); },
+    coin: () => { tone(880, 0, 0.08, { type: 'square', v: 0.03 }); tone(1175, 0.07, 0.16, { type: 'square', v: 0.03 }); },
+    bad: () => tone(220, 0, 0.22, { type: 'sawtooth', v: 0.04, to: 150 }),
+    event: () => { tone(784, 0, 0.18); tone(988, 0.16, 0.3); },
+    start: () => { tone(392, 0, 0.12, { type: 'triangle' }); tone(523, 0.11, 0.12, { type: 'triangle' }); tone(659, 0.22, 0.12, { type: 'triangle' }); tone(784, 0.33, 0.32, { type: 'triangle' }); },
+    end: () => { tone(523, 0, 0.16); tone(659, 0.15, 0.16); tone(784, 0.3, 0.16); tone(1047, 0.45, 0.4); },
+    ach: () => { tone(1047, 0, 0.1, { type: 'triangle' }); tone(1568, 0.09, 0.3, { type: 'triangle' }); },
+    over: () => { tone(392, 0, 0.25, { type: 'sine', to: 330 }); tone(294, 0.25, 0.3, { type: 'sine', to: 247 }); tone(196, 0.55, 0.6, { type: 'sine', to: 150 }); }
+  };
+  function play(n) { if (!st.sfx || !AC) return; try { if (!ctx) ctx = new AC(); if (ctx.state === 'suspended') ctx.resume(); if (SET[n]) SET[n](); } catch (e) { } }
+  function bgmSync() {
+    if (!unlocked) return;
+    try {
+      if (st.bgm && !bgmBad && !document.hidden) {
+        if (!bgm) { bgm = new Audio(BGM_SRC); bgm.loop = true; bgm.volume = 0.35; bgm.addEventListener('error', () => { bgmBad = true; bgm = null; if (typeof S !== 'undefined') refreshSndBtn(); }); }
+        const p = bgm.play(); if (p && p.catch) p.catch(() => { });
+      } else if (bgm) bgm.pause();
+    } catch (e) { }
+  }
+  const unlock = () => { if (unlocked) return; unlocked = true; bgmSync(); };
+  document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+  document.addEventListener('keydown', unlock, { once: true, capture: true });
+  document.addEventListener('visibilitychange', bgmSync);
+  return {
+    play, st,
+    toggle(k) { st[k] = !st[k]; keep(); if (k === 'bgm') bgmSync(); if (k === 'sfx' && st.sfx) play('tap'); },
+    hasBgm: () => !bgmBad
+  };
+})();
+const sfx = n => SND.play(n);
+function refreshSndBtn() { }
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2400); }
 
@@ -3809,9 +3856,15 @@ function guideCard() {
 }
 
 /* --- 今日のひと手（運営の先頭） --- */
+function tutDone() { try { return localStorage.getItem('gelande-tutdone') === '1'; } catch (e) { return false; } }
 function todoItems() {
   const out = [], sm = S.phase === 'green' || S.phase === 'gend', ses = S.phase === 'season' || S.phase === 'pre';
   const f0 = S.forecast[0], f1 = S.forecast[1];
+  if (S.season === 1 && S.phase === 'season' && S.day < 3 && !tutDone()) {
+    const tx = ['開幕しました。1日ずつ自動で進みます。止めたいときは「一時停止」を押してください。', '行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。'][S.day];
+    if (tx) out.push({ t: 'ガイド：' + tx, b: S.day === 1 ? '索道へ' : S.day === 2 ? '記録へ' : '', a: S.day === 1 ? 'tab:lift' : S.day === 2 ? 'tab:log' : '' });
+  }
+  if (S.season === 1 && S.phase === 'season' && S.day >= 3) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
   if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録タブで士気を確認できます）。', b: '記録へ', a: 'tab:log' });
   if (!sm && f0) {
     const hasGun = S.lv.snowgun > 0, d0 = dateOf(S, S.day), tag = dayInfo(d0).tag;
@@ -4141,6 +4194,7 @@ const modalOpen = () => !$('modal').hidden;
 
 function showEvent() {
   const ev = EVENTS.find(e => e.id === S.pendingEvent); if (!ev) { S.pendingEvent = null; return; }
+  sfx('event');
   sheet.innerHTML = `<div class="eyebrow">できごと ・ ${esc(dlabel(dateOf(S, Math.max(0, S.day - 1))))}</div><h2>${evT(ev, 'title', S)}</h2><p>${evT(ev, 'text', S)}</p>
     <div class="choices">${ev.choices.map((c, i) => `<button class="choice" type="button" data-act="choice" data-i="${i}" ${c.ok && !c.ok(S) ? 'disabled' : ''}><b>${c.label}</b><span>${c.note}${c.ok && !c.ok(S) ? '（資金不足）' : ''}</span></button>`).join('')}</div>`;
   openModal();
@@ -4167,7 +4221,7 @@ function showAch() {
   openModal();
 }
 function showSeasonEnd() {
-  const got = checkAch(); let endExtra = surveyHtml() + achHtml(got);
+  const got = checkAch(); sfx(got && got.length ? 'ach' : 'end'); let endExtra = surveyHtml() + achHtml(got);
   if (S.history.length >= 10 && !(S.tenShown)) { S.tenShown = true; addRecord('ten'); endExtra += `<div class="card"><b>10シーズンを走り切りました</b><div class="rankrow"><div class="rank" style="font-size:22px">${esc(careerTitle(S))}</div></div><p class="hint">累計の来場 ${nf(S.history.reduce((a, h) => a + (h.visitors || 0), 0))}人、資金 ${fmtM(S.money)}。このまま経営を続けることもできます。</p></div>`; }
   const r = S.result, msg = { S: '文句なしの大成功です。', A: '目標をすべて達成しました。', B: 'あと一歩。次のシーズンに期待。', C: '苦しいシーズンでした。', D: '立て直しが必要です。' }[r.rank];
   sheet.innerHTML = `<div class="eyebrow">第${r.season}シーズン 終了</div><h2>${esc(S.name)}の成績</h2>
@@ -4200,7 +4254,7 @@ function showGreenEnd() {
   openModal();
 }
 function showOver() {
-  const got = checkAch(); addRecord('over');
+  const got = checkAch(); addRecord('over'); sfx('over');
   sheet.innerHTML = `<div class="eyebrow">閉鎖</div><h2>資金がつきて、営業を続けられなくなりました</h2><p class="muted">${esc(S.name)}は第${S.season}シーズンで幕を閉じます（${esc(careerTitle(S))}）。</p>
     <div class="card"><b>振り返り</b>${postMortem(S).map(x => `<p class="hint" style="margin-top:6px">${esc(x)}</p>`).join('')}</div>
     ${achHtml(got)}
@@ -4218,8 +4272,21 @@ function showMenu(confirm) {
     <li>冬のあとは、通年事業があれば「グリーンシーズン」（7/1〜10/31）を営業できます。</li></ul>
     ${confirm ? `<p><b>いまのスキー場のデータは消えます。本当にやり直しますか？</b></p><button class="btn primary wide" type="button" data-act="restart">はい、最初からやり直す</button>` : `<button class="btn wide" type="button" data-act="askRestart">最初からやり直す</button>`}
     <button class="btn wide" type="button" data-act="ach">実績と記録</button>
+    <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button></div>
+    <button class="btn wide" type="button" data-act="credits">クレジットと意見・ふぐあい報告</button>
     <button class="btn wide" type="button" data-act="saveio">セーブの書き出し・読み込み</button>
     <button class="btn wide" type="button" data-act="close">閉じる</button>`;
+  openModal();
+}
+const FEEDBACK_URL = 'https://github.com/kami2news/gelande-shihainin/issues';
+function showCredits() {
+  sheet.innerHTML = `<div class="eyebrow">クレジット</div><h2>ゲレンデ支配人</h2>
+    <p class="muted">スキー場の経営をモデルにしたフィクションです。登場するスキー場名・人物・できごとは架空で、実在の事業者や施設とは関係ありません。数値は実際の経営データを参考に、ゲーム用に簡略化しています。</p>
+    <div class="card"><b>意見・ふぐあい報告</b><p class="hint" style="margin:6px 0">遊んでみての感想、わかりにくかった点、バグを教えてください。GitHub のアカウントが必要です。</p><a class="btn wide" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${FEEDBACK_URL}" target="_blank" rel="noopener noreferrer">意見を書く（新しいタブで開きます）</a></div>
+    <div class="card"><b>参考にした資料</b><ul class="how"><li>SMTRI スキー場レポート（2025年3月）</li><li>Deloitte スノーリゾート分析</li><li>大山観光開発 経営健全化方針（富山市）</li><li>日本駐車場開発 決算説明資料</li><li>国立国会図書館 レファレンス（リフト・圧雪車・造雪機の費用）</li></ul></div>
+    <div class="card"><b>書体</b><p class="hint" style="margin:6px 0">Barlow Semi Condensed、Zen Kaku Gothic New（Google Fonts、SIL Open Font License）</p></div>
+    <button class="btn wide" type="button" data-act="tutAgain">はじめての案内をもう一度出す</button>
+    <button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`;
   openModal();
 }
 function showSaveIO(msg) {
@@ -4364,8 +4431,9 @@ function setSheet(s) { if (!SHEETS.includes(s)) return; if (!sheetMobile()) { $(
 
 /* ================= 入力 ================= */
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; syncTabs(); renderTab(); if (sheetState() === 'peek') setSheet('half'); }));
+document.addEventListener('click', e => { if (e.target.closest('button, .tabs button')) sfx('tap'); }, true);
 $('menuBtn').addEventListener('click', () => { if (S) showMenu(false); });
-$('startBtn').addEventListener('click', () => { startSeason(S); renderAll(); save(); setPlaying(true); });
+$('startBtn').addEventListener('click', () => { sfx('start'); startSeason(S); renderAll(); save(); setPlaying(true); });
 $('playBtn').addEventListener('click', () => setPlaying(!playing));
 $('nextBtn').addEventListener('click', () => { if ((S.phase === 'season' || S.phase === 'green') && !modalOpen()) { playing = false; advance(); renderControls(); } });
 document.querySelectorAll('.play .seg button').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.speed; acc = 0; renderControls(); }));
@@ -4392,9 +4460,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rush
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-draw]'); if (!b || b.disabled) return; openZoom(true); });
 $('gcamps').addEventListener('click', e => { const b = e.target.closest('[data-gcamp]'); if (!b || b.disabled) return; const r = runGCamp(S, b.dataset.gcamp); toast(r.msg); renderAll(); save(); });
 $('camps').addEventListener('click', e => { const b = e.target.closest('[data-camp]'); if (!b) return; const r = runCamp(S, b.dataset.camp); toast(r.msg); renderAll(); save(); });
-$('panel').addEventListener('click', e => { const b = e.target.closest('[data-build]'); if (!b) return; const r = build(S, b.dataset.build); toast(r.msg); renderAll(); save(); });
-$('loanBtn').addEventListener('click', () => { toast(loan(S, 1000).msg); renderAll(); save(); });
-$('repayBtn').addEventListener('click', () => { toast(repay(S, 1000).msg); renderAll(); save(); });
+$('panel').addEventListener('click', e => { const b = e.target.closest('[data-build]'); if (!b) return; const r = build(S, b.dataset.build); sfx(r.ok === false ? 'bad' : 'build'); toast(r.msg); renderAll(); save(); });
+$('loanBtn').addEventListener('click', () => { sfx('coin'); toast(loan(S, 1000).msg); renderAll(); save(); });
+$('repayBtn').addEventListener('click', () => { sfx('coin'); toast(repay(S, 1000).msg); renderAll(); save(); });
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'choice') { const msg = resolveEvent(S, +b.dataset.i); closeModal(); toast(msg); renderAll(); save(); if (resume && (S.phase === 'season' || S.phase === 'green')) setPlaying(true); resume = false; }
@@ -4403,10 +4471,14 @@ sheet.addEventListener('click', e => {
   else if (a === 'it-toggle') { const l = S.lifts.find(x => x.id === +b.dataset.id); if (l) setLift(S, l.id, { on: !l.on }); showItem({ t: 'lift', id: +b.dataset.id }); renderAll(); save(); }
   else if (a === 'it-renew') { toast(renewLift(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
   else if (a === 'it-remove') { toast(removeLift(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
-  else if (a === 'it-build') { toast(build(S, b.dataset.id).msg); closeModal(); renderAll(); save(); }
+  else if (a === 'it-build') { const r = build(S, b.dataset.id); sfx(r.ok === false ? 'bad' : 'build'); toast(r.msg); closeModal(); renderAll(); save(); }
   else if (a === 'it-rmcourse') { toast(removeCourse(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
   else if (a === 'saveio') showSaveIO();
   else if (a === 'ach') showAch();
+  else if (a === 'credits') showCredits();
+  else if (a === 'snd-sfx') { SND.toggle('sfx'); showMenu(false); }
+  else if (a === 'snd-bgm') { SND.toggle('bgm'); showMenu(false); if (SND.st.bgm && !SND.hasBgm()) toast('BGMのファイルがまだありません'); }
+  else if (a === 'tutAgain') { try { localStorage.removeItem('gelande-tutdone'); } catch (e) { } closeModal(); toast('次に開幕した第1シーズンで、案内がもう一度出ます'); }
   else if (a === 'io-copy') { const t = $('ioOut'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('コピーしました'), () => { document.execCommand('copy'); toast('コピーしました'); }); } catch (er) { try { document.execCommand('copy'); toast('コピーしました'); } catch (e2) { toast('選択した文字列を手動でコピーしてください'); } } }
   else if (a === 'io-load') { try { const o = parseSave($('ioIn').value); S = o; skiers = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } closeModal(); $('start').hidden = true; playing = false; tab = 'ops'; syncTabs(); renderAll(); toast('セーブを読み込みました'); if (S.pendingEvent) showEvent(); } catch (er) { showSaveIO('読み込めませんでした。書き出した文字列かファイルを確認してください。'); } }
   else if (a === 'away') { runAway(+b.dataset.n); }
