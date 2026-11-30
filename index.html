@@ -3729,8 +3729,10 @@ function drawScene(dt, T) {
     }
   }
   // 造雪機：夜間や寒い日にスノーガンが雪を吹き上げ、足元に雪の山ができる
+  SCN.gunRun = false;
   if (S.lv.snowgun > 0 && !summer) {
     const n = Math.min(8, S.lv.snowgun * 2), run = (S.last && S.last.running) || (night && cold && dayOpen);
+    SCN.gunRun = run;
     for (let i = 0; i < n; i++) {
       const gx = GUNS[i], gy = GROUND - 2, dir = i % 2 ? -1 : 1, pile = 1.6 + clamp(depth / 70, 0, 1) * 2.4 + (run ? 0.8 : 0);
       c.fillStyle = 'rgba(244,249,253,.96)'; c.beginPath(); c.ellipse(gx + dir * 11, gy + 0.6, 8 + pile * 2, pile * 1.5, 0, Math.PI, 0); c.fill();
@@ -5214,7 +5216,7 @@ function winTex() { const cv = document.createElement('canvas'); cv.width = 64; 
 const R = {};
 let last = 0, sceneSig = {};
 function build() {
-  BUILT = true; window.G3R = R; R.camY = (x, z) => gH(x, z);
+  BUILT = true; window.G3R = R; R.dbg = () => { const c = {}; G.skiers.forEach(s => c[s.st] = (c[s.st] || 0) + 1); return [c, R.ppl.ski.J.count, R.ppl.stand.J.count, R.ppl.seat.J.count]; }; R.camY = (x, z) => gH(x, z);
   const wrap = document.querySelector('.scene-wrap'), cv = document.createElement('canvas'); cv.id = 'scene3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ゲレンデの3D表示。ドラッグで回転、右ドラッグで移動、ホイールで寄る・引く'); cv.tabIndex = 0; wrap.insertBefore(cv, wrap.firstChild); R.cv = cv;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.renderer = renderer;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -5512,6 +5514,7 @@ function updLifts(now) {
 
 /* ---------- 人 ---------- */
 const _ml = () => R._ml || (R._ml = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]);
+const JACK3 = ['#ff6a2b', '#e63946', '#1f77d0', '#ffcf2e', '#22b8a8', '#9b4dff', '#f4f6f8', '#5cc85a', '#1d2630', '#ff5fa2'];
 const PANTS = [0x1f2833, 0x2c3e50, 0x3b3f45, 0x5b4a3a, 0x1e3d32, 0xe9edf0, 0x46336b], HELM = [0xf4f6f8, 0x1c232b, 0xc0392b, 0x2b82c6, 0xe8a33d];
 function poseGeos(kind) {
   const J = [], Pn = [], Hm = [], Sk = [], Gear = [], add = (a, g, x, y, z, rx = 0, rz = 0) => { g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); a.push(g.toNonIndexed()); };
@@ -5539,7 +5542,7 @@ function crowd(kind, n) { const g = poseGeos(kind), mats0 = { J: new THREE.MeshS
   const mats = Object.assign({ LL: mats0.P, LR: mats0.P }, mats0);
   for (const k in g) { o[k] = new THREE.InstancedMesh(g[k], mats[k], n); o[k].castShadow = true; o[k].frustumCulled = false; o[k].instanceMatrix.setUsage(THREE.DynamicDrawUsage); o[k].count = 0; R.scene.add(o[k]); }
   const c = new THREE.Color(); for (let i = 0; i < n; i++) { o.J.setColorAt(i, c.setHex(0xffffff)); o.P.setColorAt(i, c.setHex(PANTS[(i * 3) % PANTS.length])); if (o.LL) { o.LL.setColorAt(i, c); o.LR.setColorAt(i, c); } o.H.setColorAt(i, c.setHex(HELM[(i * 7) % HELM.length])); o.G.setColorAt(i, c.setHex([0x1c2a36, 0xc0392b, 0x2b82c6, 0xe8eef2, 0x2a9d63][(i * 5) % 5])); } return o; }
-function buildPeople() { R.ppl = { ski: crowd('ski', 320), stand: crowd('stand', 320), seat: crowd('seat', 400) }; }
+function buildPeople() { R.ppl = { ski: crowd('ski', 700), stand: crowd('stand', 500), seat: crowd('seat', 400) }; }
 const colHash = s => { if (!s._c3) { s._c3 = parseInt((s.col || '#ff7a33').slice(1), 16); } return s._c3; };
 function updPeople(dt, st) {
   const S = G.S, sk = G.skiers, cnt = { ski: 0, stand: 0, seat: 0 }, c = new THREE.Color();
@@ -5547,19 +5550,26 @@ function updPeople(dt, st) {
   const PSK = R.pskq || (R.pskq = new THREE.Vector3());
   const put = (kind, s, p, yaw, pitch, roll, sy) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : sy ? PSK.set(1.45, 1.45 * sy, 1.45) : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
       t.makeRotationX(sw); a.makeTranslation(-0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LL.setMatrixAt(i, b2); t.makeRotationX(-sw); a.makeTranslation(0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LR.setMatrixAt(i, b2); } };
-  const qk = {}, BIGT = { gondola: 1, gondola10: 1, ropeway: 1 };
+  const gk = {}, qk = {}, BIGT = { gondola: 1, gondola10: 1, ropeway: 1 };
   for (const s of sk) {
     if (s.hid || s.gone) continue;
     if (!st.summer && s.st === 'q' && R.stations && R.stations[s.li] && S.lifts[s.li] && BIGT[S.lifts[s.li].type]) { const stn = R.stations[s.li], k = qk[s.li] = (qk[s.li] || 0) + 1, cols = 7, lx = -stn.w / 2 + 2 + ((k - 1) % cols) * (stn.w - 4) / (cols - 1), lz = -stn.open * (stn.dd / 2 - 5) + stn.open * Math.floor((k - 1) / cols) * 1.7; if (Math.abs(lz) < stn.dd / 2 - 1) { const p = stn.g.localToWorld(new THREE.Vector3(lx + Math.sin(k * 7.3) * 0.3, 2.4, lz)); _e.setFromQuaternion(stn.g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); s._p3 = p.clone(); s._spd = 0; put('stand', s, p, _e.y + (stn.open > 0 ? 0 : Math.PI), 0, 0); continue; } }
     if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); put('stand', s, p, s._yaw || 0, 0, 0); continue; }
     if (s.st === 'ride') { const ty = S.lifts[s.li] && S.lifts[s.li].type; if (ty === 'pair' || ty === 'quad' || ty === 'six' || ty === 'triple') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = { pair: 2, triple: 3, quad: 4, six: 6 }[ty], off = (s.z - (n - 1) / 2) * 0.82; const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
-      if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') continue; }
+      if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k | 0]; if (!sp) continue; const rw = ty === 'ropeway', big = ty === 'gondola10', key = s.li + ':' + (s.k | 0), slot = gk[key] = (gk[key] || 0) + 1;
+        if (slot > (rw ? 24 : big ? 6 : 4)) continue; const cols = rw ? 8 : 2, cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? 0.95 : 0.85), cz = (Math.floor((slot - 1) / cols) % (rw ? 3 : 2) - (rw ? 1 : 0.5)) * (rw ? 1.1 : 0.8), fy = rw ? -9.75 : big ? -5.1 : -4.65;
+        const p = new THREE.Vector3(cx, fy, cz).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); s._spd = 0; put('stand', s, p, _e.y + (slot % 2 ? 0.4 : -0.4), 0, 0, 0.62); continue; } }
     if (s.x == null) continue;
     const xz = to3(s.x, s.y), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]) + 0.3, xz[1]); const mv = s._p3 ? Math.hypot(p.x - s._p3.x, p.z - s._p3.z) : 0; s._spd = (s._spd || 0) * 0.85 + (dt > 0 ? Math.min(4, mv / dt) : 0) * 0.15; s._wph = (s._wph || 0) + mv * 2.6; const turn = trackYaw(s, p);
     if (s.st === 'walk' || s.st === 'q' || s.st === 'rest' || s.st === 'ride') put('stand', s, p, s._yaw || 0, 0, 0);
     else if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25), s._yaw || 0, 0, 1.35);
     else { s._cr = (s._cr || 0) * 0.85 + Math.abs(turn) * 0.15; const sy = 1 - clamp(s._cr * 2.2, 0, 0.17) + Math.sin((s._wph || 0) * 0.45) * 0.025; s._roll = (s._roll || 0) * 0.8 + clamp(-turn * 1.1, -0.65, 0.65) * 0.2; put('ski', s, p, s._yaw || 0, 0.14 + (1 - sy) * 0.6, s._roll, sy); }
   }
+  // 3Dは広いので、滑走中の人を少し離れた位置にもう2人ずつ描いて混み具合を2Dに近づける
+  if (!st.summer) { const nC = G.visC(); for (const s of sk) { if (s.st !== 'glide' || s.hid || s.gone || s.fall > 0 || s.c == null || s.c >= nC) continue; const pl = R.polys && R.polys[s.c]; if (!pl) continue;
+    for (let e2 = 1; e2 <= 2; e2++) { const tt = ((s.t || 0) + e2 * 0.31 + (s.ph || 0) * 0.1) % 1, f = tt * (pl.q.length - 1), j = Math.min(pl.q.length - 2, Math.floor(f)), u = f - j, a = pl.q[j], b = pl.q[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+      const ph = tt * 38 + (s.ph || 0) * 6 + e2 * 2, off = Math.sin(ph) * pl.w * 0.32, X = a[0] + dx * u - dz / L * off, Z = a[1] + dz * u + dx / L * off, yaw = Math.atan2(dx, dz) + Math.cos(ph) * 0.7;
+      const fake = R.echo || (R.echo = {}), key = s.ph + ':' + e2, ef = fake[key] || (fake[key] = { col: JACK3[(Math.floor(s.ph * 977) + e2 * 3) % JACK3.length], ph: (s.ph * 7.13 + e2 * 0.37) % 1 }); put('ski', ef, new THREE.Vector3(X, gH(X, Z) + 0.3, Z), yaw, 0.16, -Math.cos(ph) * 0.45, 1 - Math.abs(Math.cos(ph)) * 0.12); } } }
   for (const kind in R.ppl) { const o = R.ppl[kind]; for (const k in o) { o[k].count = Math.min(cnt[kind], o[k].instanceMatrix.count); o[k].instanceMatrix.needsUpdate = true; if (o[k].instanceColor) o[k].instanceColor.needsUpdate = true; } }
   return cnt;
 }
@@ -5652,7 +5662,7 @@ function buildVillage(st) {
   // 造雪機（ファンガン）をコースの脇に
   { const n = G.S.lv.snowgun | 0; if (n > 0 && R.polys && R.polys.length) { const gunG = mergeGeometries([new THREE.CylinderGeometry(0.9, 0.7, 1.8, 14, 1, true).rotateX(Math.PI / 2 - 0.5).translate(0, 2.6, 0).toNonIndexed(), new THREE.CylinderGeometry(0.06, 0.06, 2.6, 5).translate(-0.7, 1.2, -0.5).rotateZ(0.2).toNonIndexed(), new THREE.CylinderGeometry(0.06, 0.06, 2.6, 5).translate(0.7, 1.2, -0.5).rotateZ(-0.2).toNonIndexed(), new THREE.CylinderGeometry(0.06, 0.06, 2.6, 5).translate(0, 1.2, 0.6).toNonIndexed()].map((g, i) => paint(g, i ? 0x5a646c : 0xf2c230)));
       const cnt = Math.min(24, n * 3), gi = new THREE.InstancedMesh(gunG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide }), cnt), mm = new THREE.Matrix4(); R.guns = [];
-      for (let k = 0; k < cnt; k++) { const cp = R.polys[k % R.polys.length], j = Math.floor((0.15 + 0.7 * ((k * 0.381) % 1)) * (cp.q.length - 1)), a = cp.q[Math.max(0, j - 1)], b = cp.q[Math.min(cp.q.length - 1, j + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, sd = k % 2 ? 1 : -1, x = cp.q[j][0] - dz / L * sd * (cp.w / 2 + 3), z = cp.q[j][1] + dx / L * sd * (cp.w / 2 + 3), y = gH(x, z); mm.makeRotationY(Math.atan2(-sd * dz, sd * dx) + Math.PI / 2).setPosition(x, y, z); gi.setMatrixAt(k, mm); R.guns.push([x, y + 2.8, z]); }
+      for (let k = 0; k < cnt; k++) { const cp = R.polys[k % R.polys.length], j = Math.floor((0.15 + 0.7 * ((k * 0.381) % 1)) * (cp.q.length - 1)), a = cp.q[Math.max(0, j - 1)], b = cp.q[Math.min(cp.q.length - 1, j + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, sd = k % 2 ? 1 : -1, x = cp.q[j][0] - dz / L * sd * (cp.w / 2 + 3), z = cp.q[j][1] + dx / L * sd * (cp.w / 2 + 3), y = gH(x, z); const rot = Math.atan2(-sd * dz, sd * dx) + Math.PI / 2, aim = Math.atan2(dz / L * sd + dx / L * 0.6, -dx / L * sd + dz / L * 0.6); mm.makeRotationY(aim).setPosition(x, y, z); gi.setMatrixAt(k, mm); R.guns.push([x, y + 2.8, z, aim]); }
       gi.castShadow = true; grp.add(gi); } }
   // ふもとの踏み固められた雪（足あと・スキー跡・雪上車の轍）
   if (!st.summer) { const tcv = document.createElement('canvas'); tcv.width = tcv.height = 512; const tg2 = tcv.getContext('2d'); tg2.clearRect(0, 0, 512, 512);
@@ -5714,6 +5724,13 @@ function updGroomers(st, now) {
     if (n < 3) { const Lg = R.groomLights[n]; Lg.position.set(X + dx / L * 1.5, Y + 4, Z + dz / L * 1.5); Lg.target.position.set(X + dx / L * 25, Y - 4, Z + dz / L * 25); Lg.intensity = 900; } n++; });
   R.groomIM.count = n; R.groomIM.instanceMatrix.needsUpdate = true; R.groomLights.forEach((Lg, i) => { if (i >= n) Lg.intensity = 0; });
 }
+function updGunSpray(dt, st) {
+  const on = !!G.SCN.gunRun && !st.summer && R.guns && R.guns.length; if (!R.spray) { const n = 2600, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const fc = document.createElement('canvas'); fc.width = fc.height = 64; const fg = fc.getContext('2d'), gr = fg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, 64, 64);
+    R.spray = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.4, map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false, opacity: 0.75 })); R.spray.frustumCulled = false; R.sprayP = Array.from({ length: n }, (_, i) => ({ t: Math.random(), g: i })); R.scene.add(R.spray); }
+  R.spray.visible = !!on; if (!on) return; const a = R.spray.geometry.attributes.position.array, ng = R.guns.length;
+  R.sprayP.forEach((q, i) => { q.t += dt * 0.55; if (q.t > 1) { q.t -= 1; q.g = Math.floor(Math.random() * ng); q.s = Math.random(); } const gp = R.guns[q.g % ng], dir = gp[3] || 0, t = q.t, sp = 26 + (q.s || 0.5) * 10, x = gp[0] + Math.sin(dir) * sp * t + Math.sin(i) * t * 3, z = gp[2] + Math.cos(dir) * sp * t + Math.cos(i * 1.3) * t * 3, y = gp[1] + 9 * t - 14 * t * t + (R.windK || 0) * 4 * t; a[i * 3] = x + (R.wind || 1) * t * 2; a[i * 3 + 1] = Math.max(gH(x, z) + 0.3, y); a[i * 3 + 2] = z; });
+  R.spray.geometry.attributes.position.needsUpdate = true; R.spray.material.size = 3.2 + (R.windK || 0) * 1.6; R.spray.material.opacity = 0.9;
+}
 function buildFlakes() { const n = 9000, g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([(rnd() - 0.5) * 700, rnd() * 300, (rnd() - 0.5) * 700], i * 3); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const fc = document.createElement('canvas'); fc.width = fc.height = 32; const fg = fc.getContext('2d'), gr = fg.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, 32, 32);
   R.flakes = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, map: new THREE.CanvasTexture(fc), transparent: true, opacity: 0.85, depthWrite: false })); R.flakes.visible = false; R.scene.add(R.flakes); }
 
@@ -5757,7 +5774,7 @@ function tick(now) {
   if (sigs.v !== vSig) { sigs.v = vSig; try { buildVillage(st); } catch (e) { console.warn('3D: ふもとの作成に失敗', e); } }
   if (rebuildForest) try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); }
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
-  updLifts(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
+  updLifts(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const g = R.flakes.geometry, a = g.attributes.position.array, t = R.controls.target; for (let i = 0; i < a.length; i += 3) { let y = a[i + 1] - dt * (R.fall + (i % 5)); a[i] += (Math.sin(now * 0.0005 + i) * 1.5 + R.wind) * dt; if (y < 0) y += 300; if (a[i] > 350) a[i] -= 700; a[i + 1] = y; } g.attributes.position.needsUpdate = true; R.flakes.position.set(t.x, t.y - 80, t.z); }
   if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
   stepCam(rawDt); R.controls.update(); R.composer.render();
