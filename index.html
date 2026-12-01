@@ -1185,6 +1185,28 @@ const LOCS = {
   yg_zao:     { pref: '山形', size: 5, area: '蔵王', name: '山形・蔵王', tag: '樹氷・強風・大規模・温泉街', desc: '樹氷で知られる東北屈指の大型スキー場。雪は多く気温は低いが、風と吹雪が荒れやすい。温泉街で宿泊は強く、規模を育てる余地が大きい。', temp: -2.2, snow: 1.5, wet: 1.1, demand: 1.1, money: 6200, snow0: 34, wk: 0.95, inb: 0.4, lodge: 1.3, nightM: 0.8, cost: 1.05, blz: 1.6 }
 };
 function locp(L, k) { return L[k] == null ? 1 : L[k]; }
+/* 地域の実データ（モデルにした地域の代表的なスキー場。2026-27シーズン資料・各観光公式から。ゲームの施設は架空）
+   top/base:標高m, runs:コース数, lifts:リフト数, longest:最長滑走m, face:斜面の主な向き(推定), view:ゲレンデから見える景色, town:ふもとの町, cal:地域の暦（自動で効く）, src:出典 */
+const LOCGEO = {
+  hokkaido:   { model: 'ニセコアンヌプリ東面（グラン・ヒラフ）', top: 1200, base: 260, runs: 22, lifts: 9, face: '東', view: '滑り降りる正面に羊蹄山（蝦夷富士）', town: 'コンドミニアムと外国語の看板が並ぶヒラフの町', trees: 'ダケカンバ・エゾマツ。上部は森林限界の上', note: 'シベリアからの寒気が日本海で雪を作り、軽い粉雪（JAPOW）が積もる', cal: [{ from: [11, 24], to: [0, 6], label: '海外客の年末年始', fx: { lodge: 1.25, rental: 1.15 } }, { from: [0, 10], to: [1, 20], label: 'パウダーの最盛期', fx: { demand: 1.1, sat: 2 } }], src: [['ウェザーニュース スキー情報（ニセコ東急 グラン・ヒラフ）', 'https://weathernews.jp/ski/spot/31605/']] },
+  hk_furano:  { model: '北の峰（富良野）', top: 1074, base: 245, runs: 28, lifts: 9, face: '東', view: '正面に十勝岳連峰と大雪山（十勝岳は噴気を上げる活火山）', town: '盆地の農村。防風林と畑が碁盤目に並ぶ', trees: 'トドマツ・エゾマツにシラカバ。カラマツの植林も', note: '内陸の盆地で冷え込みが強く、極めて乾いた雪', cal: [{ from: [0, 15], to: [1, 10], label: '厳冬期の超乾雪', fx: { sat: 3 } }], src: [['北海道公式観光サイト（富良野スキー場）', 'https://www.visit-hokkaido.jp/spot/detail_10148.html']] },
+  hk_sapporo: { model: '手稲山（サッポロテイネ）', top: 1023, base: 340, runs: 15, lifts: 10, face: '北', view: '眼下に石狩湾と札幌の市街。夜は街明かり', town: '札幌市の郊外住宅地。碁盤目の町並み', trees: 'エゾマツ・トドマツとミズナラ・シラカバ', note: '市街から車で約40分。1972年札幌五輪の会場で、仕事帰りのナイター客が多い', cal: [{ from: [1, 4], to: [1, 11], label: 'さっぽろ雪まつり', fx: { demand: 1.15, night: 1.2 } }], src: [['ウェザーニュース スキー情報（サッポロテイネ）', 'https://weathernews.jp/ski/spot/31401/']] },
+  nagano:     { model: '毛無山（野沢温泉）', top: 1650, base: 565, runs: 43, lifts: 14, longest: 10000, face: '西', view: 'ふもとに温泉街、遠く千曲川の谷と北信の山並み', town: '細い坂道に宿と13の外湯が並ぶ湯の町。湯けむりが上がる', trees: 'ブナの森が広がる', note: '標高差1,085m・最長10kmの長いコース。1月15日の道祖神祭りは日本三大火祭り', cal: [{ from: [0, 13], to: [0, 15], label: '道祖神祭り', fx: { lodge: 1.35, demand: 1.2 } }], src: [['ウェザーニュース スキー情報（野沢温泉スキー場）', 'https://weathernews.jp/ski/spot/34801/']] },
+  ng_hakuba:  { model: '八方尾根（白馬八方）', top: 1831, base: 760, runs: 16, lifts: 21, longest: 8000, face: '東', view: '背後に3000m級の北アルプス（白馬三山・五竜岳・唐松岳）', town: '和田野・八方の山小屋風の宿。外国人経営の店も多い', trees: '下部はブナ・ミズナラ、上部はダケカンバ。尾根の上は森林限界を越える', note: '約220haの国内最大級のゲレンデ。1998年長野五輪の滑降会場', cal: [{ from: [11, 20], to: [1, 10], label: '南半球の夏休み（海外客）', fx: { lodge: 1.2, rental: 1.15 } }], src: [['ウェザーニュース スキー情報（白馬八方尾根）', 'https://weathernews.jp/ski/spot/34810/']] },
+  ng_shiga:   { model: '志賀高原（18のスキー場の連なり）', top: 2307, base: 1330, runs: 80, lifts: 51, face: '北', view: '高原に点在する池と、隣り合うゲレンデのリフト', town: '高原の大型ホテルが斜面に直結して並ぶ', trees: 'オオシラビソ・コメツガの針葉樹林。林間コースが多い', note: '共通リフト券で18エリアを「はしご」できる。標高が高く5月近くまで滑れる', cal: [{ from: [2, 1], to: [2, 31], label: '高所の春スキー', fx: { demand: 1.1 } }], src: [['長野県公式観光サイト（志賀高原）', 'https://www.go-nagano.net/nature-and-outdoors/id19223']] },
+  ng_karui:   { model: '軽井沢（プリンスホテルスキー場）', top: 1155, base: 940, runs: 14, lifts: 8, face: '北', view: '正面に浅間山（噴煙を上げる活火山）', town: 'カラマツ林の別荘地とホテル', trees: 'カラマツの植林（冬は葉を落とす）', note: '標高差約215m。造雪機8台・造雪ガン195台で10月末から営業する人工雪のゲレンデ', cal: [{ from: [11, 1], to: [11, 20], label: '首都圏の滑り初め', fx: { demand: 1.25 } }], src: [['ウェザーニュース スキー情報（軽井沢プリンスホテル）', 'https://weathernews.jp/ski/spot/34813/']] },
+  niigata:    { model: '湯沢（GALA湯沢）', top: 1181, base: 358, runs: 16, lifts: 11, face: '北', view: '眼下に上越新幹線の駅と、谷に並ぶリゾートマンション', town: 'バブル期の高層リゾートマンションが谷を埋める', trees: 'ブナ・ナラの落葉樹とスギ', note: '上越新幹線ガーラ湯沢駅に直結（駅から0分）。東京から日帰り圏', cal: [{ from: [2, 10], to: [2, 31], label: '春休みの新幹線日帰り', fx: { demand: 1.12 } }], src: [['新潟県観光協会（GALA湯沢）', 'https://niigata-kankou.or.jp/ski/detail_10692.html']] },
+  ni_myoko:   { model: '妙高山の中腹（赤倉）', top: 1500, base: 700, runs: 10, lifts: 6, longest: 4500, face: '東', view: '背後に妙高山（2,454m）がそびえ、正面に野尻湖と北信の山', town: '赤倉温泉の宿とクラシックホテル', trees: 'ブナ林。上部にダケカンバ', note: '日本海側の豪雪地帯。上部は妙高山の山腹', cal: [{ from: [0, 10], to: [1, 20], label: '豪雪のパウダー期', fx: { sat: 2, demand: 1.05 } }], src: [['新潟県観光協会（赤倉観光リゾート）', 'https://niigata-kankou.or.jp/ski/detail_10677.html']] },
+  ni_tsunan:  { model: '津南（ニュー・グリーンピア津南）', top: 965, base: 650, runs: 5, lifts: 3, face: '南', view: '信濃川がつくった河岸段丘の段々', town: '段丘面に広がる集落と田畑', trees: 'ブナ・ナラの雑木林とスギ', note: '国内有数の豪雪地。3月のつなん雪まつりではスカイランタンを打ち上げる', cal: [{ from: [2, 12], to: [2, 15], label: 'つなん雪まつり', fx: { demand: 1.3, night: 1.3 } }], src: [['新潟県観光協会（ニュー・グリーンピア津南）', 'https://niigata-kankou.or.jp/ski/detail_10709.html'], ['国土交通省 信濃川河川事務所（河岸段丘）', 'https://www.hrr.mlit.go.jp/shinano/shinanogawa_info/naruhodo/pdf/design13.pdf'], ['バスとりっぷ（つなん雪まつり2026）', 'https://www.bushikaku.net/article/188370/']] },
+  yg_zao:     { model: '蔵王温泉', top: 1661, base: 780, runs: 26, lifts: 29, face: '西', view: '上部一面の樹氷原（アオモリトドマツが凍りついたスノーモンスター）', town: '強酸性の硫黄泉が湧く蔵王温泉街', trees: 'アオモリトドマツ（上部で樹氷になる）、下部にブナ', note: '樹氷の見頃は2月上旬〜中旬。12月下旬〜2月下旬はライトアップ', cal: [{ from: [1, 1], to: [1, 25], label: '樹氷の見頃', fx: { demand: 1.18 } }, { from: [11, 25], to: [1, 28], label: '樹氷ライトアップ', fx: { night: 1.3 } }], src: [['ウェザーニュース スキー情報（蔵王温泉）', 'https://weathernews.jp/ski/spot/33501/'], ['CREX 蔵王温泉スキー場ガイド', 'https://crexgroup.com/ja/travel/niche/zao-onsen-ski-resort-guide/']] }
+};
+// 地域の暦：今日にかかるものを返す（自動の補正として modMul/modSum に加わる）
+function locCal(s) {
+  const g = LOCGEO[s && s.loc]; if (!g || !g.cal || s.phase !== 'season') return [];
+  const d = dateOf(s, s.day), m = d.getMonth(), dd = d.getDate(), key = m * 100 + dd, ord = k => (Math.floor(k / 100) >= 6 ? k : k + 1200);
+  return g.cal.filter(c => { const a = ord(c.from[0] * 100 + c.from[1]), b = ord(c.to[0] * 100 + c.to[1]), x = ord(key); return x >= a && x <= b; });
+}
+
 
 const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 900, COGS: { food: 0.45, school: 0.50, lodge: 0.50 } };
 const ORDER = ['course', 'snowgun', 'groomer', 'restaurant', 'rental', 'school', 'parking', 'lodge', 'lights', 'shop', 'onsen'];
@@ -1423,8 +1445,8 @@ const CAMPS = [
 ];
 
 function addMod(s, m) { s.mods.push(Object.assign({}, m)); }
-function modMul(s, k) { return s.mods.filter(m => m.kind === k).reduce((a, m) => a * m.val, 1); }
-function modSum(s, k) { return s.mods.filter(m => m.kind === k).reduce((a, m) => a + m.val, 0); }
+function modMul(s, k) { return s.mods.filter(m => m.kind === k).reduce((a, m) => a * m.val, 1) * locCal(s).reduce((a, c) => a * (c.fx[k] != null && k !== 'sat' && k !== 'temp' ? c.fx[k] : 1), 1); }
+function modSum(s, k) { return s.mods.filter(m => m.kind === k).reduce((a, m) => a + m.val, 0) + locCal(s).reduce((a, c) => a + ((k === 'sat' || k === 'temp') && c.fx[k] != null ? c.fx[k] : 0), 0); }
 function tickMods(s) { s.mods.forEach(m => m.days--); s.mods = s.mods.filter(m => m.days > 0); }
 function addMoney(s, v) { s.money += v; if (v >= 0) s.stats.revenue += v; else s.stats.cost += -v; }
 function addRep(s, v) { s.rep = clamp(s.rep + v, 0, 100); }
@@ -1511,6 +1533,91 @@ const EVENTS = [
       { label: 'おもてなしする', note: '費用30万円 ・ 評判 +1〜4', ok: s => s.money >= 30,
         run: s => { addMoney(s, -30); const g = R() < 0.7 ? 4 : 1; addRep(s, g); return g > 2 ? '絶賛のレビューが投稿された。' : '無難なレビューだった。'; } },
       { label: '気づかないふり', note: '何も起こらない', run: s => '普段どおりに過ごしてもらった。' }
+    ] },
+  /* ---- 地域ごとの出来事（loc で絞り込む） ---- */
+  { id: 'r_niseko_staff', loc: ['hokkaido', 'ng_hakuba'], w: 1.2, title: '海外スタッフが足りない',
+    text: '外国人客の多いこの町では、英語のできるスタッフが取り合いです。リフト係とレンタルの人手が足りません。',
+    choices: [
+      { label: '住み込みの寮を用意して採用', note: '費用300万円 ・ 10日間 レンタル ×1.2、評判 +2', ok: s => s.money >= 300, run: s => { addMoney(s, -300); addMod(s, { kind: 'rental', val: 1.2, days: 10, label: '海外スタッフ採用' }); addRep(s, 2); return '寮つきで人を集め、受付も回り始めた。'; } },
+      { label: '今の人数で回す', note: '7日間 集客 ×0.9', run: s => { addMod(s, { kind: 'demand', val: 0.9, days: 7, label: '人手不足' }); return '待ち時間が延び、口コミが少し荒れた。'; } }
+    ] },
+  { id: 'r_niseko_condo', loc: ['hokkaido'], w: 0.8, when: s => s.rep >= 35, title: 'コンドミニアム開発の打診',
+    text: '海外の投資会社が、ゲレンデ下にコンドミニアムを建てたいと言っています。泊まり客は増えますが、町の景観に反対の声もあります。',
+    choices: [
+      { label: '協力する', note: '30日間 宿泊 ×1.25、評判 −2', run: s => { addMod(s, { kind: 'lodge', val: 1.25, days: 30, label: 'コンドミニアム開業' }); addRep(s, -2); return 'コンドミニアムが建ち、泊まり客が増えた。'; } },
+      { label: '景観を優先して断る', note: '評判 +2', run: s => { addRep(s, 2); return '町の景観を守った。地元の評判は上がった。'; } }
+    ] },
+  { id: 'r_furano_cold', loc: ['hk_furano'], w: 1.2, when: s => { const m = dateOf(s, s.day).getMonth(); return m === 0 || m === 1; }, title: '氷点下25℃の寒波',
+    text: '盆地に強い冷え込みが来ます。雪質は最高ですが、リフトの凍結と客足の鈍りが心配です。',
+    choices: [
+      { label: '索道を夜通し空回しして凍結を防ぐ', note: '費用150万円 ・ 3日間 満足度 +4', ok: s => s.money >= 150, run: s => { addMoney(s, -150); addMod(s, { kind: 'sat', val: 4, days: 3, label: '極寒の乾雪' }); addMod(s, { kind: 'temp', val: -6, days: 3, label: '寒波' }); return '凍結を防ぎ、極上の粉雪を届けられた。'; } },
+      { label: '朝の運転開始を遅らせる', note: '3日間 輸送力 ×0.8', run: s => { addMod(s, { kind: 'liftcap', val: 0.8, days: 3, label: '凍結で運転遅れ' }); addMod(s, { kind: 'temp', val: -6, days: 3, label: '寒波' }); return '凍結の点検で、朝の運転が遅れた。'; } }
+    ] },
+  { id: 'r_sapporo_after', loc: ['hk_sapporo'], w: 1.2, title: '仕事帰りナイター割の提案',
+    text: '市内の企業から、社員向けに平日夜の割引券を出してほしいと頼まれました。',
+    choices: [
+      { label: '割引券を出す', note: '14日間 ナイター需要 ×1.4、入場料 ×0.9', run: s => { addMod(s, { kind: 'night', val: 1.4, days: 14, label: '仕事帰り割' }); addMod(s, { kind: 'ticket', val: 0.9, days: 14, label: '平日夜割引' }); return '平日の夜に、仕事帰りの客が増えた。'; } },
+      { label: '断る', note: '何も起こらない', run: s => '提案は見送った。' }
+    ] },
+  { id: 'r_nozawa_soto', loc: ['nagano'], w: 1.2, title: '外湯めぐりとの共通券',
+    text: '温泉街の旅館組合から、リフト券と外湯めぐりをセットにした券の相談です。',
+    choices: [
+      { label: 'セット券をつくる', note: '20日間 宿泊 ×1.15・集客 ×1.08、入場料 ×0.95', run: s => { addMod(s, { kind: 'lodge', val: 1.15, days: 20, label: '外湯セット券' }); addMod(s, { kind: 'demand', val: 1.08, days: 20, label: '外湯セット券' }); addMod(s, { kind: 'ticket', val: 0.95, days: 20, label: 'セット割' }); return '湯めぐりとスキーのセットが好評だ。'; } },
+      { label: '見送る', note: '何も起こらない', run: s => '今回は見送った。' }
+    ] },
+  { id: 'r_hakuba_aval', loc: ['ng_hakuba', 'ni_myoko'], w: 1.0, when: s => s.depth >= 150, title: '上部で雪崩の危険',
+    text: '大量の新雪が尾根の上に積もり、雪崩の危険が高まっています。上部のリフトを止めるか判断が要ります。',
+    choices: [
+      { label: '上部を閉鎖して爆破で雪を落とす', note: '費用120万円 ・ 2日間 輸送力 ×0.75、評判 +3', ok: s => s.money >= 120, run: s => { addMoney(s, -120); addMod(s, { kind: 'liftcap', val: 0.75, days: 2, label: '雪崩対策で上部閉鎖' }); addRep(s, 3); return '安全を優先した。慎重な運営が評価された。'; } },
+      { label: '営業を続ける', note: '3割の確率で事故、評判 −10', run: s => { if (R() < 0.3) { addRep(s, -10); return '小さな雪崩でけが人が出てしまった。'; } return '幸い、何事もなく済んだ。'; } }
+    ] },
+  { id: 'r_shiga_hashigo', loc: ['ng_shiga'], w: 1.2, title: '共通リフト券への参加',
+    text: '高原の他のスキー場から、共通券で「はしご」できる仕組みに加わらないかと誘われています。',
+    choices: [
+      { label: '加わる', note: '30日間 集客 ×1.2、入場料 ×0.88（売上を分け合う）', run: s => { addMod(s, { kind: 'demand', val: 1.2, days: 30, label: '高原の共通券' }); addMod(s, { kind: 'ticket', val: 0.88, days: 30, label: '共通券の配分' }); return '高原全体の客が流れてくるようになった。'; } },
+      { label: '単独でやる', note: '何も起こらない', run: s => '単独での営業を続けた。' }
+    ] },
+  { id: 'r_karui_warm', loc: ['ng_karui'], w: 1.3, when: s => s.lv.snowgun > 0, title: '暖冬で造雪が追いつかない',
+    text: 'この冬は暖かく、天然の雪はほとんど期待できません。造雪機を夜通し回すかどうか。',
+    choices: [
+      { label: '夜通し造雪する', note: '10日間 電気代 ×1.4、積雪 +25cm', run: s => { addMod(s, { kind: 'power', val: 1.4, days: 10, label: '夜通し造雪' }); s.depth += 25; return '造雪を続け、コースを守った。'; } },
+      { label: '通常どおり', note: '5日間 集客 ×0.85', run: s => { addMod(s, { kind: 'demand', val: 0.85, days: 5, label: '雪不足' }); return '地肌が出始め、客足が鈍った。'; } }
+    ] },
+  { id: 'r_karui_outlet', loc: ['ng_karui'], w: 0.9, title: '駅前アウトレット客の半日券',
+    text: '新幹線の駅前の買い物客に、午後だけ滑れる券を売ってはどうかと提案がありました。',
+    choices: [
+      { label: '半日券を売る', note: '14日間 集客 ×1.15、入場料 ×0.92、レンタル ×1.2', run: s => { addMod(s, { kind: 'demand', val: 1.15, days: 14, label: '半日券' }); addMod(s, { kind: 'ticket', val: 0.92, days: 14, label: '半日券' }); addMod(s, { kind: 'rental', val: 1.2, days: 14, label: '手ぶら客' }); return '手ぶらの買い物客がゲレンデに流れてきた。'; } },
+      { label: '見送る', note: '何も起こらない', run: s => '今回は見送った。' }
+    ] },
+  { id: 'r_yuzawa_shinkansen', loc: ['niigata'], w: 1.2, title: '新幹線の日帰りパック',
+    text: '鉄道会社から、新幹線の往復とリフト券をセットにした日帰りパックの提携を持ちかけられました。',
+    choices: [
+      { label: '提携する', note: '30日間 集客 ×1.2、入場料 ×0.9', run: s => { addMod(s, { kind: 'demand', val: 1.2, days: 30, label: '新幹線パック' }); addMod(s, { kind: 'ticket', val: 0.9, days: 30, label: 'パック割' }); return '駅からまっすぐゲレンデに来る客が増えた。'; } },
+      { label: '断る', note: '何も起こらない', run: s => '提携は見送った。' }
+    ] },
+  { id: 'r_snowroad', loc: ['niigata', 'ni_myoko', 'ni_tsunan'], w: 1.0, when: s => s.depth >= 120, title: '豪雪で道路が通行止め',
+    text: '一晩で大量の雪が降り、ふもとの国道が通行止めになりました。',
+    choices: [
+      { label: '自前で除雪車を出して道を開ける', note: '費用180万円 ・ 評判 +2', ok: s => s.money >= 180, run: s => { addMoney(s, -180); addRep(s, 2); return '除雪車で道を開け、客を迎え入れた。'; } },
+      { label: '開通を待つ', note: '2日間 集客 ×0.5', run: s => { addMod(s, { kind: 'demand', val: 0.5, days: 2, label: '通行止め' }); return '2日間、客がほとんど来られなかった。'; } }
+    ] },
+  { id: 'r_tsunan_plow', loc: ['ni_tsunan'], w: 1.1, title: '除雪費がかさむ',
+    text: '降り続く雪で、駐車場と道の除雪が追いつきません。',
+    choices: [
+      { label: '重機を追加で借りる', note: '費用150万円', ok: s => s.money >= 150, run: s => { addMoney(s, -150); return '重機を増やし、駐車場を確保した。'; } },
+      { label: '駐車場の一部を閉める', note: '5日間 集客 ×0.85', run: s => { addMod(s, { kind: 'demand', val: 0.85, days: 5, label: '駐車場縮小' }); return '止められる車が減り、客足が落ちた。'; } }
+    ] },
+  { id: 'r_zao_wind', loc: ['yg_zao'], w: 1.2, title: '強風で上部が運休',
+    text: '冬型の強い季節風が吹き、樹氷原へ上がる索道を止めるかどうかの判断です。',
+    choices: [
+      { label: '上部を運休にする', note: '2日間 輸送力 ×0.7', run: s => { addMod(s, { kind: 'liftcap', val: 0.7, days: 2, label: '強風運休' }); return '安全のため上部を止めた。'; } },
+      { label: '減速して運転を続ける', note: '2日間 輸送力 ×0.85、2割の確率で評判 −5', run: s => { addMod(s, { kind: 'liftcap', val: 0.85, days: 2, label: '強風で減速' }); if (R() < 0.2) { addRep(s, -5); return '搬器が大きく揺れ、客が怖い思いをした。'; } return '減速運転で乗り切った。'; } }
+    ] },
+  { id: 'r_zao_light', loc: ['yg_zao'], w: 1.0, when: s => { const m = dateOf(s, s.day).getMonth(); return m === 0 || m === 1 || m === 11; }, title: '樹氷ライトアップの協賛',
+    text: '温泉街の観光協会から、樹氷のライトアップに協賛しないかと声がかかりました。',
+    choices: [
+      { label: '協賛する', note: '費用150万円 ・ 14日間 ナイター需要 ×1.4・宿泊 ×1.1、評判 +2', ok: s => s.money >= 150, run: s => { addMoney(s, -150); addMod(s, { kind: 'night', val: 1.4, days: 14, label: '樹氷ライトアップ' }); addMod(s, { kind: 'lodge', val: 1.1, days: 14, label: 'ライトアップの泊まり客' }); addRep(s, 2); return '光に浮かぶ樹氷を見に、夜の客が増えた。'; } },
+      { label: '見送る', note: '何も起こらない', run: s => '今回は見送った。' }
     ] }
 ];
 
@@ -1819,7 +1926,7 @@ function rollEvent(s, len) {
   if (s.evCool > 0) { s.evCool--; return; }
   if (s.day < 3 || s.day > len - 3) return;
   if (R() > 0.075) return;
-  const pool = EVENTS.filter(e => !e.when || e.when(s));
+  const pool = EVENTS.filter(e => (!e.loc || e.loc.includes(s.loc)) && (!e.when || e.when(s)));
   const tot = pool.reduce((a, e) => a + e.w, 0);
   let x = R() * tot, ev = pool[0];
   for (const e of pool) { x -= e.w; if (x <= 0) { ev = e; break; } }
@@ -4467,7 +4574,7 @@ function updateOps() {
     b.disabled = !ses || !ready || S.money < c.cost;
     b.textContent = !ses ? '開幕後に実施' : !ready ? `あと${S.cool[c.id] - S.day}日で再実施` : `実施する ${c.cost}万円`;
   });
-  $('mods').innerHTML = S.mods.map(m => `<span class="chip">${esc(m.label)} ${MODNAME[m.kind]}<b>${(m.kind === 'temp' || m.kind === 'sat') ? (m.val > 0 ? ' +' : ' ') + m.val : ' ×' + m.val}</b> あと${m.days}日</span>`).join('');
+  $('mods').innerHTML = locCal(S).map(c => `<span class="chip" title="${esc(LOCS[S.loc].area)}の暦">${esc(c.label)}<b>${Object.entries(c.fx).map(([k, v]) => ' ' + MODNAME[k] + (k === 'sat' ? ' +' + v : ' ×' + v)).join('')}</b></span>`).join('') + S.mods.map(m => `<span class="chip">${esc(m.label)} ${MODNAME[m.kind]}<b>${(m.kind === 'temp' || m.kind === 'sat') ? (m.val > 0 ? ' +' : ' ') + m.val : ' ×' + m.val}</b> あと${m.days}日</span>`).join('');
   $('debtOut').textContent = nf(S.debt) + '万円';
   $('loanBtn').disabled = S.debt + 1000 > loanLimit(S);
   $('loanNote').textContent = `借入残高（金利${(loanRate(S) * 100).toFixed(0)}%・上限 ${nf(loanLimit(S))}万円）`;
@@ -4512,6 +4619,15 @@ function updateFac() {
 
 
 /* --- 経営タブ --- */
+function locCardHTML(s) {
+  const L = LOCS[s.loc], g = LOCGEO[s.loc]; if (!g) return '';
+  const cal = g.cal.map(c => `<li><b>${esc(c.label)}</b>（${c.from[0] + 1}/${c.from[1]}〜${c.to[0] + 1}/${c.to[1]}）：${Object.entries(c.fx).map(([k, v]) => MODNAME[k] + (k === 'sat' ? ' +' + v : ' ×' + v)).join('、')}</li>`).join('');
+  return `<h3 class="h">この土地 <span class="muted small">${esc(L.name)}</span></h3><div class="card"><p class="hint" style="margin:0 0 8px">モデルにした地域：${esc(g.model)}</p>
+    <dl class="kv"><div><dt>標高</dt><dd class="num">${nf(g.base)}〜${nf(g.top)}m</dd></div><div><dt>標高差</dt><dd class="num">${nf(g.top - g.base)}m</dd></div><div><dt>コース／リフト</dt><dd class="num">${g.runs}本／${g.lifts}基</dd></div><div><dt>斜面の向き</dt><dd>${esc(g.face)}向き</dd></div></dl>
+    <ul class="how" style="margin-top:8px"><li>眺め：${esc(g.view)}</li><li>ふもと：${esc(g.town)}</li><li>森：${esc(g.trees)}</li><li>${esc(g.note)}</li></ul>
+    <p class="hint" style="margin:8px 0 4px"><b>この土地の暦</b>（その時期は自動で効きます）</p><ul class="how">${cal}</ul>
+    <p class="hint" style="margin-top:8px">出典：${g.src.map(x => `<a href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('、')}。斜面の向きは地形図からの推定。実在のスキー場の数値は参考で、ゲームのスキー場と施設は架空です。</p></div>`;
+}
 function renderMgmt() {
   ensureMgmt(S);
   const ri = rankInfo(S), sg = segMix(S), ses = S.phase === 'season';
@@ -4520,7 +4636,7 @@ function renderMgmt() {
   else if (ri.nx) h += `<p class="hint">次の「${esc(ri.nx.name)}」：${ri.nx.scoreOk ? '規模は十分' : '施設・輸送力を増強'}${ri.nx.miss.length ? ' ／ 条件：' + ri.nx.miss.map(esc).join('、') : ''}</p>`;
   else h += `<p class="hint">最高ランクに到達しています。</p>`;
   h += `<p class="hint">昇格すると開発ポイント+2・評判+1。ランクはスポンサーや大会の条件にもなります。</p></div>`;
-  h = `<div data-sub="a">` + h;
+  h = `<div data-sub="a">` + h + locCardHTML(S);
   h += `<h3 class="h">客層（来場者の構成）</h3><div class="card">` + SEGS.map(g => {
     const a = sg.aff[g.id], pct = Math.round(sg.sh[g.id] * 100);
     return `<div class="seg-row"><span class="sn">${g.name}</span><span class="sp num">${pct}%</span><div class="meter ${a >= 1 ? 'ok' : ''}"><i style="width:${clamp((a - 0.8) / 0.55 * 100, 4, 100).toFixed(0)}%"></i></div><span class="sa num">${a >= 1 ? '+' : '−'}${Math.abs(Math.round((a - 1) * 100))}%</span></div>`;
@@ -4803,7 +4919,7 @@ function showCredits() {
   sheet.innerHTML = `<div class="eyebrow">クレジット</div><h2>ゲレンデ支配人</h2>
     <p class="muted">スキー場の経営をモデルにしたフィクションです。登場するスキー場名・人物・できごとは架空で、実在の事業者や施設とは関係ありません。数値は実際の経営データを参考に、ゲーム用に簡略化しています。</p>
     <div class="card"><b>意見・ふぐあい報告</b><p class="hint" style="margin:6px 0">遊んでみての感想、わかりにくかった点、バグを教えてください。GitHub のアカウントが必要です。</p><a class="btn wide" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${FEEDBACK_URL}" target="_blank" rel="noopener noreferrer">意見を書く（新しいタブで開きます）</a></div>
-    <div class="card"><b>参考にした資料</b><ul class="how"><li>SMTRI スキー場レポート（2025年3月）</li><li>Deloitte スノーリゾート分析</li><li>大山観光開発 経営健全化方針（富山市）</li><li>日本駐車場開発 決算説明資料</li><li>国立国会図書館 レファレンス（リフト・圧雪車・造雪機の費用）</li></ul></div>
+    <div class="card"><b>参考にした資料</b><ul class="how">${[...new Map(Object.values(LOCGEO).flatMap(g => g.src).map(x => [x[1], x])).values()].map(x => `<li><a href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a></li>`).join('')}<li>SMTRI スキー場レポート（2025年3月）</li><li>Deloitte スノーリゾート分析</li><li>大山観光開発 経営健全化方針（富山市）</li><li>日本駐車場開発 決算説明資料</li><li>国立国会図書館 レファレンス（リフト・圧雪車・造雪機の費用）</li></ul></div>
     <div class="card"><b>書体</b><p class="hint" style="margin:6px 0">Barlow Semi Condensed、Zen Kaku Gothic New（Google Fonts、SIL Open Font License）</p></div>
     <button class="btn wide" type="button" data-act="tutAgain">はじめての案内をもう一度出す</button>
     <button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`;
@@ -4861,7 +4977,7 @@ function buildStart() {
   Object.keys(LOCS).forEach(k => {
     const L = LOCS[k];
     if (L.pref !== lastP) { html += `<div class="pref">${L.pref}</div>`; lastP = L.pref; }
-    html += `<button type="button" class="loc" role="radio" aria-checked="${k === pickLoc}" data-loc="${k}"><span class="l1"><b>${L.area}</b><em>${L.tag}</em></span><span class="l2">${L.desc}</span><span class="l3"><span>規模${pips(L.size, 1, 5)}</span><span>雪${pips(L.snow, 0.6, 1.8)}</span><span>客足${pips(L.demand, 0.7, 1.25)}</span><span>外国客${pips(locp(L, 'inb'), 0, 0.5)}</span><span class="l-m"><span class="init num" data-k="${k}">${nf(L.money)}</span>万円</span></span></button>`;
+    html += `<button type="button" class="loc" role="radio" aria-checked="${k === pickLoc}" data-loc="${k}"><span class="l1"><b>${L.area}</b><em>${L.tag}</em></span><span class="l2">${L.desc}${LOCGEO[k] ? `<br><span class="muted">${nf(LOCGEO[k].base)}〜${nf(LOCGEO[k].top)}m・${esc(LOCGEO[k].view)}</span>` : ''}</span><span class="l3"><span>規模${pips(L.size, 1, 5)}</span><span>雪${pips(L.snow, 0.6, 1.8)}</span><span>客足${pips(L.demand, 0.7, 1.25)}</span><span>外国客${pips(locp(L, 'inb'), 0, 0.5)}</span><span class="l-m"><span class="init num" data-k="${k}">${nf(L.money)}</span>万円</span></span></button>`;
   });
   $('locs').innerHTML = html;
   const o = loadSave(); $('contBtn').hidden = !o;
@@ -5140,7 +5256,7 @@ requestAnimationFrame(frame);
 /* ===== PC版3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
 window.G3 = {
   get S() { return S; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
-  pathOf, visC, gradeOf, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
+  LOCGEO, pathOf, visC, gradeOf, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
   set3D(on) { $('app').classList.toggle('g3d', !!on); fit(); }
 };
 window.dispatchEvent(new Event('g3-ready'));
@@ -5217,7 +5333,11 @@ const REG = {
   ni_tsunan:  { pk: 0.7, pkE: 1.0, rough: 0.04, gully: 0.07, sh: 0.05, rock: 0.5, tree: 300, decid: 0.72, birch: 0.05, larch: 0, juhyo: 0, far: { amp: 430, jag: 0.7, snow: 220 }, land: 'terraces', town: 'rural', hk: 0.8, prof: 1.3, snowK: 1.5 },
   yg_zao:     { pk: 0.95, pkE: 0.85, rough: 0.03, gully: 0.05, sh: 0.08, rock: 0.4, tree: 340, decid: 0.3, birch: 0.08, larch: 0, juhyo: 1, far: { amp: 620, jag: 0.7, snow: 180 }, land: 'juhyo', town: 'onsen', hk: 0.95, prof: 1.05, snowK: 1.2 }
 };
-const regOf = () => REG[(G && G.S && G.S.loc) || 'nagano'] || REG.nagano;
+const FACE = { hokkaido: 'E', hk_furano: 'E', hk_sapporo: 'N', nagano: 'W', ng_hakuba: 'E', ng_shiga: 'N', ng_karui: 'N', niigata: 'N', ni_myoko: 'E', ni_tsunan: 'S', yg_zao: 'W' };
+const NBR = { ng_shiga: 1, ng_hakuba: 0.6, yg_zao: 0.6, hokkaido: 0.5, nagano: 0.2 };
+const regOf = () => { const k = (G && G.S && G.S.loc) || 'nagano', RG = REG[k] || REG.nagano; if (!RG._k) { const g = G.LOCGEO && G.LOCGEO[k]; RG._k = 1; if (g) RG.hk = clamp((g.top - g.base) / 900, 0.36, 1.25) * (k === 'ng_shiga' ? 0.95 : 1); RG.face = FACE[k] || 'S'; RG.nbr = NBR[k] || 0; RG.key = k; } return RG; };
+// 隣のスキー場のコース（志賀・白馬・蔵王・ニセコ）：横の山肌に白い帯
+function nbrRun(X, Z, y) { const RG = regOf(); if (!RG.nbr || Math.abs(X) < 520 || y < 25) return false; const b = Math.abs(Math.sin((X + fbm(X * 0.003, Z * 0.003, 2) * 120) * 0.019)); return b < 0.06 * RG.nbr + 0.01 && fbm(X * 0.002 + 5, 3, 2) > -0.1; }
 const PEAKS0 = [[-780, -1150, 380, 700, 460], [60, -1420, 470, 900, 520], [820, -1220, 410, 680, 460], [-1400, -620, 300, 560, 600], [1420, -700, 330, 560, 600]];
 function H(X, Z) {
   const RG = regOf(), x = X / KX + 400, hm = hmax(x), t = (ZB - Z) / (ZB - ZR); let h;
@@ -5248,11 +5368,13 @@ function H0(X, Z) { const RG = regOf(); const sv = RG.land; RG.land = 'none'; co
 function farH(RG, X, Z, env) {
   let h = (Math.pow(ridged(X * 0.00036 + 11, Z * 0.00036 + 3, 5), 0.9 + RG.far.jag * 0.45) * 1.4 - 0.2) * RG.far.amp * env + fbm(X * 0.0012, Z * 0.0012, 4) * 220 * env;
   if (RG.far.jag > 1.5) h += Math.pow(ridged(X * 0.0011 + 2, Z * 0.0011, 4), 3) * RG.far.amp * 0.5 * env;
-  const cone = (cx, cz, H1, R1, k) => { const d = Math.hypot(X - cx, Z - cz) / R1; return d < 1 ? H1 * Math.pow(1 - d, k) : 0; };
-  if (RG.land === 'yotei') h = Math.max(h, cone(2000, -3400, 1450, 1750, 1.2) - (Math.hypot(X - 2000, Z + 3400) < 80 ? 50 : 0));
-  if (RG.land === 'myoko') h = Math.max(h, cone(-1900, -3300, 1150, 1400, 1.35) + cone(-1900, -3300, 260, 280, 0.6));
-  if (RG.land === 'asama') h = Math.max(h, cone(1800, -3400, 1250, 2100, 1.05) - (Math.hypot(X - 1800, Z + 3400) < 110 ? 50 : 0));
-  if (RG.land === 'tokachi') h = Math.max(h, cone(-1400, -3700, 1050, 1250, 1.3), cone(500, -4000, 950, 1150, 1.4), cone(1600, -3600, 800, 1000, 1.4));
+  const cone = (cx, cz, H1, R1, k) => { const d = Math.hypot(X - cx, Z - cz) / R1; if (d >= 1) return 0; const v = H1 * Math.pow(1 - d, k); return v * (1 + (ridged(X * 0.0016 + cx * 0.001, Z * 0.0016, 4) - 0.5) * 0.35 * smooth(0.05, 0.5, d)) - Math.pow(Math.abs(Math.sin(Math.atan2(Z - cz, X - cx) * 7 + cx)), 12) * v * 0.12 * d; };
+  // 名山：見える方角は実際に合わせる（＋Z がゲレンデを滑り降りる正面、−Z が背後）
+  if (RG.land === 'yotei') h = Math.max(h, cone(1500, 5400, 950, 2300, 1.3) - (Math.hypot(X - 1500, Z - 5400) < 90 ? 60 : 0));
+  if (RG.land === 'myoko') h = Math.max(h, cone(-250, -3000, 1250, 1900, 1.3) + cone(-250, -3000, 200, 300, 0.6));
+  if (RG.land === 'asama') h = Math.max(h, cone(500, 4600, 900, 2200, 1.25) - (Math.hypot(X - 500, Z - 4600) < 110 ? 50 : 0));
+  if (RG.land === 'tokachi') { const rg = Math.max(0, 1 - Math.abs(Z - 4800 - X * 0.12) / 1300) * smooth(-3400, -2400, X) * (1 - smooth(3000, 4000, X)); h = Math.max(h, rg * 520 * (0.6 + ridged(X * 0.0012, Z * 0.0012 + 4, 4) * 0.7), cone(-1500, 4600, 800, 1100, 1.3), cone(-200, 4950, 960, 1100, 1.35), cone(1200, 4800, 860, 1000, 1.35), cone(2400, 4500, 720, 1000, 1.4)); }
+  if (RG.land === 'alps') h = Math.max(h, cone(1500, -3000, 1900, 1300, 1.6), cone(2500, -2600, 1750, 1200, 1.6), cone(3300, -2300, 1700, 1100, 1.6), cone(-1400, -3200, 1700, 1300, 1.6));
   return Math.max(-20, h);
 }
 const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(px - (ax + dx * t), pz - (az + dz * t)); };
@@ -5305,7 +5427,7 @@ function build() {
     const [x, y] = from3(hit.point.x, hit.point.z); G.tapAt(x, y, 9, 1); });
 }
 /* 視点：おすすめの位置へなめらかに移動、「巡る」で自動で見て回る */
-const VIEWS3 = [['全体', () => [[80, 95, 760], [0, 85, -40]]], ['ふもと', () => [[-40, 45, 430], [-10, 12, 270]]], ['リフト', () => { const d = (R.liftDefs || [])[0]; if (!d) return null; const m = [(d.A[0] + d.B[0]) / 2, (d.A[1] + d.B[1]) / 2], y = gH(m[0], m[1]); return [[m[0] + d.cf.perp[0] * 70, y + 45, m[1] + d.cf.perp[1] * 70], [m[0], y + 10, m[1]]]; }],
+const VIEWS3 = [['眺め', () => { const d = (R.liftDefs || []).reduce((a, b) => !a || gH(...b.B) > gH(...a.B) ? b : a, null); if (!d) return null; const y = gH(...d.B), dx = d.A[0] - d.B[0], dz = d.A[1] - d.B[1], L = Math.hypot(dx, dz) || 1, cx = d.B[0] + dx / L * 45 - dz / L * 30, cz = d.B[1] + dz / L * 45 + dx / L * 30; return [[cx, gH(cx, cz) + 16, cz], [cx * 0.5, 110, 1700]]; }], ['全体', () => [[80, 95, 760], [0, 85, -40]]], ['ふもと', () => [[-40, 45, 430], [-10, 12, 270]]], ['リフト', () => { const d = (R.liftDefs || [])[0]; if (!d) return null; const m = [(d.A[0] + d.B[0]) / 2, (d.A[1] + d.B[1]) / 2], y = gH(m[0], m[1]); return [[m[0] + d.cf.perp[0] * 70, y + 45, m[1] + d.cf.perp[1] * 70], [m[0], y + 10, m[1]]]; }],
   ['山頂', () => { const d = (R.liftDefs || []).reduce((a, b) => !a || gH(...b.B) > gH(...a.B) ? b : a, null); if (!d) return null; const y = gH(...d.B); return [[d.B[0] - d.cf.dir[0] * 60 + 30, y + 30, d.B[1] - d.cf.dir[1] * 60 + 30], [d.B[0] + d.cf.dir[0] * 200, y - 60, d.B[1] + d.cf.dir[1] * 200]]; }], ['空撮', () => [[-900, 700, 900], [0, 100, -300]]]];
 let camAnim = null, tour = null;
 function goView(i) { const v = VIEWS3[i] && VIEWS3[i][1](); if (!v) return; camAnim = { t: 0, p0: R.camera.position.clone(), t0: R.controls.target.clone(), p1: new THREE.Vector3(...v[0]), t1: new THREE.Vector3(...v[1]) }; markView(i); }
@@ -5313,7 +5435,7 @@ function markView(i) { document.querySelectorAll('#g3v button').forEach((b, k) =
 function stepCam(dt) { if (tour) { tour.t += dt; if (tour.t > 9) { tour.t = 0; tour.i = (tour.i + 1) % VIEWS3.length; goView(tour.i); markView('tour'); } }
   if (!camAnim) return; camAnim.t = Math.min(1, camAnim.t + dt / 2.2); const e = camAnim.t < 0.5 ? 4 * camAnim.t ** 3 : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2; R.camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); R.controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); if (camAnim.t >= 1) camAnim = null; }
 function buildViewBar() { const bar = document.createElement('div'); bar.id = 'g3v'; bar.className = 'g3v'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '視点');
-  bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 0}">${v[0]}</button>`).join('') + '<button type="button" data-tour="1" aria-pressed="false">巡る</button>';
+  bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 1}">${v[0]}</button>`).join('') + '<button type="button" data-tour="1" aria-pressed="false">巡る</button>';
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tour) { if (tour) { tour = null; markView(-1); } else { tour = { t: 0, i: 0 }; goView(0); markView('tour'); } return; } tour = null; goView(+b.dataset.v); });
   R.cv.parentElement.appendChild(bar); R.viewBar = bar; R.controls.addEventListener('start', () => { camAnim = null; if (tour) { tour = null; markView(-1); } }); }
 function setPick() { R.pick = [R.ground, R.courses, R.lifts, R.village].filter(Boolean); }
@@ -5331,17 +5453,114 @@ function gH(X, Z) {
   const ha = hy(ix, iz), hb = hy(ix, iz + 1), hc = hy(ix + 1, iz + 1), hd = hy(ix + 1, iz);
   return u + v <= 1 ? ha + (hd - ha) * u + (hb - ha) * v : hc + (hb - hc) * (1 - u) + (hd - hc) * (1 - v);
 }
+/* ふもとの先の平地：地域ごとの田畑・林・川・集落を上から見た絵にする（冬・夏・夜の灯り） */
+const PLAIN = { hokkaido: { f: 0.95, fo: 0.25, t: 0.25, rv: [2700, 260, 70] }, hk_furano: { f: 1, fo: 0.2, t: 0.4, rv: [2300, 200, 80] }, hk_sapporo: { f: 0.25, fo: 0.45, t: 0.2, city: 1 },
+  nagano: { f: 0.75, fo: 0.35, t: 0.45, rv: [2900, 340, 120] }, ng_hakuba: { f: 0.6, fo: 0.45, t: 0.55, rv: [1800, 160, 50] }, ng_shiga: { f: 0.04, fo: 0.95, t: 0.06 },
+  ng_karui: { f: 0.15, fo: 0.8, t: 0.6, thin: 1 }, niigata: { f: 0.65, fo: 0.4, t: 0.65, rv: [1900, 140, 60] }, ni_myoko: { f: 0.7, fo: 0.5, t: 0.3, lake: 1 },
+  ni_tsunan: { f: 0.85, fo: 0.3, t: 0.3, rv: [1650, 230, 120], ter: 1 }, yg_zao: { f: 0.85, fo: 0.3, t: 0.55, orch: 1, rv: [3300, 300, 60] } };
+function plainTex(RG) {
+  const P = PLAIN[RG.key] || PLAIN.hokkaido, W = 2048, Hc = 1152, UX = 16000 / W, UZ = 9000 / Hc, px = X => (X + 8000) / UX, py = Z => (Z - 600) / UZ;
+  let sd = 7 + (RG.key || '').length * 131; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const rvZ = X => P.rv ? P.rv[0] + Math.sin(X / 900 + 1.3) * P.rv[1] + Math.sin(X / 340) * P.rv[1] * 0.25 : 1e9;
+  const blocked = (X, Z) => (P.rv && Math.abs(Z - rvZ(X)) < P.rv[2] * 1.6) || (P.lake && ((X - 1700) / 900) ** 2 + ((Z - 3600) / 540) ** 2 < 1.15) || (P.city && X > -900 && X < 4700 && Z > 1400) || (P.city && X < 1300 && Z > 3800);
+  const scarp = (X, sg, k) => { const off = sg * (P.rv[2] * 1.4 + k * 170); return rvZ(X) + off + 260 * fbm(X * 0.0012 + off, off * 0.01, 3); };
+  const amp = P.city ? 0 : P.fo > 0.7 ? 150 : 55;
+  const hgt = (X, Z) => { let h = -4 + amp * (fbm(X * 0.00045 + 7, Z * 0.00045, 3) + 0.15) * smooth(1100, 3800, Z) * (P.lake ? smooth(0.9, 2.2, ((X - 1700) / 900) ** 2 + ((Z - 3600) / 540) ** 2) : 1);
+    if (P.rv) { const d = Math.abs(Z - rvZ(X)); if (P.ter) { const sg = Z > rvZ(X) ? 1 : -1; for (let k = 0; k < 3; k++) h -= 30 * (1 - smooth(-30, 30, sg * (Z - scarp(X, sg, k)))); h -= 8 * (1 - smooth(P.rv[2] * 0.6, P.rv[2] * 1.3, d)); }
+      else h = Math.min(h, -4) - 14 * (1 - smooth(P.rv[2] * 0.6, P.rv[2] * 3, d)) + Math.max(0, h + 4) * smooth(P.rv[2], P.rv[2] * 6, d); }
+    if (Z < 1050) { const e = H(X, Math.min(Z, 700)) - (Z < 700 ? 1.5 : 0); h = lerp(e, h, smooth(700, 1050, Z)); }
+    return h; };
+  const forestN = (X, Z) => fbm(X * 0.0009 + 3.1, Z * 0.0009 - 1.7, 4) + (P.fo - 0.5) * 0.5, isF = (X, Z) => forestN(X, Z) > 0.1;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = Hc; return [c, c.getContext('2d')]; };
+  const houses = [], trees = [], towns = [];
+  // 集落の位置（川沿い・山すそ寄り）
+  const nt = Math.round(3 + P.t * 14); for (let i = 0; i < nt; i++) { let X, Z, k = 0; do { X = -6500 + rnd() * 13000; Z = 900 + Math.pow(rnd(), 1.6) * 6500; if (P.rv && rnd() < 0.6) Z = rvZ(X) + (rnd() < 0.5 ? -1 : 1) * (P.rv[2] * 2 + rnd() * 380); k++; } while (blocked(X, Z) && k < 20); if (!blocked(X, Z)) towns.push([X, Z, 60 + rnd() * 260 * (0.5 + P.t)]); }
+  // 道（山すそへ向かう道と、川や谷に沿う道）
+  const roads = []; { const r = []; for (let X = -8000; X <= 8000; X += 200) r.push([X, (P.rv ? rvZ(X) - P.rv[2] * 2.6 : 1500 + Math.sin(X / 1300) * 300)]); roads.push(r); }
+  towns.forEach(t => { const r = []; let X = t[0], Z = t[1]; for (let k = 0; k < 12 && Z > 700; k++) { r.push([X, Z]); X += (0 - X) * 0.12 + (rnd() - 0.5) * 60; Z -= 260 + rnd() * 120; } r.push([X, 640]); roads.push(r); });
+  const build = summer => {
+    const [c, g] = mk(), lo = document.createElement('canvas'); lo.width = W / 4; lo.height = Hc / 4; const lg = lo.getContext('2d'), id = lg.createImageData(lo.width, lo.height), d = id.data;
+    const base = summer ? [116, 140, 92] : P.thin ? [176, 170, 156] : [226, 232, 238], fcol = summer ? [52, 74, 48] : P.thin ? [92, 92, 80] : [96, 108, 104];
+    for (let j = 0; j < lo.height; j++) for (let i = 0; i < lo.width; i++) { const X = i * 4 * UX - 8000, Z = j * 4 * UZ + 600, fn = forestN(X, Z), v = fbm(X * 0.004, Z * 0.004, 2) * 10, fm = smooth(0.08, 0.13, fn), o = (j * lo.width + i) * 4;
+      let col = base.map((b, k) => b + v + (summer ? fbm(X * 0.0015, Z * 0.0015, 2) * 18 * (k === 1 ? 1 : 0.6) : 0)); if (P.thin && !summer) col = col.map((b, k) => b + smooth(0.0, 0.3, fbm(X * 0.002 + 9, Z * 0.002, 3)) * ([226, 232, 238][k] - b) * 0.8);
+      col = col.map((b, k) => b + (fcol[k] - b) * fm); d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
+    lg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(lo, 0, 0, W, Hc);
+    // 森の木々のざらつき
+    { let s5 = 13; const r5 = () => (s5 = (s5 * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 90000; i++) { const x = r5() * W, y = r5() * Hc, X = x * UX - 8000, Z = y * UZ + 600; if (!isF(X, Z)) continue; const k = r5(); g.fillStyle = summer ? (k < 0.5 ? 'rgba(30,48,32,.55)' : 'rgba(84,112,70,.4)') : (k < 0.55 ? 'rgba(58,66,64,.5)' : 'rgba(240,244,247,.55)'); g.fillRect(x, y, 1.4, 1.4); } }
+    // 田畑：平地を区画で埋める（夏は作物の色、冬は雪の下で、畦と防風林・屋敷林の線だけが見える）
+    let s2 = 31; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647, HK = RG.key && RG.key.startsWith('hk'), CS = 900;
+    for (let cz = 600; cz < 9600; cz += CS) for (let cx = -8000; cx < 8000; cx += CS) { if (P.f < 0.5 && r2() > P.f) continue;
+      const ang = HK ? fbm(cx * 0.0002, cz * 0.0002, 2) * 0.25 : fbm(cx * 0.0004 + 5, cz * 0.0004, 2) * 1.6, pw = P.orch ? 70 + r2() * 30 : HK ? 200 + r2() * 90 : 90 + r2() * 50, pd = pw * (HK ? 0.55 + r2() * 0.3 : 0.5 + r2() * 0.6);
+      g.save(); g.beginPath(); g.rect(px(cx), py(cz), CS / UX + 1, CS / UZ + 1); g.clip(); g.translate(px(cx + CS / 2), py(cz + CS / 2)); g.rotate(ang); g.scale(1 / UX, 1 / UZ);
+      const n = Math.ceil(CS * 0.75 / pw) + 1, m = Math.ceil(CS * 0.75 / pd) + 1;
+      for (let i = -n; i < n; i++) for (let k = -m; k < m; k++) { const x0 = i * pw, z0 = k * pd, ca = Math.cos(ang), sa = Math.sin(ang), WX = cx + CS / 2 + (x0 + pw / 2) * ca - (z0 + pd / 2) * sa, WZ = cz + CS / 2 + (x0 + pw / 2) * sa + (z0 + pd / 2) * ca;
+        if (blocked(WX, WZ) || isF(WX, WZ) || forestN(WX, WZ) > 0.06) continue;
+        if (summer) { const r = r2(), tone = P.orch && r < 0.7 ? [70 + r2() * 18, 100 + r2() * 18, 56] : HK ? (r < 0.3 ? [158 + r2() * 30, 146 + r2() * 20, 92] : r < 0.45 ? [128, 104, 76] : [92 + r2() * 30, 132 + r2() * 26, 66 + r2() * 14]) : (r < 0.12 ? [140, 130, 90] : [92 + r2() * 22, 138 + r2() * 22, 70 + r2() * 10]);
+          g.fillStyle = `rgb(${tone.map(v => v | 0)})`; g.fillRect(x0 + 3, z0 + 3, pw - 6, pd - 6); if (P.orch && r < 0.7) { g.fillStyle = 'rgba(38,58,34,.8)'; for (let a = 4; a < pw - 6; a += 11) for (let e = 4; e < pd - 6; e += 11) g.fillRect(x0 + a, z0 + e, 7, 7); }
+          g.strokeStyle = 'rgba(70,86,52,.45)'; g.lineWidth = 6; g.strokeRect(x0, z0, pw, pd); }
+        else { const v = 236 + r2() * 10; g.fillStyle = P.thin ? `rgba(${v - 50},${v - 54},${v - 64},.55)` : `rgba(${v},${v + 2},${v + 5},.5)`; g.fillRect(x0 + 3, z0 + 3, pw - 6, pd - 6); g.strokeStyle = `rgba(160,168,178,${0.06 + r2() * 0.14})`; g.lineWidth = 5; g.strokeRect(x0, z0, pw, pd);
+          if (P.orch && r2() < 0.7) { g.fillStyle = 'rgba(96,92,86,.55)'; for (let a = 6; a < pw - 6; a += 12) for (let e = 6; e < pd - 6; e += 12) g.fillRect(x0 + a, z0 + e, 4, 4); } }
+        // 防風林（北海道）・屋敷林
+        if (!HK && r2() < 0.04) { g.fillStyle = summer ? 'rgba(34,56,36,.9)' : 'rgba(70,80,78,.85)'; g.fillRect(x0 + pw * 0.6, z0 + pd * 0.2, 26, 22); } }
+      if (HK) for (let b = 0; b < 2; b++) if (r2() < 0.55) { const zz = (r2() - 0.5) * CS * 0.8, len = CS * (0.5 + r2() * 0.6), x1 = (r2() - 0.5) * CS * 0.4; g.fillStyle = summer ? 'rgba(34,56,36,.9)' : 'rgba(68,78,76,.8)'; g.fillRect(x1 - len / 2, Math.round(zz / pd) * pd - 8, len, 16); if (r2() < 0.4) g.fillRect(Math.round(x1 / pw) * pw - 8, zz - len / 3, 16, len * 0.66); }
+      g.restore(); }
+    // 川（と段丘の崖に残る林）
+    if (P.rv) { const line = (off, w, col, wob = 0) => { g.beginPath(); for (let X = -8000; X <= 8000; X += 60) { const Z = rvZ(X) + off + wob * fbm(X * 0.0012 + off, off * 0.01, 3); X === -8000 ? g.moveTo(px(X), py(Z)) : g.lineTo(px(X), py(Z)); } g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); };
+      if (P.ter) [-1, 1].forEach(sgn => [0, 1, 2].forEach(k => { const sl = (dz, w, col) => { g.beginPath(); for (let X = -8000; X <= 8000; X += 50) { const Z = scarp(X, sgn, k) - sgn * dz; X === -8000 ? g.moveTo(px(X), py(Z)) : g.lineTo(px(X), py(Z)); } g.strokeStyle = col; g.lineWidth = w; g.stroke(); }; sl(0, 60 / UZ, summer ? 'rgba(40,62,38,.9)' : 'rgba(84,94,92,.75)'); sl(-10, 20 / UZ, summer ? 'rgba(30,48,30,.6)' : 'rgba(60,70,70,.6)'); }));
+      line(0, P.rv[2] / UZ * 2.4, summer ? 'rgba(60,84,52,.8)' : 'rgba(110,120,118,.7)'); line(0, P.rv[2] / UZ * 1.5, summer ? '#9aa58a' : '#eef2f5'); line(0, P.rv[2] / UZ, summer ? '#4f6a72' : '#5d7581'); }
+    { const gr = g.createLinearGradient(0, py(600), 0, py(1500)), cc = summer ? '92,138,58' : '208,217,226'; gr.addColorStop(0, `rgba(${cc},1)`); gr.addColorStop(0.35, `rgba(${cc},.85)`); gr.addColorStop(1, `rgba(${cc},0)`); g.fillStyle = gr; g.fillRect(0, 0, W, py(1500)); } // ゲレンデの地面となじませる
+    // 道と集落
+    roads.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(px(p[0]), py(p[1])) : g.moveTo(px(p[0]), py(p[1]))); g.strokeStyle = summer ? 'rgba(128,126,116,.85)' : 'rgba(128,134,140,.5)'; g.lineWidth = 1.1; g.lineJoin = 'round'; g.stroke(); });
+    let s3 = 77; const r3 = () => (s3 = (s3 * 16807) % 2147483647) / 2147483647;
+    towns.forEach(t => { const n = Math.round(t[2] / 4); for (let i = 0; i < n; i++) { const a = r3() * 6.28, rr = Math.pow(r3(), 0.7) * t[2], X = t[0] + Math.cos(a) * rr, Z = t[1] + Math.sin(a) * rr * 0.7; if (blocked(X, Z)) continue; g.fillStyle = summer ? ['#7a3a30', '#3d5a74', '#6a6a66', '#8c5a32'][i % 4] : '#5a5552'; g.fillRect(px(X) - 2, py(Z) - 1.5, 4, 3); if (!summer) { g.fillStyle = '#f3f6f8'; g.fillRect(px(X) - 1.4, py(Z) - 1.1, 2.8, 1.8); } } });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = R.renderer ? R.renderer.capabilities.getMaxAnisotropy() : 4; return t; };
+  // 夜の灯り（集落と道の街灯）
+  const [lc, lg2] = mk(); lg2.fillStyle = '#000'; lg2.fillRect(0, 0, W, Hc); let s4 = 5; const r4 = () => (s4 = (s4 * 16807) % 2147483647) / 2147483647;
+  towns.forEach(t => { const n = Math.round(t[2] / 5); for (let i = 0; i < n; i++) { const a = r4() * 6.28, rr = Math.pow(r4(), 0.8) * t[2], X = t[0] + Math.cos(a) * rr, Z = t[1] + Math.sin(a) * rr * 0.7; if (blocked(X, Z)) continue; lg2.fillStyle = `rgba(255,${200 + r4() * 40 | 0},${130 + r4() * 60 | 0},${0.5 + r4() * 0.5})`; lg2.fillRect(px(X), py(Z), 1.6, 1.6); } });
+  roads.forEach(r => { for (let i = 1; i < r.length; i++) { const [a, b] = [r[i - 1], r[i]]; for (let k = 0; k < 1; k += 0.34) { lg2.fillStyle = 'rgba(255,214,150,.8)'; lg2.fillRect(px(a[0] + (b[0] - a[0]) * k), py(a[1] + (b[1] - a[1]) * k), 1.2, 1.2); } } });
+  const l = new THREE.CanvasTexture(lc); l.colorSpace = THREE.SRGBColorSpace;
+  // 手前2.6kmぶんは立体の家と林
+  towns.forEach(t => { if (t[1] > 5600) return; const n = Math.round(t[2] / 6); for (let i = 0; i < n; i++) { const a = rnd() * 6.28, rr = Math.pow(rnd(), 0.7) * t[2], X = t[0] + Math.cos(a) * rr, Z = t[1] + Math.sin(a) * rr * 0.7; if (Z < 780 || blocked(X, Z)) continue; houses.push([X, Z, 9 + rnd() * 8, rnd() < 0.7 ? 0 : Math.PI / 2]); } });
+  if (!P.city) for (let i = 0; i < 40000 && trees.length < 7000; i++) { const X = -6500 + rnd() * 13000, Z = 760 + Math.pow(rnd(), 1.3) * 5200; if (blocked(X, Z) || forestN(X, Z) < 0.1 + rnd() * 0.04) continue; trees.push([X, Z, 14 + rnd() * 12]); }
+  if (P.ter) [-1, 1].forEach(sgn => [0, 1, 2].forEach(k => { for (let X = -6000; X < 6000; X += 9) { const Z = scarp(X, sgn, k) + (rnd() - 0.5) * 50; if (Z > 760 && Z < 5200 && rnd() < 0.8) trees.push([X + rnd() * 8, Z, 11 + rnd() * 9]); } }));
+  houses.forEach(h => h.push(hgt(h[0], h[1]))); trees.forEach(t => t.push(hgt(t[0], t[1]))); return { w: build(false), s: build(true), l, houses, trees, h: hgt };
+}
 function buildFar() {
   if (R.far) { R.far.geometry.dispose(); R.scene.remove(R.far); } if (R.steam) { R.scene.remove(R.steam); R.steam = null; }
   const RG = regOf(), HZ = new THREE.Color(0xb9c6d2), NA = 260, NR = 46, pa = [], ca = [], ix = [], SN = new THREE.Color(0xe6ecf2), RK = new THREE.Color(0x6b7682), RKD = new THREE.Color(0x4a5561), FO = new THREE.Color(0x3a4a44), cc = new THREE.Color(), snowL0 = RG.far.snow;
-  for (let i = 0; i <= NA; i++) { const th = -Math.PI + 2 * Math.PI * i / NA; for (let j = 0; j <= NR; j++) { const r = 2500 + 5200 * j / NR, X = Math.sin(th) * r, Z = -Math.cos(th) * r - 300; const env = Math.sin(Math.PI * Math.pow(j / NR, 0.75)) * (0.55 + 0.45 * Math.max(0, Math.cos(th))) * smooth(-0.92, -0.35, Math.cos(th)); const h = farH(RG, X, Z, env);
-      pa.push(X, h, Z); const snowL = snowL0 + fbm(X * 0.003, Z * 0.003, 3) * 200, steep = RG.far.jag > 1.5 ? Math.abs(fbm(X * 0.004, Z * 0.004, 2)) : 0; cc.copy(h > snowL ? SN : h > snowL - 180 ? RK.clone().lerp(SN, (h - snowL + 180) / 180 * 0.7) : h > 250 ? RKD : FO); if (steep > 0.18 && h > snowL) cc.lerp(RKD, 0.45); cc.lerp(HZ, clamp(0.18 + (r - 2500) / 5200 * 0.4, 0, 0.6)); ca.push(cc.r, cc.g, cc.b); } }
+  for (let i = 0; i <= NA; i++) { const th = 2 * Math.PI * i / NA; for (let j = 0; j <= NR; j++) { const r = 2500 + 5200 * j / NR, X = Math.sin(th) * r, Z = -Math.cos(th) * r - 300; const env = Math.sin(Math.PI * Math.pow(j / NR, 0.75)) * (0.55 + 0.45 * Math.max(0, Math.cos(th))) * smooth(-0.92, -0.35, Math.cos(th)); const h = farH(RG, X, Z, env);
+      pa.push(X, h, Z); const snowL = snowL0 + fbm(X * 0.003, Z * 0.003, 3) * 200, steep = RG.far.jag > 1.5 ? Math.abs(fbm(X * 0.004, Z * 0.004, 2)) : 0; cc.copy(h > snowL ? SN : h > snowL - 180 ? RK.clone().lerp(SN, (h - snowL + 180) / 180 * 0.7) : h > 250 ? RKD : FO); if (steep > 0.18 && h > snowL) cc.lerp(RKD, 0.45); if (h < 60) cc.set(0xcfd7df).lerp(FO, smooth(10, 60, h) * 0.6); cc.lerp(HZ, clamp(0.18 + (r - 2500) / 5200 * 0.4, 0, 0.6)); ca.push(cc.r, cc.g, cc.b); } }
   for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j, b = a + NR + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(ca, 3)); fg.setIndex(ix); fg.computeVertexNormals();
   { const nn = fg.attributes.normal; let sy = 0; for (let i = 0; i < nn.count; i++) sy += nn.getY(i); if (sy < 0) { fg.setIndex(ix.map((v, i) => ix[i - (i % 3) + (2 - (i % 3))])); fg.computeVertexNormals(); } }
-  const far = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: RG.far.jag > 1.2, fog: false, emissive: 0x7d8894, emissiveIntensity: 0.32 })); R.scene.add(far); R.far = far;
+  const far = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: RG.far.jag > 1.6, fog: false, emissive: 0x7d8894, emissiveIntensity: 0.32 })); R.scene.add(far); R.far = far;
+  // ふもとの先に続く平地（谷・盆地・平野）と地域の景色
+  if (R.farX) { R.farX.traverse(o => { if (o.geometry) o.geometry.dispose(); }); R.scene.remove(R.farX); } const fx = new THREE.Group(); R.farX = fx; R.scene.add(fx);
+  const PL = plainTex(RG); if (!R.plainMat) R.plainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffc98a, emissiveIntensity: 0 });
+  ['map', 'emissiveMap'].forEach(k => { if (R.plainMat[k] && R.plainMat[k] !== PL.w && R.plainMat[k] !== PL.s) R.plainMat[k].dispose(); }); if (R.plainTex) { R.plainTex.w.dispose(); R.plainTex.s.dispose(); R.plainTex.l.dispose(); }
+  R.plainTex = PL; R.plainMat.map = PL.w; R.plainMat.emissiveMap = PL.l; R.plainMat.needsUpdate = true; R.plainSummer = null;
+  const pg = new THREE.PlaneGeometry(16000, 9000, 400, 220).rotateX(-Math.PI / 2), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, PL.h(pp.getX(i), pp.getZ(i) + 5100) + 4); pg.computeVertexNormals(); const plain = new THREE.Mesh(pg, R.plainMat); plain.position.set(0, -4, 5100); fx.add(plain);
+  // 手前の平地には本物の家と林を置く（遠くは地図の絵で見せる）
+  if (PL.houses.length) { const n = PL.houses.length, wg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), rg = new THREE.CylinderGeometry(0.72, 0.72, 1, 3, 1).rotateZ(Math.PI / 2).scale(1, 0.55, 1).translate(0, 1.18, 0);
+    const walls = new THREE.InstancedMesh(wg, new THREE.MeshStandardMaterial({ color: 0x5e5048, roughness: 0.9 }), n), roofs = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), n), caps = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0xf1f4f7, roughness: 0.85 }), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), c = new THREE.Color(), TIN = [0x8a3b32, 0x3c5d7a, 0x4d6b4a, 0x6b6e70, 0x9a5a2e];
+    PL.houses.forEach((h, i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), h[3]); sc.set(h[2], h[2] * 0.62, h[2] * 0.7); m.compose(new THREE.Vector3(h[0], h[4] - 0.5, h[1]), q, sc); walls.setMatrixAt(i, m); roofs.setMatrixAt(i, m); sc.multiplyScalar(1.04); m.compose(new THREE.Vector3(h[0], h[4] - 0.1, h[1]), q, sc); caps.setMatrixAt(i, m); roofs.setColorAt(i, c.setHex(TIN[i % TIN.length])); });
+    fx.add(walls, roofs, caps); R.plainCaps = caps; } else R.plainCaps = null;
+  if (PL.trees.length) { const n = PL.trees.length, tg = new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), tm = new THREE.InstancedMesh(tg, R.plainTreeMat || (R.plainTreeMat = new THREE.MeshStandardMaterial({ color: 0x33443c, roughness: 0.95 })), n), m = new THREE.Matrix4();
+    PL.trees.forEach((t, i) => { m.makeScale(t[2] * 0.42, t[2], t[2] * 0.42).setPosition(t[0], t[3] - 1, t[1]); tm.setMatrixAt(i, m); }); fx.add(tm); }
+  if (RG.key === 'hk_sapporo') { // 石狩湾と札幌の街
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 5000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3e5566, roughness: 0.25, metalness: 0.2 })); sea.position.set(-3200, -2, 6400); fx.add(sea);
+    const bg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), n = 2600, city = new THREE.InstancedMesh(bg, R.cityMat || (R.cityMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.9, emissive: 0xffd9a0, emissiveIntensity: 0 })), n), m = new THREE.Matrix4(); let s2 = 9;
+    const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const X = 300 + r2() * 4200, Z = 1600 + r2() * 4600, near = Math.hypot(X - 2600, Z - 4600), hh = 6 + r2() * 14 + (near < 900 ? r2() * 90 : 0); m.makeScale(14 + r2() * 20, hh, 14 + r2() * 20).setPosition(X, -3, Z); city.setMatrixAt(i, m); } fx.add(city); }
+  if (RG.key === 'ni_myoko') { const lake = new THREE.Mesh(new THREE.CircleGeometry(900, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc4ced8, roughness: 0.3 })); lake.scale.set(1, 1, 0.6); lake.position.set(1700, -2.5, 3600); fx.add(lake); }
+  if (RG.key === 'niigata') { // 上越新幹線の高架と駅、走る列車
+    const Zs = 520, vg = new THREE.Group(), cm = new THREE.MeshStandardMaterial({ color: 0xb8b6b0, roughness: 0.9 }); const deck = new THREE.Mesh(new THREE.BoxGeometry(3200, 2.2, 12), cm); deck.position.set(0, 12, Zs); vg.add(deck);
+    for (let X = -1600; X <= 1600; X += 40) { const p = new THREE.Mesh(new THREE.BoxGeometry(3, 11, 6), cm); p.position.set(X, 5.5, Zs); vg.add(p); }
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(3200, 2, 0.6), cm); wall.position.set(0, 14, Zs + 5.6); vg.add(wall); const wall2 = wall.clone(); wall2.position.z = Zs - 5.6; vg.add(wall2);
+    const st2 = new THREE.Mesh(new THREE.BoxGeometry(160, 14, 40), new THREE.MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.5 })); st2.position.set(120, 7, Zs - 4); vg.add(st2); const rf = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 170, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6f8aa0, roughness: 0.3, metalness: 0.4 })); rf.scale.set(1, 0.35, 1); rf.position.set(120, 14, Zs - 4); vg.add(rf);
+    const tg = mergeGeometries([new THREE.BoxGeometry(250, 3.6, 3.4).translate(0, 1.8, 0).toNonIndexed(), new THREE.BoxGeometry(250, 0.6, 3.5).translate(0, 1.3, 0).toNonIndexed()].map((g, i) => paint(g, i ? 0x2f5fa8 : 0xf2f2f0)));
+    const train = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 })); train.position.set(-1800, 13.2, Zs); vg.add(train); R.train = train; fx.add(vg); } else R.train = null;
   // 噴気（浅間山・十勝岳）
-  const vent = RG.land === 'asama' ? [1800, 1250, -3400] : RG.land === 'tokachi' ? [-1400, 1050, -3700] : null;
+  const vent = RG.land === 'asama' ? [500, 880, 4600] : RG.land === 'tokachi' ? [-200, 950, 4950] : null;
   if (vent) { const fc = document.createElement('canvas'); fc.width = fc.height = 64; const fg2 = fc.getContext('2d'), gr = fg2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(240,240,236,.55)'); gr.addColorStop(1, 'rgba(240,240,236,0)'); fg2.fillStyle = gr; fg2.fillRect(0, 0, 64, 64);
     const sm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false, fog: false }), grp = new THREE.Group(); for (let k = 0; k < 22; k++) { const s = new THREE.Sprite(sm.clone()); s.userData.k = k / 22; s.userData.b = new THREE.Vector3(vent[0], vent[1] + 20, vent[2]); grp.add(s); } R.scene.add(grp); R.steam = grp; }
 }
@@ -5367,6 +5586,7 @@ function colorTerrain(st) {
     else if (y > 470) c.lerp(SNOW, smooth(470, 560, y));
     const RGc = regOf(), rock = smooth(0.42 - RGc.rock * 0.08, 0.58 - RGc.rock * 0.08, slope + fbm(x * 0.05 + 9, z * 0.05, 3) * 0.25); if (rock > 0) c.lerp(ROCK.clone().lerp(ROCKD, clamp(fbm(x * 0.1, z * 0.1) + 0.5, 0, 1)), rock * 0.92);
     if (!st.summer && y > 20 && y < 330 && z < ZB) c.lerp(new THREE.Color(0x9aa6ae), 0.28 * smooth(330, 250, y) * clamp(fbm(x * 0.01 + 4, z * 0.01, 3) + 0.6, 0, 1));
+    if (!st.summer && nbrRun(x, z, y)) c.lerp(new THREE.Color(0xf3f6f9), 0.9);
     if (RGc.land === 'lakes') [[-640, 110, 70, 46], [700, 70, 90, 54], [-420, -90, 40, 28]].forEach(([lx, lz, rx, rz]) => { const d = Math.hypot((x - lx) / rx, (z - lz) / rz); if (d < 1) c.lerp(new THREE.Color(st.summer ? 0x3d5d74 : 0xe8eef3), smooth(1, 0.85, d)); });
     if (!st.summer) { // 風で削れた尾根筋（青みの硬い雪）と、吹きだまり（明るい新雪）
       const wind = ridged(x * 0.012 + 5, z * 0.012 + 2, 3); if (y > 120) c.lerp(new THREE.Color(0xb7c6d8), clamp((wind - 0.62) * 2.5, 0, 0.45));
@@ -5459,8 +5679,8 @@ function buildForest(st) {
       let dm = 1e9; for (let j = 1; j < q.length; j++) { const dd = segD(X, Z, q[j - 1][0], q[j - 1][1], q[j][0], q[j][1]); if (dd < dm) dm = dd; } const e = dm - c.w / 2 - 2.6;
       if (e < 0) { ok = false; break; } if (e < 14) { const wob = fbm(X * 0.08, Z * 0.08, 2) * 10; if (e + wob < 2 || rnd() > (e + wob) / 14) { ok = false; break; } edgeK = Math.min(edgeK, 0.55 + 0.45 * clamp((e + wob) / 14, 0, 1)); } }
     if (!ok) continue;
-    for (const L of lifts) if (segD(X, Z, ...L) < 10) { ok = false; break; } if (!ok) continue;
-    { const patch = fbm(X * 0.006 + 40, Z * 0.006, 3), vr = patch > 0.12 ? 1 : (y > 200 && rnd() < 0.5) || patch < -0.15 ? 2 : 0, age = 0.55 + 0.5 * clamp(fbm(X * 0.02, Z * 0.02, 2) + 0.5, 0, 1); const decid = clamp(RGf.decid - (y - 120) / 420 + fbm(X * 0.004 + 21, Z * 0.004, 3) * 1.1, 0.04, 0.85), sz = (0.55 + rnd() * 0.55 + age * 0.35) * (1 - y / 700) * edgeK; const juh = RGf.juhyo > 0 && y > 150 - RGf.juhyo * 40 && rnd() < RGf.juhyo * smooth(120, 220, y); (rnd() < decid ? br : con).push([X, y - 0.3, Z, juh ? sz * 1.15 : sz, rnd() * Math.PI * 2, juh ? 3 : vr, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12, rnd() < RGf.birch ? 1 : rnd() < RGf.larch / Math.max(0.05, RGf.decid) ? 2 : 0]); }
+    for (const L of lifts) if (segD(X, Z, ...L) < 10) { ok = false; break; } if (!ok) continue; if (nbrRun(X, Z, y) || nbrRun(X + 6, Z, y) || nbrRun(X - 6, Z, y)) continue;
+    { const patch = fbm(X * 0.006 + 40, Z * 0.006, 3), vr = patch > 0.12 ? 1 : (y > 200 && rnd() < 0.5) || patch < -0.15 ? 2 : 0, age = 0.55 + 0.5 * clamp(fbm(X * 0.02, Z * 0.02, 2) + 0.5, 0, 1); const decid = clamp(RGf.decid - (y - 120) / 420 + fbm(X * 0.004 + 21, Z * 0.004, 3) * 1.1, 0.04, 0.85), sz = (0.55 + rnd() * 0.55 + age * 0.35) * (1 - y / 700) * edgeK; const juh = RGf.juhyo > 0 && y > 150 - RGf.juhyo * 60 && rnd() < RGf.juhyo * smooth(90, 170, y) * 1.2; (!juh && rnd() < decid ? br : con).push([X, y - 0.3, Z, juh ? sz * 1.45 : sz, rnd() * Math.PI * 2, juh ? 3 : vr, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12, rnd() < RGf.birch ? 1 : rnd() < RGf.larch / Math.max(0.05, RGf.decid) ? 2 : 0]); }
   }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
 
@@ -5872,7 +6092,7 @@ function buildFlakes() { const n = 9000, g = new THREE.BufferGeometry(), a = new
 /* ---------- 時刻・天気・季節 ---------- */
 function applyEnv(st, now) {
   const h = st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = window.__W3 || st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
-  const k = clamp((h - 6) / 12, 0, 1), elev = night ? -14 : Math.max(2.5, Math.sin(k * Math.PI) * 38), az = lerp(70, -70, k);
+  const k = clamp((h - 6) / 12, 0, 1), elev = night ? -14 : Math.max(2.5, Math.sin(k * Math.PI) * 38), az = lerp(80, -80, k) + ({ S: 0, E: -90, W: 90, N: 180 }[regOf().face] || 0);
   const sv = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az)); R.sky.material.uniforms.sunPosition.value.copy(sv);
   if (R.cloudMat) { const cn = w === 'clear' ? 0 : w === 'fine' ? 0.3 : over ? 0.85 : 0.5; R.clouds.forEach((s, i) => { s.visible = i / R.clouds.length < cn; }); R.cloudMat.color.setHex(night ? 0x2a3448 : dusk ? 0xffc8a8 : over ? 0xb8c2cc : 0xffffff); R.cloudMat.opacity = over ? 1 : 0.85; }
   R.sky.material.uniforms.turbidity.value = over ? 12 : dusk ? 6 : 3; R.sky.material.uniforms.rayleigh.value = night ? 0.15 : over ? 3 : dusk ? 2.4 : 2.2; if (!over && !dusk && !night) R.sky.material.uniforms.turbidity.value = 1.8; R.sky.visible = false; { const U = R.dome.material.uniforms; U.sunDir.value.copy(sv); U.sunK.value = night || over ? 0 : dusk ? 0.8 : 1;
@@ -5883,7 +6103,7 @@ function applyEnv(st, now) {
   const fogC = night ? 0x0d1628 : dusk ? 0xc8a8a0 : over ? 0xc5ced6 : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 1100; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2600 : 9500;
   R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.85 : dusk ? 0.7 : over ? 0.75 : 0.62;
   const lit = night || dusk, lightsOn = night && G.S.lv.lights > 0 && h < 21.5 && h > 6; R.bloom.strength = night ? 0.8 : dusk ? 0.3 : 0;
-  R.winMat.emissiveIntensity = lit ? 2.2 : 0; if (R.stGlass) R.stGlass.emissiveIntensity = lit ? 0.9 : 0; (R.signs || []).concat(R.liftSigns || []).forEach(m => m.emissiveIntensity = lit ? 0.6 : 0);
+  R.winMat.emissiveIntensity = lit ? 2.2 : 0; if (R.cityMat) R.cityMat.emissiveIntensity = night ? 0.9 : dusk ? 0.35 : 0; if (R.plainMat && R.plainTex) { if (R.plainSummer !== !!st.summer) { R.plainSummer = !!st.summer; R.plainMat.map = st.summer ? R.plainTex.s : R.plainTex.w; R.plainMat.needsUpdate = true; if (R.plainCaps) R.plainCaps.visible = !st.summer; } R.plainMat.emissiveIntensity = night ? 1.5 : dusk ? 0.45 : 0; } if (R.stGlass) R.stGlass.emissiveIntensity = lit ? 0.9 : 0; (R.signs || []).concat(R.liftSigns || []).forEach(m => m.emissiveIntensity = lit ? 0.6 : 0);
   if (R.courseMat && !st.summer) { if (lightsOn) { R.courseMat.emissive.setHex(0xffe6c0); R.courseMat.emissiveIntensity = 0.16; } else { R.courseMat.emissive.setHex(0x1c2228); R.courseMat.emissiveIntensity = night ? 0.3 : 0.6; } }
   if (night) { R.hemi.intensity = 0.75; R.hemi.color.setHex(0x3a4f88); }
   if (R.poolMat) { R.poolMat.opacity = lightsOn ? 0.75 : 0; R.beamMat.opacity = lightsOn ? 0.035 : 0; } (R.lanterns || []).forEach(m => m.emissiveIntensity = lit ? 4 : 0.2); R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
@@ -5913,11 +6133,11 @@ function tick(now) {
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
   updLifts(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const g = R.flakes.geometry, a = g.attributes.position.array, t = R.controls.target; for (let i = 0; i < a.length; i += 3) { let y = a[i + 1] - dt * (R.fall + (i % 5)); a[i] += (Math.sin(now * 0.0005 + i) * 1.5 + R.wind) * dt; if (y < 0) y += 300; if (a[i] > 350) a[i] -= 700; a[i + 1] = y; } g.attributes.position.needsUpdate = true; R.flakes.position.set(t.x, t.y - 80, t.z); }
+  if (R.train) { R.train.position.x += dt * 140; if (R.train.position.x > 1900) R.train.position.x = -1900 - Math.random() * 3000; }
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
   if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
   if (R.grade) R.grade.uniforms.t.value = (now * 0.001) % 100;
   stepCam(rawDt); R.controls.update(); R.composer.render();
 }
-
 </script>
 </body></html>
