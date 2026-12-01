@@ -406,7 +406,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 .zbtn{position:absolute;right:8px;bottom:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-weight:700;font-size:11px;color:var(--ink);cursor:pointer;opacity:.92}
 .zoomwrap{position:fixed;inset:0;z-index:60;background:rgba(6,14,24,.72);display:flex;align-items:center;justify-content:center;padding:8px}
 .zoomin{width:min(100%,1200px);background:var(--surface);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-#scene2{display:block;width:100%;height:min(62vh,520px);touch-action:pan-y;cursor:grab}
+#scene2{display:block;width:100%;height:min(62vh,520px);touch-action:none;cursor:grab}
 .zbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
 
 .sub-off{display:none!important}
@@ -956,6 +956,11 @@ input[type=range] { accent-color: var(--ink); }
 .g3v button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
 .g3v button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 #app:not(.g3d) .g3v { display: none; }
+.g3hint { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 3; padding: 7px 12px; border-radius: 6px; background: rgba(16,24,32,.72); color: #f2f5f8; font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; backdrop-filter: blur(6px); transition: opacity .5s; }
+.g3hint b { font-weight: 700; color: #fff; }
+.g3hint.off { opacity: 0; }
+#app:not(.g3d) .g3hint { display: none; }
+@media (prefers-reduced-motion: reduce) { .g3hint { transition: none; } }
 .g3lens, .g3white { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 2.5s ease; }
 .g3white { background: radial-gradient(ellipse at 50% 60%, rgba(236,242,248,.2), rgba(236,242,248,.9)); }
 .g3lens[hidden], .g3white[hidden] { display: none; }
@@ -1141,7 +1146,7 @@ input[type=range] { accent-color: var(--ink); }
   </div>
 </div>
 
-<div class="zoomwrap" id="zoom" role="dialog" aria-modal="true" aria-label="ゲレンデの拡大表示" hidden><div class="zoomin"><canvas id="scene2" role="img" tabindex="0" aria-label="ゲレンデの拡大表示。矢印キーで移動、プラスとマイナスで拡大縮小、Escで閉じる"></canvas><div class="zbar" id="zbarView"><span class="muted small" id="zHelp">ドラッグで移動。リフトや建物をタップすると詳細</span><span class="zdb"><button class="btn small" id="zOut" type="button" aria-label="縮小">－</button><button class="btn small" id="zIn" type="button" aria-label="拡大">＋</button><button class="btn small" id="zoomClose" type="button">閉じる</button></span></div><div class="zbar zdraw" id="zbarDraw" hidden><p id="zdMsg" class="small"></p><div class="zdb"><button class="btn small" id="zdRedo" type="button">描き直す</button><button class="btn small" id="zdAuto" type="button" hidden>おまかせの位置に建てる</button><button class="btn small" id="zdCancel" type="button">中止</button><button class="btn primary small" id="zdOk" type="button" disabled>この線で作る</button></div></div></div></div>
+<div class="zoomwrap" id="zoom" role="dialog" aria-modal="true" aria-label="ゲレンデの拡大表示" hidden><div class="zoomin"><canvas id="scene2" role="img" tabindex="0" aria-label="ゲレンデの拡大表示。矢印キーで移動、プラスとマイナスで拡大縮小、ダブルクリックで寄る、Escで閉じる"></canvas><div class="zbar" id="zbarView"><span class="muted small" id="zHelp">ドラッグで移動、2本指・ホイールで拡大縮小。タップで詳細</span><span class="zdb"><button class="btn small" id="zOut" type="button" aria-label="縮小">－</button><button class="btn small" id="zIn" type="button" aria-label="拡大">＋</button><button class="btn small" id="zoomClose" type="button">閉じる</button></span></div><div class="zbar zdraw" id="zbarDraw" hidden><p id="zdMsg" class="small"></p><div class="zdb"><button class="btn small" id="zdRedo" type="button">描き直す</button><button class="btn small" id="zdAuto" type="button" hidden>おまかせの位置に建てる</button><button class="btn small" id="zdCancel" type="button">中止</button><button class="btn primary small" id="zdOk" type="button" disabled>この線で作る</button></div></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -3114,7 +3119,7 @@ function wxIcon(w, sz) {
 /* ================= 山の眺め ================= */
 const cv = $('scene'), cx = cv.getContext('2d');
 const cv2 = $('scene2'), cx2 = cv2.getContext('2d');
-let dpr = 1, zoomOn = false, zoomPan = 0, zoomPanY = 0, zoomK = 1, drawMode = false, drawPts = [], drawEval = null, drawing = false, drawKind = 'course', drawLift = null;
+let dpr = 1, zoomOn = false, zoomPan = 0, zoomPanY = 0, zoomK = 1, zoomKT = 1, zAnc = null, zVel = [0, 0], zHeld = false, vVel = 0, vHeld = false, ZMAX = 4, drawMode = false, drawPts = [], drawEval = null, drawing = false, drawKind = 'course', drawLift = null;
 function fitOne(c) { const r = c.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.max(2, Math.round(r.width * dpr)); c.height = Math.max(2, Math.round(r.height * dpr)); }
 const HUD = { t: 0, b: 0 };
 function fit() {
@@ -3733,6 +3738,10 @@ function drawScene(dt, T) {
   const c = zoomOn ? cx2 : cx, el = zoomOn ? cv2 : cv;
   // スマホのゲーム画面：上の指標と下の操作ボタンに山やベースが隠れないよう、その分だけ余白をとる
   const kd = el.width / Math.max(1, el.clientWidth), hudT = !zoomOn ? Math.min(HUD.t * kd, el.height * 0.4) : 0, hudB = !zoomOn ? Math.min(HUD.b * kd, el.height * 0.2) : 0;
+  // 拡大表示：倍率は目標値へなめらかに近づけ、指やカーソルの下の場所が動かないように寄る。離したあとは少し滑る
+  if (zoomOn && !drawMode) { if (zoomKT !== zoomK) zoomAt(el, Math.abs(zoomKT - zoomK) < 0.003 ? zoomKT : zoomK + (zoomKT - zoomK) * (1 - Math.exp(-dt * 16)), zAnc);
+    if (!zHeld && (zVel[0] || zVel[1])) { zoomPan += zVel[0] * dt * 1000; zoomPanY += zVel[1] * dt * 1000; const f = Math.exp(-dt * 4.5); zVel[0] *= f; zVel[1] *= f; if (Math.hypot(zVel[0], zVel[1]) < 0.02) zVel = [0, 0]; } }
+  else if (!zoomOn && !vHeld && vVel) { viewPan += vVel * dt * 1000; vVel *= Math.exp(-dt * 4.5); if (Math.abs(vVel) < 0.02) vVel = 0; }
   const sc = Math.max(el.width / W, (el.height - hudT - hudB) / H) * (zoomOn && !drawMode ? zoomK : 1);
   { const n = visC(); PAD = clamp((n - 5) * 22, 0, 330); }
   let ox = (el.width - W * sc) / 2; { const lo = el.width - (W + PAD) * sc, hi = PAD * sc; let pn = (zoomOn ? zoomPan : viewPan); const o2 = clamp(ox + pn, Math.min(lo, hi), Math.max(lo, hi)); pn = o2 - ox; if (zoomOn) zoomPan = pn; else viewPan = pn; ox = o2; }
@@ -5129,8 +5138,12 @@ $('modes').addEventListener('click', e => { const b = e.target.closest('[data-mo
 $('diffs').addEventListener('click', e => { const b = e.target.closest('[data-diff]'); if (!b) return; pickDiff = b.dataset.diff; document.querySelectorAll('#diffs button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.diff === pickDiff))); $('diffDesc').textContent = DIFF[pickDiff].d; refreshInit(); });
 $('advBtn').addEventListener('click', () => { S.adv = !S.adv; renderAll(); save(); toast(S.adv ? 'すべての設定を表示します' : 'かんたん表示に戻しました'); });
 let zoomFrom = null;
-function setZoomK(k) { zoomK = clamp(Math.round(k * 4) / 4, 1, 2.5); $('zIn').disabled = zoomK >= 2.5; $('zOut').disabled = zoomK <= 1; }
-function openZoom(dm, kind) { zoomFrom = document.activeElement; zoomOn = true; zoomPan = 0; zoomPanY = 0; setZoomK(1); drawMode = !!dm; drawKind = kind && kind.k ? kind.k : 'course'; drawLift = kind && kind.k ? kind : null; $('zdAuto').hidden = drawKind !== 'lift'; drawPts = []; drawEval = null; drawing = false; cv2.style.touchAction = 'none'; $('zoom').hidden = false; $('zbarView').hidden = drawMode; $('zbarDraw').hidden = !drawMode; layoutZoom(); updateDrawBar(); try { (drawMode ? $('zdCancel') : $('zoomClose')).focus({ preventScroll: true }); } catch (e) { } }
+function setZoomK(k, anc, now) { zoomKT = clamp(k, 1, ZMAX); zAnc = anc || null; if (now) { zoomK = zoomKT; } $('zIn').disabled = zoomKT >= ZMAX - 0.01; $('zOut').disabled = zoomKT <= 1.01; }
+// 倍率を k にし、画面上の点 a（キャンバスの画素）の下にある場所をそのまま保つ
+function zoomAt(el, k, a) { const tf = el._tf; k = clamp(k, 1, ZMAX); if (tf && tf.sc) { const p = a || [el.width / 2, el.height / 2], wx = (p[0] - tf.ox) / tf.sc, wy = (p[1] - tf.oy) / tf.sc, sc2 = Math.max(el.width / W, el.height / H) * k;
+    zoomPan = p[0] - wx * sc2 - (el.width - W * sc2) / 2; zoomPanY = p[1] - wy * sc2 - (el.height - H * sc2); } zoomK = k; }
+const cvPt = (el, x, y) => { const r = el.getBoundingClientRect(); return [(x - r.left) * el.width / r.width, (y - r.top) * el.height / r.height]; };
+function openZoom(dm, kind) { zoomFrom = document.activeElement; zoomOn = true; zoomPan = 0; zoomPanY = 0; zVel = [0, 0]; setZoomK(1, null, true); drawMode = !!dm; drawKind = kind && kind.k ? kind.k : 'course'; drawLift = kind && kind.k ? kind : null; $('zdAuto').hidden = drawKind !== 'lift'; drawPts = []; drawEval = null; drawing = false; cv2.style.touchAction = 'none'; $('zoom').hidden = false; $('zbarView').hidden = drawMode; $('zbarDraw').hidden = !drawMode; layoutZoom(); updateDrawBar(); try { (drawMode ? $('zdCancel') : $('zoomClose')).focus({ preventScroll: true }); } catch (e) { } }
 function layoutZoom() { const w = cv2.parentElement.clientWidth; cv2.style.height = Math.round(drawMode ? Math.min(window.innerHeight * 0.58, 520, w * 0.64) : Math.min(window.innerHeight * 0.62, 520)) + 'px'; fitOne(cv2); }
 function closeZoom() { zoomOn = false; drawMode = false; drawing = false; $('zoom').hidden = true; try { if (zoomFrom && zoomFrom.focus) zoomFrom.focus({ preventScroll: true }); } catch (e) { } zoomFrom = null; }
 function toWorld(el, e) { const r = el.getBoundingClientRect(), f = el._tf; if (!f) return null; const k = el.width / r.width; return [((e.clientX - r.left) * k - f.ox) / f.sc, ((e.clientY - r.top) * k - f.oy) / f.sc]; }
@@ -5155,15 +5168,19 @@ function updateDrawBar() {
 $('pinBtn').addEventListener('click', () => { pinsOn = !pinsOn; try { localStorage.setItem('gelande-pins2', pinsOn ? '1' : '0'); } catch (e) { } $('pinBtn').classList.toggle('on', pinsOn); $('pinBtn').setAttribute('aria-pressed', pinsOn); });
 $('pinBtn').classList.toggle('on', pinsOn); $('pinBtn').setAttribute('aria-pressed', pinsOn);
 $('zoomBtn').addEventListener('click', () => openZoom(false)); $('zoomClose').addEventListener('click', closeZoom);
-$('zIn').addEventListener('click', () => setZoomK(zoomK + 0.5)); $('zOut').addEventListener('click', () => setZoomK(zoomK - 0.5));
-cv2.addEventListener('wheel', e => { if (drawMode) return; e.preventDefault(); if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) setZoomK(zoomK + (e.deltaY < 0 ? 0.25 : -0.25)); else zoomPan -= e.deltaX * (window.devicePixelRatio || 1); }, { passive: false });
+$('zIn').addEventListener('click', () => setZoomK(zoomKT * 1.5)); $('zOut').addEventListener('click', () => setZoomK(zoomKT / 1.5));
+cv2.addEventListener('wheel', e => { if (drawMode) return; e.preventDefault(); const k = window.devicePixelRatio || 1, d = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+  if (e.ctrlKey || e.metaKey || (!e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && Math.abs(e.deltaY * d) >= 40) || e.deltaMode) setZoomK(zoomKT * Math.exp(-clamp(e.deltaY * d, -250, 250) * (e.ctrlKey ? 0.012 : 0.0022)), cvPt(cv2, e.clientX, e.clientY));
+  else { zoomPan -= (e.shiftKey ? e.deltaY : e.deltaX) * d * k; if (!e.shiftKey) zoomPanY -= e.deltaY * d * k; zVel = [0, 0]; } }, { passive: false });
+cv2.addEventListener('dblclick', e => { if (drawMode) return; setZoomK(zoomKT >= ZMAX - 0.2 ? 1 : zoomKT * 1.8, cvPt(cv2, e.clientX, e.clientY)); });
 document.addEventListener('keydown', e => {
   if (!zoomOn) return; const st = 60 * (window.devicePixelRatio || 1);
   if (e.key === 'Escape') { e.preventDefault(); closeZoom(); return; }
   if (drawMode) return;
-  if (e.key === 'ArrowLeft') { zoomPan += st; e.preventDefault(); } else if (e.key === 'ArrowRight') { zoomPan -= st; e.preventDefault(); }
-  else if (e.key === 'ArrowUp') { zoomPanY += st; e.preventDefault(); } else if (e.key === 'ArrowDown') { zoomPanY -= st; e.preventDefault(); }
-  else if (e.key === '+' || e.key === '=') { setZoomK(zoomK + 0.5); e.preventDefault(); } else if (e.key === '-' || e.key === '_') { setZoomK(zoomK - 0.5); e.preventDefault(); }
+  const v = 1.3 * (window.devicePixelRatio || 1);
+  if (e.key === 'ArrowLeft') { zVel[0] = v; e.preventDefault(); } else if (e.key === 'ArrowRight') { zVel[0] = -v; e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { zVel[1] = v; e.preventDefault(); } else if (e.key === 'ArrowDown') { zVel[1] = -v; e.preventDefault(); }
+  else if (e.key === '+' || e.key === '=') { setZoomK(zoomKT * 1.5); e.preventDefault(); } else if (e.key === '-' || e.key === '_') { setZoomK(zoomKT / 1.5); e.preventDefault(); }
 });
 $('zdCancel').addEventListener('click', closeZoom);
 $('zdRedo').addEventListener('click', () => { drawPts = []; drawEval = null; updateDrawBar(); });
@@ -5174,14 +5191,18 @@ $('zdOk').addEventListener('click', () => { if (!drawEval || !drawEval.ok) retur
 window.addEventListener('resize', () => { if (zoomOn) layoutZoom(); });
 $('zoom').addEventListener('click', e => { if (e.target === $('zoom')) closeZoom(); });
 (function () {
-  let drag = null;
-  cv2.addEventListener('pointerdown', e => { cv2.setPointerCapture(e.pointerId); if (drawMode) { if (drawKind === 'course' && (workOf(S, 'course', 'course') || lvOf(S, 'course') >= 5)) return; const w = toWorld(cv2, e); drawing = true; drawPts = [w]; drawEval = null; return; } drag = { x: e.clientX, y: e.clientY, p: zoomPan, py: zoomPanY, moved: false }; });
-  cv2.addEventListener('pointermove', e => { if (drawMode) { if (!drawing) return; const w = toWorld(cv2, e), l = drawPts[drawPts.length - 1]; if (!w) return; if (drawKind !== 'course') { drawPts = [drawPts[0], w]; return; } if (Math.hypot(w[0] - l[0], w[1] - l[1]) > 2) drawPts.push(w); return; } if (drag) { const k = window.devicePixelRatio || 1; if (Math.abs(e.clientX - drag.x) > 5 || Math.abs(e.clientY - drag.y) > 5) drag.moved = true; zoomPan = drag.p + (e.clientX - drag.x) * k; zoomPanY = drag.py + (e.clientY - drag.y) * k; } });
-  cv2.addEventListener('pointerup', e => { if (drawMode) { if (!drawing) return; drawing = false; if (drawKind !== 'course') { drawEval = drawPts.length === 2 ? evalLift(S, drawPts[0], drawPts[1], drawLift && drawLift.id) : null; } else drawEval = drawPts.length > 3 ? evalCourse(S, drawPts) : null; if (!drawEval) drawPts = []; updateDrawBar(); return; } if (drag && !drag.moved && Math.abs(e.clientY - drag.y) < 6) tapScene(cv2, e); drag = null; });
+  let drag = null, pinch = null; const pts = new Map();
+  cv2.addEventListener('pointerdown', e => { cv2.setPointerCapture(e.pointerId); if (drawMode) { if (drawKind === 'course' && (workOf(S, 'course', 'course') || lvOf(S, 'course') >= 5)) return; const w = toWorld(cv2, e); drawing = true; drawPts = [w]; drawEval = null; return; } pts.set(e.pointerId, [e.clientX, e.clientY]); zVel = [0, 0]; zHeld = true; zoomKT = zoomK; if (pts.size === 2) { const [a, b] = [...pts.values()]; const m = cvPt(cv2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), tf = cv2._tf || { sc: 1, ox: 0, oy: 0 }; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: zoomK, w: [(m[0] - tf.ox) / tf.sc, (m[1] - tf.oy) / tf.sc] }; if (drag) drag.moved = true; return; } drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0, moved: false }; });
+  cv2.addEventListener('pointermove', e => { if (drawMode) { if (!drawing) return; const w = toWorld(cv2, e), l = drawPts[drawPts.length - 1]; if (!w) return; if (drawKind !== 'course') { drawPts = [drawPts[0], w]; return; } if (Math.hypot(w[0] - l[0], w[1] - l[1]) > 2) drawPts.push(w); return; } if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); const k = cv2.width / Math.max(1, cv2.getBoundingClientRect().width);
+    if (pinch && pts.size >= 2) { const [a, b] = [...pts.values()], m = cvPt(cv2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), nk = clamp(pinch.k * (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1) / pinch.d, 1, ZMAX), sc2 = Math.max(cv2.width / W, cv2.height / H) * nk;
+      zoomPan = m[0] - pinch.w[0] * sc2 - (cv2.width - W * sc2) / 2; zoomPanY = m[1] - pinch.w[1] * sc2 - (cv2.height - H * sc2); setZoomK(nk, null, true); return; }
+    if (drag) { if (Math.abs(e.clientX - drag.x) > 5 || Math.abs(e.clientY - drag.y) > 5) drag.moved = true; const t = performance.now(), dx = (e.clientX - drag.lx) * k, dy = (e.clientY - drag.ly) * k, dtm = Math.max(1, t - drag.lt); zoomPan += dx; zoomPanY += dy; drag.vx = drag.vx * 0.5 + dx / dtm * 0.5; drag.vy = drag.vy * 0.5 + dy / dtm * 0.5; drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = t; } });
+  cv2.addEventListener('pointerup', e => { if (drawMode) { if (!drawing) return; drawing = false; if (drawKind !== 'course') { drawEval = drawPts.length === 2 ? evalLift(S, drawPts[0], drawPts[1], drawLift && drawLift.id) : null; } else drawEval = drawPts.length > 3 ? evalCourse(S, drawPts) : null; if (!drawEval) drawPts = []; updateDrawBar(); return; } pts.delete(e.pointerId); if (pinch) { if (pts.size < 2) pinch = null; if (!pts.size) { zHeld = false; drag = null; } return; } if (drag && !drag.moved && Math.abs(e.clientY - drag.y) < 6) tapScene(cv2, e); else if (drag && performance.now() - drag.lt < 90) zVel = [clamp(drag.vx, -4, 4), clamp(drag.vy, -4, 4)]; drag = null; zHeld = false; });
+  cv2.addEventListener('pointercancel', e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { drag = null; zHeld = false; } });
   { let dg = null;
-    cv.addEventListener('pointerdown', e => { const f = cv._tf; if (!f || cv.width >= (W + 2 * PAD) * f.sc - 2) return; dg = { x: e.clientX, p: viewPan, m: false }; });
-    cv.addEventListener('pointermove', e => { if (!dg) return; if (Math.abs(e.clientX - dg.x) > 5) { dg.m = true; try { cv.setPointerCapture(e.pointerId); } catch (_) { } } if (dg.m) viewPan = dg.p + (e.clientX - dg.x) * (window.devicePixelRatio || 1); });
-    const end = () => { if (dg && dg.m) { cv._noTap = Date.now(); } dg = null; };
+    cv.addEventListener('pointerdown', e => { const f = cv._tf; if (!f || cv.width >= (W + 2 * PAD) * f.sc - 2) return; dg = { x: e.clientX, lx: e.clientX, lt: performance.now(), v: 0, m: false }; vVel = 0; vHeld = true; });
+    cv.addEventListener('pointermove', e => { if (!dg) return; if (Math.abs(e.clientX - dg.x) > 5) { dg.m = true; try { cv.setPointerCapture(e.pointerId); } catch (_) { } } if (dg.m) { const k = window.devicePixelRatio || 1, t = performance.now(), dx = (e.clientX - dg.lx) * k; viewPan += dx; dg.v = dg.v * 0.5 + dx / Math.max(1, t - dg.lt) * 0.5; dg.lx = e.clientX; dg.lt = t; } });
+    const end = () => { if (dg && dg.m) { cv._noTap = Date.now(); if (performance.now() - dg.lt < 90) vVel = clamp(dg.v, -4, 4); } dg = null; vHeld = false; };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     cv.addEventListener('click', e => { if (cv._noTap && Date.now() - cv._noTap < 350) return; tapScene(cv, e); }); }
 })();
@@ -5389,13 +5410,14 @@ const R = {};
 let last = 0, sceneSig = {};
 function build() {
   BUILT = true; window.G3R = R; R.dbg = () => { const c = {}; G.skiers.forEach(s => c[s.st] = (c[s.st] || 0) + 1); return [c, R.ppl.ski.J.count, R.ppl.stand.J.count, R.ppl.seat.J.count]; }; R.camY = (x, z) => gH(x, z);
-  const wrap = document.querySelector('.scene-wrap'), cv = document.createElement('canvas'); cv.id = 'scene3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ゲレンデの3D表示。ドラッグで回転、右ドラッグで移動、ホイールで寄る・引く'); cv.tabIndex = 0; wrap.insertBefore(cv, wrap.firstChild); R.cv = cv;
+  const wrap = document.querySelector('.scene-wrap'), cv = document.createElement('canvas'); cv.id = 'scene3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ゲレンデの3D表示。ドラッグで移動、右ドラッグで回転、ホイールで寄る・引く、ダブルクリックでその場所へ寄る。キーボードは WASD か矢印で移動、Q と E で回転、R と F で寄る・引く'); cv.tabIndex = 0; wrap.insertBefore(cv, wrap.firstChild); R.cv = cv;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.renderer = renderer;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); R.scene = scene; scene.fog = new THREE.Fog(0xcfe0ee, 900, 4200);
   const camera = new THREE.PerspectiveCamera(36, 2, 1, 16000); R.camera = camera;
-  const controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = 0.07; controls.maxPolarAngle = 1.47; controls.minDistance = 20; controls.maxDistance = 2600; controls.listenToKeyEvents(cv); controls.keyPanSpeed = 22; R.controls = controls;
+  const controls = new OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = 0.085; controls.maxPolarAngle = 1.47; controls.minDistance = 10; controls.maxDistance = 6000; controls.enableZoom = false; controls.screenSpacePanning = false; controls.rotateSpeed = 0.55; controls.panSpeed = 1.1;
+  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.ROTATE }; controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; R.controls = controls; R.pr = R.prMax = Math.min(window.devicePixelRatio, 2);
   camera.position.set(80, 95, 760); controls.target.set(0, 85, -40); controls.update();
   const sky = new Sky(); sky.scale.setScalar(30000); sky.visible = false; R.sky = sky; const su = sky.material.uniforms; su.turbidity.value = 3; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
   // 自前の空（天頂・地平の色を天気と時刻で決める。太陽の光輪つき）
@@ -5421,6 +5443,7 @@ function build() {
     for (let k = 0; k < 140; k++) { const x = Math.random() * 1200, y = Math.random() * 700, r = 3 + Math.pow(Math.random(), 3) * 26, edge = Math.min(1, (Math.min(x, 1200 - x, y, 700 - y) / 260)); if (Math.random() < edge * 0.7) continue; const g2 = lg.createRadialGradient(x - r * 0.2, y - r * 0.2, 0, x, y, r); g2.addColorStop(0, 'rgba(255,255,255,.85)'); g2.addColorStop(0.6, 'rgba(235,242,250,.45)'); g2.addColorStop(1, 'rgba(220,232,245,0)'); lg.fillStyle = g2; lg.beginPath(); lg.arc(x, y, r, 0, 7); lg.fill(); }
     const wo = document.createElement('div'); wo.className = 'g3white'; wo.setAttribute('aria-hidden', 'true'); wrap.appendChild(wo); wrap.appendChild(lens); R.lens = lens; R.whiteout = wo; }
   // クリック：当たった場所を正面図の座標に戻し、2Dと同じ判定で詳細を開く
+  initNav(cv, camera, controls);
   let dn = null; cv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY]; });
   cv.addEventListener('pointerup', e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5 || e.button !== 0) { dn = null; return; } dn = null; const r = cv.getBoundingClientRect(), m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(m, camera);
     const hit = rc.intersectObjects(R.pick, true)[0]; if (!hit) return; const ud = findUD(hit.object); if (ud.fac) return G.showItem({ t: 'fac', id: ud.fac }); if (ud.lift != null) return G.showItem({ t: 'lift', id: ud.lift }); if (ud.course != null) return G.showItem({ t: 'course', i: ud.course });
@@ -5430,10 +5453,58 @@ function build() {
 const VIEWS3 = [['眺め', () => { const d = (R.liftDefs || []).reduce((a, b) => !a || gH(...b.B) > gH(...a.B) ? b : a, null); if (!d) return null; const y = gH(...d.B), dx = d.A[0] - d.B[0], dz = d.A[1] - d.B[1], L = Math.hypot(dx, dz) || 1, cx = d.B[0] + dx / L * 45 - dz / L * 30, cz = d.B[1] + dz / L * 45 + dx / L * 30; return [[cx, gH(cx, cz) + 16, cz], [cx * 0.5, 110, 1700]]; }], ['全体', () => [[80, 95, 760], [0, 85, -40]]], ['ふもと', () => [[-40, 45, 430], [-10, 12, 270]]], ['リフト', () => { const d = (R.liftDefs || [])[0]; if (!d) return null; const m = [(d.A[0] + d.B[0]) / 2, (d.A[1] + d.B[1]) / 2], y = gH(m[0], m[1]); return [[m[0] + d.cf.perp[0] * 70, y + 45, m[1] + d.cf.perp[1] * 70], [m[0], y + 10, m[1]]]; }],
   ['山頂', () => { const d = (R.liftDefs || []).reduce((a, b) => !a || gH(...b.B) > gH(...a.B) ? b : a, null); if (!d) return null; const y = gH(...d.B); return [[d.B[0] - d.cf.dir[0] * 60 + 30, y + 30, d.B[1] - d.cf.dir[1] * 60 + 30], [d.B[0] + d.cf.dir[0] * 200, y - 60, d.B[1] + d.cf.dir[1] * 200]]; }], ['空撮', () => [[-900, 700, 900], [0, 100, -300]]]];
 let camAnim = null, tour = null;
+/* ---------- 視点の操作：なめらかな拡大・移動 ----------
+   ホイール／ピンチはカーソルの下の地面に向かって寄る（慣性つき）。左ドラッグで地面に沿って移動、右ドラッグで回転。
+   キーは押している間なめらかに動く。移動中は視点の高さが地形に沿い、カメラは地面にもぐらない。 */
+const NAV = { zv: 0, P: null, last: 0, mx: -1e9, my: -1e9, keys: new Set(), pan: 0, hintT: 0 };
+const navStop = () => { camAnim = null; if (tour) { tour = null; markView(-1); } };
+function groundAt(cx, cy) { const r = R.cv.getBoundingClientRect(), m = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(m, R.camera);
+  const objs = [R.ground, R.farX && R.farX.children[0]].filter(Boolean), h = rc.intersectObjects(objs, false)[0]; if (h) return h.point.clone();
+  const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R.controls.target.y), p = new THREE.Vector3(); return rc.ray.intersectPlane(pl, p) && p.distanceTo(R.camera.position) < 9000 ? p : null; }
+function initNav(cv, camera, controls) {
+  cv.addEventListener('wheel', e => { e.preventDefault(); let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); if (e.ctrlKey) d *= 5; d = clamp(d, -240, 240);
+    const now = performance.now(); if (!NAV.P || now - NAV.last > 300 || Math.hypot(e.clientX - NAV.mx, e.clientY - NAV.my) > 8) { NAV.P = groundAt(e.clientX, e.clientY) || controls.target.clone(); NAV.mx = e.clientX; NAV.my = e.clientY; }
+    NAV.last = now; NAV.zv = clamp(NAV.zv - d * 0.0021, -2.2, 2.2); navStop(); hideHint(); }, { passive: false });
+  cv.addEventListener('dblclick', e => { const P = groundAt(e.clientX, e.clientY); if (!P) return; navStop(); const off = camera.position.clone().sub(controls.target), L = off.length(); off.setLength(clamp(L * 0.45, 40, 900));
+    camAnim = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: P.clone().add(off), t1: P, d: 1.1 }; markView(-1); });
+  cv.addEventListener('pointerdown', e => { if (e.button === 0) NAV.pan = 1e9; hideHint(); });
+  window.addEventListener('pointerup', () => { if (NAV.pan > 1e8) NAV.pan = performance.now() + 1200; });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  const K = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r', q: 'rl', e: 'rr', r: 'zi', '+': 'zi', '=': 'zi', f: 'zo', '-': 'zo', '_': 'zo' };
+  cv.addEventListener('keydown', e => { const k = K[e.key.toLowerCase()]; if (!k || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); NAV.keys.add(k); navStop(); hideHint(); });
+  cv.addEventListener('keyup', e => { const k = K[e.key.toLowerCase()]; if (k) NAV.keys.delete(k); }); cv.addEventListener('blur', () => NAV.keys.clear());
+  // はじめての人向けの操作ヒント（一度操作したら消える）
+  let seen = false; try { seen = localStorage.getItem('gelande-3dnav') === '1'; } catch (e) { }
+  if (!seen) { const h = document.createElement('div'); h.className = 'g3hint'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = '<b>ドラッグ</b> 移動　<b>右ドラッグ</b> 回転　<b>ホイール</b> 拡大・縮小　<b>ダブルクリック</b> 寄る　<b>WASD・QE</b> キー操作'; cv.parentElement.appendChild(h); R.hint = h; NAV.hintT = 1e12; }
+}
+function hideHint(auto) { if (!R.hint) return; R.hint.classList.add('off'); const h = R.hint; R.hint = null; setTimeout(() => h.remove(), 600); if (!auto) try { localStorage.setItem('gelande-3dnav', '1'); } catch (e) { } }
+function stepNav(dt, now) {
+  if (NAV.hintT === 1e12) NAV.hintT = now + 12000;
+  const cam = R.camera.position, tg = R.controls.target;
+  if (R.hint && now > NAV.hintT) hideHint(true);
+  // ホイールの慣性つき拡大縮小
+  if (Math.abs(NAV.zv) > 1e-4 && NAV.P) { const step = NAV.zv * (1 - Math.exp(-dt * 10)); NAV.zv -= step; const ctd = cam.distanceTo(tg), k = clamp(Math.exp(-step), 12 / ctd, 2800 / ctd);
+    cam.sub(NAV.P).multiplyScalar(k).add(NAV.P); tg.sub(NAV.P).multiplyScalar(k).add(NAV.P); } else NAV.zv = 0;
+  // キー操作
+  if (NAV.keys.size) { const fw = tg.clone().sub(cam); fw.y = 0; fw.normalize(); const rt = new THREE.Vector3(-fw.z, 0, fw.x), v = clamp(cam.distanceTo(tg), 60, 3000) * 0.85 * dt, mv = new THREE.Vector3(), has = k => NAV.keys.has(k);
+    if (has('f')) mv.add(fw); if (has('b')) mv.sub(fw); if (has('r')) mv.add(rt); if (has('l')) mv.sub(rt); if (mv.lengthSq()) { mv.setLength(v); cam.add(mv); tg.add(mv); NAV.pan = now + 600; }
+    const ra = (has('rr') ? 1 : 0) - (has('rl') ? 1 : 0); if (ra) { const o = cam.clone().sub(tg).applyAxisAngle(new THREE.Vector3(0, 1, 0), ra * 1.1 * dt); cam.copy(tg).add(o); }
+    const zk = (has('zi') ? 1 : 0) - (has('zo') ? 1 : 0); if (zk) { NAV.P = tg.clone(); NAV.zv = clamp(NAV.zv + zk * 3.2 * dt, -1.5, 1.5); } }
+  // 移動中は注視点の高さを地形に合わせる（カメラも同じだけ動かす）
+  if (now < NAV.pan || NAV.pan > 1e8) { const gy = gH(tg.x, tg.z) + 10, dy = (gy - tg.y) * (1 - Math.exp(-dt * 2.5)); tg.y += dy; cam.y += dy; }
+  // 行き過ぎないように
+  const cx = clamp(tg.x, -3200, 3200) - tg.x, cz = clamp(tg.z, -2600, 4200) - tg.z; if (cx || cz) { tg.x += cx; tg.z += cz; cam.x += cx; cam.z += cz; }
+}
+function keepAbove() { const cam = R.camera.position, gy = gH(cam.x, cam.z) + 5; if (cam.y < gy) cam.y = gy; }
+// 処理が重いときは描画の解像度を下げ、余裕があれば戻す
+function adaptRes(rawDt, now) { R.ft = R.ft ? R.ft * 0.94 + rawDt * 0.06 : rawDt; if (!R.prT) R.prT = now + 3000; if (now < R.prT) return; R.prT = now + 1000;
+  let pr = R.pr; if (R.ft > 1 / 40 && pr > 1) { pr = Math.max(1, pr - 0.25); R.good = 0; } else if (R.ft < 1 / 57 && pr < R.prMax) { R.good = (R.good || 0) + 1; if (R.good >= 5) { pr = Math.min(R.prMax, pr + 0.25); R.good = 0; } } else R.good = 0;
+  if (pr !== R.pr) { R.pr = pr; R.renderer.setPixelRatio(pr); R.composer.setPixelRatio(pr); resize(); } }
+
 function goView(i) { const v = VIEWS3[i] && VIEWS3[i][1](); if (!v) return; camAnim = { t: 0, p0: R.camera.position.clone(), t0: R.controls.target.clone(), p1: new THREE.Vector3(...v[0]), t1: new THREE.Vector3(...v[1]) }; markView(i); }
 function markView(i) { document.querySelectorAll('#g3v button').forEach((b, k) => b.setAttribute('aria-pressed', String(i === 'tour' ? !!b.dataset.tour : k === i))); }
 function stepCam(dt) { if (tour) { tour.t += dt; if (tour.t > 9) { tour.t = 0; tour.i = (tour.i + 1) % VIEWS3.length; goView(tour.i); markView('tour'); } }
-  if (!camAnim) return; camAnim.t = Math.min(1, camAnim.t + dt / 2.2); const e = camAnim.t < 0.5 ? 4 * camAnim.t ** 3 : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2; R.camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); R.controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); if (camAnim.t >= 1) camAnim = null; }
+  if (!camAnim) return; camAnim.t = Math.min(1, camAnim.t + dt / (camAnim.d || 2.2)); const e = camAnim.t < 0.5 ? 4 * camAnim.t ** 3 : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2; R.camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); R.controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); if (camAnim.t >= 1) camAnim = null; }
 function buildViewBar() { const bar = document.createElement('div'); bar.id = 'g3v'; bar.className = 'g3v'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '視点');
   bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 1}">${v[0]}</button>`).join('') + '<button type="button" data-tour="1" aria-pressed="false">巡る</button>';
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tour) { if (tour) { tour = null; markView(-1); } else { tour = { t: 0, i: 0 }; goView(0); markView('tour'); } return; } tour = null; goView(+b.dataset.v); });
@@ -6137,7 +6208,7 @@ function tick(now) {
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
   if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
   if (R.grade) R.grade.uniforms.t.value = (now * 0.001) % 100;
-  stepCam(rawDt); R.controls.update(); R.composer.render();
+  stepCam(rawDt); stepNav(rawDt, now); R.controls.update(); keepAbove(); adaptRes(rawDt, now); R.composer.render();
 }
 </script>
 </body></html>
