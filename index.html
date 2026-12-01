@@ -956,6 +956,11 @@ input[type=range] { accent-color: var(--ink); }
 .g3v button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
 .g3v button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 #app:not(.g3d) .g3v { display: none; }
+.g3lens, .g3white { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 2.5s ease; }
+.g3white { background: radial-gradient(ellipse at 50% 60%, rgba(236,242,248,.2), rgba(236,242,248,.9)); }
+.g3lens[hidden], .g3white[hidden] { display: none; }
+#app:not(.g3d) .g3lens, #app:not(.g3d) .g3white { display: none; }
+@media (prefers-reduced-motion: reduce) { .g3lens, .g3white { transition: none; } }
 @media (min-width: 1100px) { #app.g3d .scene-wrap { height: clamp(250px, 44vh, 540px); } }
 @media (min-width: 1100px) and (max-height: 760px) { #app.g3d .scene-wrap { height: clamp(220px, 40vh, 420px); } }
 </style>
@@ -5172,11 +5177,11 @@ async function start() {
         import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/utils/BufferGeometryUtils.js')]);
     }
     if (!BUILT) build();
-    ON = true; R.cv.hidden = false; if (R.viewBar) R.viewBar.hidden = false; G.set3D(true); resize(); last = performance.now(); requestAnimationFrame(tick);
+    ON = true; R.cv.hidden = false; if (R.viewBar) R.viewBar.hidden = false; if (R.lens) { R.lens.hidden = false; R.whiteout.hidden = false; } G.set3D(true); resize(); last = performance.now(); requestAnimationFrame(tick);
   } catch (e) { console.warn('3D描画を使えないため2Dで表示します', e); ON = false; G.set3D(false); }
   LOADING = false; syncBtn();
 }
-function stop() { if (!ON) return; setBig(false); ON = false; if (R.cv) R.cv.hidden = true; if (R.viewBar) R.viewBar.hidden = true; G.set3D(false); syncBtn(); }
+function stop() { if (!ON) return; setBig(false); ON = false; if (R.cv) R.cv.hidden = true; if (R.viewBar) R.viewBar.hidden = true; if (R.lens) { R.lens.hidden = true; R.whiteout.hidden = true; } G.set3D(false); syncBtn(); }
 function syncBtn() { const b = document.getElementById('g3Btn'); if (!b) return; b.textContent = ON ? '2Dで表示' : '3Dで表示'; b.setAttribute('aria-pressed', String(ON)); }
 
 /* ---------- ノイズ ---------- */
@@ -5239,6 +5244,10 @@ function build() {
   R.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd590, emissiveIntensity: 0 }); R.winMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: winTex(), emissive: 0xffc870, emissiveIntensity: 0, roughness: 0.12, metalness: 0.35 });
   buildTerrain(); buildPeople(); buildFlakes(); buildClouds();
   new ResizeObserver(resize).observe(wrap); buildViewBar();
+  // レンズに付く雪と、吹雪の白い視界（画面の上に重ねるだけ）
+  { const lens = document.createElement('canvas'); lens.className = 'g3lens'; lens.width = 1200; lens.height = 700; lens.setAttribute('aria-hidden', 'true'); const lg = lens.getContext('2d');
+    for (let k = 0; k < 140; k++) { const x = Math.random() * 1200, y = Math.random() * 700, r = 3 + Math.pow(Math.random(), 3) * 26, edge = Math.min(1, (Math.min(x, 1200 - x, y, 700 - y) / 260)); if (Math.random() < edge * 0.7) continue; const g2 = lg.createRadialGradient(x - r * 0.2, y - r * 0.2, 0, x, y, r); g2.addColorStop(0, 'rgba(255,255,255,.85)'); g2.addColorStop(0.6, 'rgba(235,242,250,.45)'); g2.addColorStop(1, 'rgba(220,232,245,0)'); lg.fillStyle = g2; lg.beginPath(); lg.arc(x, y, r, 0, 7); lg.fill(); }
+    const wo = document.createElement('div'); wo.className = 'g3white'; wo.setAttribute('aria-hidden', 'true'); wrap.appendChild(wo); wrap.appendChild(lens); R.lens = lens; R.whiteout = wo; }
   // クリック：当たった場所を正面図の座標に戻し、2Dと同じ判定で詳細を開く
   let dn = null; cv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY]; });
   cv.addEventListener('pointerup', e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5 || e.button !== 0) { dn = null; return; } dn = null; const r = cv.getBoundingClientRect(), m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(m, camera);
@@ -5550,11 +5559,15 @@ function updPeople(dt, st) {
   const PSK = R.pskq || (R.pskq = new THREE.Vector3());
   const put = (kind, s, p, yaw, pitch, roll, sy) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : sy ? PSK.set(1.45, 1.45 * sy, 1.45) : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
       t.makeRotationX(sw); a.makeTranslation(-0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LL.setMatrixAt(i, b2); t.makeRotationX(-sw); a.makeTranslation(0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LR.setMatrixAt(i, b2); } };
+  if (!R.bikeIM) { const P = []; [-0.62, 0.62].forEach(z => P.push(new THREE.TorusGeometry(0.36, 0.05, 6, 16).rotateY(Math.PI / 2).translate(0, 0.38, z).toNonIndexed())); P.push(new THREE.BoxGeometry(0.06, 0.06, 1.1).rotateX(-0.3).translate(0, 0.62, 0).toNonIndexed(), new THREE.BoxGeometry(0.06, 0.5, 0.06).translate(0, 0.6, -0.3).toNonIndexed(), new THREE.BoxGeometry(0.5, 0.05, 0.05).translate(0, 0.95, 0.55).toNonIndexed());
+    R.bikeIM = new THREE.InstancedMesh(mergeGeometries(P), new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.5, metalness: 0.5 }), 200); R.bikeIM.frustumCulled = false; R.scene.add(R.bikeIM); }
+  let nb = 0;
   const gk = {}, qk = {}, BIGT = { gondola: 1, gondola10: 1, ropeway: 1 };
   for (const s of sk) {
     if (s.hid || s.gone) continue;
     if (!st.summer && s.st === 'q' && R.stations && R.stations[s.li] && S.lifts[s.li] && BIGT[S.lifts[s.li].type]) { const stn = R.stations[s.li], k = qk[s.li] = (qk[s.li] || 0) + 1, cols = 7, lx = -stn.w / 2 + 2 + ((k - 1) % cols) * (stn.w - 4) / (cols - 1), lz = -stn.open * (stn.dd / 2 - 5) + stn.open * Math.floor((k - 1) / cols) * 1.7; if (Math.abs(lz) < stn.dd / 2 - 1) { const p = stn.g.localToWorld(new THREE.Vector3(lx + Math.sin(k * 7.3) * 0.3, 2.4, lz)); _e.setFromQuaternion(stn.g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); s._p3 = p.clone(); s._spd = 0; put('stand', s, p, _e.y + (stn.open > 0 ? 0 : Math.PI), 0, 0); continue; } }
-    if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); put('stand', s, p, s._yaw || 0, 0, 0); continue; }
+    if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); const bike = Math.floor((s.ph || 0) * 997) % 3 === 0;
+      if (bike && nb < 200) { _q.setFromEuler(_e.set(0, s._yaw || 0, 0, 'YXZ')); _m.compose(p, _q, PS); R.bikeIM.setMatrixAt(nb++, _m); put('stand', s, p.clone().setY(p.y + 0.75), s._yaw || 0, 0.25, 0); } else put('stand', s, p, s._yaw || 0, 0, 0); continue; }
     if (s.st === 'ride') { const ty = S.lifts[s.li] && S.lifts[s.li].type; if (ty === 'pair' || ty === 'quad' || ty === 'six' || ty === 'triple') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = { pair: 2, triple: 3, quad: 4, six: 6 }[ty], off = (s.z - (n - 1) / 2) * 0.82; const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
       if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k | 0]; if (!sp) continue; const rw = ty === 'ropeway', big = ty === 'gondola10', key = s.li + ':' + (s.k | 0), slot = gk[key] = (gk[key] || 0) + 1;
         if (slot > (rw ? 24 : big ? 6 : 4)) continue; const cols = rw ? 8 : 2, cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? 0.95 : 0.85), cz = (Math.floor((slot - 1) / cols) % (rw ? 3 : 2) - (rw ? 1 : 0.5)) * (rw ? 1.1 : 0.8), fy = rw ? -9.75 : big ? -5.1 : -4.65;
@@ -5570,6 +5583,7 @@ function updPeople(dt, st) {
     for (let e2 = 1; e2 <= 2; e2++) { const tt = ((s.t || 0) + e2 * 0.31 + (s.ph || 0) * 0.1) % 1, f = tt * (pl.q.length - 1), j = Math.min(pl.q.length - 2, Math.floor(f)), u = f - j, a = pl.q[j], b = pl.q[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
       const ph = tt * 38 + (s.ph || 0) * 6 + e2 * 2, off = Math.sin(ph) * pl.w * 0.32, X = a[0] + dx * u - dz / L * off, Z = a[1] + dz * u + dx / L * off, yaw = Math.atan2(dx, dz) + Math.cos(ph) * 0.7;
       const fake = R.echo || (R.echo = {}), key = s.ph + ':' + e2, ef = fake[key] || (fake[key] = { col: JACK3[(Math.floor(s.ph * 977) + e2 * 3) % JACK3.length], ph: (s.ph * 7.13 + e2 * 0.37) % 1 }); put('ski', ef, new THREE.Vector3(X, gH(X, Z) + 0.3, Z), yaw, 0.16, -Math.cos(ph) * 0.45, 1 - Math.abs(Math.cos(ph)) * 0.12); } } }
+  R.bikeIM.count = nb; R.bikeIM.instanceMatrix.needsUpdate = true;
   for (const kind in R.ppl) { const o = R.ppl[kind]; for (const k in o) { o[k].count = Math.min(cnt[kind], o[k].instanceMatrix.count); o[k].instanceMatrix.needsUpdate = true; if (o[k].instanceColor) o[k].instanceColor.needsUpdate = true; } }
   return cnt;
 }
@@ -5638,7 +5652,18 @@ function buildVillage(st) {
   { SEED = 991 + (G.terr | 0); const cols = [0x8a5a3c, 0x6e4a34, 0xa8643c, 0x5a6e7e, 0x9a8a72, 0x7a3a2c, 0xc9b79a], spots = [];
     for (let k = 0; k < 140 && spots.length < 34; k++) { const side = k % 2 ? 1 : -1, X = side * (330 + rnd() * 380), Z = 150 + rnd() * 300; if (spots.some(p => Math.hypot(p[0] - X, p[1] - Z) < 34)) continue; spots.push([X, Z]); }
     for (let k = 0; k < 10; k++) { const X = -260 + k * 58 + (rnd() - 0.5) * 16, Z = Z0 + 70 + rnd() * 40; if (Math.abs(X - lc[0]) < 160) continue; spots.push([X, Z]); }
-    spots.forEach((p, i) => { const fl = 1 + Math.floor(rnd() * 3), h = house(p[0], p[1], 12 + rnd() * 14, 9 + rnd() * 6, 3.3 * fl + 1.5, cols[i % cols.length], fl, null, null, 1.2); h.rotation.y = (rnd() - 0.5) * 0.5 + (Math.abs(p[0]) > 300 ? Math.sign(p[0]) * 0.4 : 0); grp.add(h); });
+    spots.forEach((p, i) => { const kind = rnd(); let h;
+      if (kind < 0.18) { // 鉄筋のリゾートホテル（白い壁・平らな屋根・バルコニーの帯）
+        const fl = 4 + Math.floor(rnd() * 4), w = 30 + rnd() * 20, d = 14, hh = fl * 3.2; h = new THREE.Group(); h.position.set(p[0], gH(p[0], p[1]), p[1]);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshStandardMaterial({ color: [0xeeeae2, 0xd9d4c8, 0xc9d2d8][i % 3], roughness: 0.8 })); b.position.y = hh / 2; h.add(b);
+        for (let f = 1; f < fl; f++) { const bal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, 1.4), new THREE.MeshStandardMaterial({ color: 0x8a949c })); bal.position.set(0, f * 3.2, d / 2 + 0.7); h.add(bal); const wn = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, 1.6), R.winMat); wn.position.set(0, f * 3.2 + 1.3, d / 2 + 0.02); h.add(wn); }
+        const rf = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.6, d + 0.6), R.roofMat); rf.position.y = hh + 0.3; h.add(rf); h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      } else if (kind < 0.36) { // 三角屋根のAフレーム山小屋
+        const s2 = 7 + rnd() * 5; h = new THREE.Group(); h.position.set(p[0], gH(p[0], p[1]), p[1]); const sh = new THREE.Shape(); sh.moveTo(-s2, 0); sh.lineTo(0, s2 * 1.5); sh.lineTo(s2, 0); sh.lineTo(-s2, 0);
+        const rf = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: s2 * 1.6, bevelEnabled: false }).translate(0, 0, -s2 * 0.8), R.roofMat); h.add(rf); const fr = new THREE.Mesh(new THREE.ShapeGeometry(sh).scale(0.9, 0.9, 1), new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.9 })); fr.position.z = s2 * 0.8 + 0.05; h.add(fr);
+        const wn = new THREE.Mesh(new THREE.PlaneGeometry(s2 * 0.6, s2 * 0.7), R.winMat); wn.position.set(0, s2 * 0.6, s2 * 0.8 + 0.1); h.add(wn); h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      } else { const fl = 1 + Math.floor(rnd() * 3); h = house(p[0], p[1], 12 + rnd() * 14, 9 + rnd() * 6, 3.3 * fl + 1.5, cols[i % cols.length], fl, null, rnd() < 0.3 ? [0x2f4a6a, 0x6a2f2f, 0x2f5a3a][i % 3] : null, 1.2); }
+      h.rotation.y = (rnd() - 0.5) * 0.5 + (Math.abs(p[0]) > 300 ? Math.sign(p[0]) * 0.4 : 0); grp.add(h); });
     // 町の木（雪をかぶった針葉樹を少し）
     const tg = coniferGeo(st.summer ? 0 : st.sA > 0.25 ? 2 : 1), tm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), tl = [];
     for (let k = 0; k < 400 && tl.length < 160; k++) { const X = (rnd() - 0.5) * 1500, Z = 190 + rnd() * 320; if (Math.abs(X) < 300 && Z < 330) continue; if (spots.some(p => Math.hypot(p[0] - X, p[1] - Z) < 16)) continue; if (Math.hypot(X - lc[0], Z - lc[1]) < 170) continue; tl.push([X, Z, 0.8 + rnd() * 0.6]); }
@@ -5671,6 +5696,10 @@ function buildVillage(st) {
     const ttx = new THREE.CanvasTexture(tcv); ttx.wrapS = ttx.wrapT = THREE.RepeatWrapping; ttx.repeat.set(3, 2);
     const pw = 760, pd = 260, pg2 = new THREE.PlaneGeometry(pw, pd, 76, 26); pg2.rotateX(-Math.PI / 2); const cz2 = ZB + pd / 2 - 20; { const pp = pg2.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, gH(pp.getX(i), pp.getZ(i) + cz2) + 0.2); }
     const pm = new THREE.Mesh(pg2, new THREE.MeshStandardMaterial({ map: ttx, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); pm.position.z = cz2; pm.receiveShadow = true; grp.add(pm); }
+  // 夏：高原の花畑
+  if (st.summer && st.autumn < 0.3) { const fl = [], fc = [0xf4e04d, 0xffffff, 0xd96fd0, 0xff8a5c, 0x8fb8ff]; SEED = 5151;
+    for (let k = 0; k < 9000 && fl.length < 5000; k++) { const X = (rnd() - 0.5) * 1600, Z = -500 + rnd() * 760, y = gH(X, Z); if (y < 3 || y > 420) continue; if (fbm(X * 0.01 + 7, Z * 0.01, 3) < 0.05) continue; fl.push([X, y, Z, fc[Math.floor(fbm(X * 0.02, Z * 0.02, 2) * 10 + 5 + rnd() * 2) % 5]]); }
+    const fim = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.8, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), fl.length), mm2 = new THREE.Matrix4(), c2 = new THREE.Color(); fl.forEach((f, i) => { mm2.makeTranslation(f[0], f[1] + 0.3, f[2]); fim.setMatrixAt(i, mm2); fim.setColorAt(i, c2.setHex(f[3])); }); grp.add(fim); }
   // 吹き流し（風の強さで向きと張りが変わる）と積雪計
   { R.socks = []; const sm = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.7 }), sm2 = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.7 });
     [[-60, Z0 - 30], [120, Z0 - 40]].concat((R.liftDefs || []).map(d => [d.B[0] + 10, d.B[1] + 6])).forEach(([x, z]) => { const y = gH(x, z), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 7, 6), R.steel); pole.position.set(x, y + 3.5, z); grp.add(pole); const hg = new THREE.Group(); hg.position.set(x, y + 7, z); grp.add(hg);
@@ -5753,6 +5782,7 @@ function applyEnv(st, now) {
   if (night) { R.hemi.intensity = 0.75; R.hemi.color.setHex(0x3a4f88); }
   if (R.poolMat) { R.poolMat.opacity = lightsOn ? 0.75 : 0; R.beamMat.opacity = lightsOn ? 0.035 : 0; } (R.lanterns || []).forEach(m => m.emissiveIntensity = lit ? 4 : 0.2); R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
   if (R.conIMs && R.snowLvl != null) { const base = st.summer ? 0 : st.sA > 0.25 ? 2 : 1, lv2 = st.summer ? 0 : clamp(base + (snowW ? 1 : 0) - (rain ? 1 : 0), 0, 3); R.conIMs.forEach(im => { const gq = coniferGeo(lv2, im.userData.vr); if (im.geometry !== gq) im.geometry = gq; }); }
+  if (R.lens) { R.lens.style.opacity = w === 'blizzard' ? '0.9' : snowW ? '0.45' : '0'; R.whiteout.style.opacity = w === 'blizzard' ? '0.55' : snowW ? '0.12' : '0'; }
   R.flakes.visible = snowW || rain; R.flakes.material.size = rain ? 0.3 : w === 'blizzard' ? 0.9 : 0.7; R.flakes.material.color.setHex(rain ? 0x9fb2c4 : night ? 0xc8d4ff : 0xffffff); R.wind = w === 'blizzard' ? 14 : snowW || rain ? 5 : over ? 3 : 1.2; R.windK = w === 'blizzard' ? 1 : snowW || rain ? 0.6 : over ? 0.4 : 0.15; R.fall = rain ? 40 : w === 'blizzard' ? 12 : 6;
 }
 
