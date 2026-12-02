@@ -893,6 +893,7 @@ input[type=range] { accent-color: var(--ink); }
 #scene3d:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 .g3b { right: 64px; left: auto; bottom: 8px; top: auto; transform: none; }
 .g3b[hidden] { display: none; }
+#app.g3big .g3b { right: 94px; }  /* 拡大中は隣のボタンが「元に戻す」と長くなるので離す */
 #app.g3d #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
 #app.g3d .scene-wrap::after { display: none; }
 #app.g3d #pinBtn { display: none; }
@@ -902,6 +903,10 @@ input[type=range] { accent-color: var(--ink); }
 .g3v[hidden] { display: none; }
 .g3v button { appearance: none; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 12px; padding: 6px 11px; min-height: 30px; cursor: pointer; }
 .g3v button:first-child { border-left: 0; }
+.g3v button { white-space: nowrap; }
+/* 3D の画面が狭いとき（幅 1100〜1300px ほど）は、視点の切り替えを左上・右上の表示と重ならないよう下側へ */
+#app.g3d .scene-wrap { container-type: inline-size; }
+@container (max-width: 600px) { .g3v { top: auto; bottom: 56px; } .g3v button { padding: 6px 8px; } }
 .g3v button[aria-pressed="true"] { background: var(--kg1-sel-bg); color: var(--kg1-sel-fg); font-weight: 700; }
 .g3v button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 #app:not(.g3d) .g3v { display: none; }
@@ -3518,7 +3523,7 @@ const VS = '<i class="vs"></i>';
    ×10・×20（30 秒・15 秒）…… 7:00〜19:00（ナイターがあれば 22:30 まで）。夜は暗転して翌朝へ
    ×30・×60（10 秒・5 秒）…… 7:30〜17:30 の営業時間。夜は暗転して翌朝へ
    速さを切り替えても、その日の時刻と進み具合はそのまま。 */
-let animK = 1, TA = 0, dayF = 0.2, dwKey = null, dwW = 'fine', dwPrev = 'fine';
+let animK = 1, g3on = false, TA = 0, dayF = 0.2, dwKey = null, dwW = 'fine', dwPrev = 'fine';
 let cutMode = false, cutT = 0, cutLbl = false;
 function dayWin() { const st = STEP[speed]; if (st >= 60000) return [6.5, 30.5]; const lit = S && S.lv && S.lv.lights > 0 && S.phase === 'season'; return st >= 15000 ? [7, lit ? 22.5 : 19] : [7.5, 17.5]; }
 function slowHour() {
@@ -3788,7 +3793,7 @@ function winterSkiers(c, dt, T, ctx) {
         const w = s.wp[s.wi], sp = 20 / Math.sqrt(animK) * (s.kid ? 0.8 : 1) * (0.85 + (s.ph % 1) * 0.3), dx = w[0] - s.x, dy = w[1] - s.y, d = Math.hypot(dx, dy), stp = sp * dt;
         if (d <= stp) { s.x = w[0]; s.y = w[1]; s.wi++; if (s.wi >= s.wp.length) {
           if (s.nx === 'q') { s.st = 'q'; s.qt = T; s.qwait = 0; }
-          else if (s.nx === 'glide') { s.st = 'glide'; s.t = s.t0 || 0; s.t0 = 0; }
+          else if (s.nx === 'glide') { s.st = 'glide'; s.t = s.t0 || 0; s.t0 = 0; s.gr = 0; }
           else if (s.nx === 'rest') { s.st = 'rest'; s.rt = 5 + Math.random() * 9; s.hid = !!(s.spot && s.spot.hide); }
           else if (s.nx === 'gone') s.gone = true;
         } } else { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; }
@@ -3823,11 +3828,15 @@ function winterSkiers(c, dt, T, ctx) {
     // ---- 滑走 ----
     const p = pathOf(s.c), pl = plenOf(p);
     if (s.fall > 0) s.fall -= dt; else if (sm && s.t > 0.15 && s.t < 0.85 && Math.random() < 0.012 * dt * (1 + (s.bd ? 0.6 : 0) + (50 - (S.last ? S.last.Q : 50)) / 100)) s.fall = 1.6 + Math.random();
-    const a = posOn(p, s.t), b = posOn(p, Math.min(0.999, s.t + 0.02)), steep = clamp(Math.abs(b[1] - a[1]) / (Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-6), 0, 1);
-    if (!(s.fall > 0)) s.t += s.sp * (0.5 + 1.0 * steep) * (230 / pl) * dt;
+    const a = posOn(p, s.t), b = posOn(p, Math.min(0.999, s.t + 0.02)), bl = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-6, steep = clamp(Math.abs(b[1] - a[1]) / bl, 0, 1);
+    // 進み方は道のりで（点の間隔が違っても速さが跳ねない）。ターンは滑った距離で刻み、腕前で弧の大きさと間隔を変える
+    const n1 = p.length - 1, fi = Math.min(n1 - 1, Math.floor(clamp(s.t, 0, 0.9999) * n1)), seg = Math.hypot(p[fi + 1][0] - p[fi][0], p[fi + 1][1] - p[fi][1]) || pl / n1, v = s.sp * (0.5 + 1.0 * steep) * 230;
+    const sk = clamp((s.sp - 0.07) / 0.05, 0, 1) * (s.kid ? 0.4 : 1), lam = s.bd ? 6 - sk * 2 : 7 - sk * 3.5, amp = (s.bd ? 3 - sk * 0.8 : 3.3 - sk * 1.6) * (s.gr == null ? 1 : s.gr) * clamp((1 - s.t) / 0.05, 0, 1);
+    if (s.tp == null) s.tp = s.ph;
+    if (!(s.fall > 0)) { s.t += v * dt / (seg * n1); s.tp += v * dt / lam; if (s.gr != null) s.gr = Math.min(1, s.gr + v * dt / 14); }
     s.crouch = steep > 0.8 ? 0.45 : 0;
-    const q = posOn(p, Math.min(0.9999, s.t)), x = q[0] + Math.sin(s.t * 28 + s.ph) * 2.6, y = q[1];
-    const xb = b[0] + Math.sin((s.t + 0.02) * 28 + s.ph) * 2.6, xa = a[0] + Math.sin(s.t * 28 + s.ph) * 2.6; if (Math.abs(xb - xa) > 0.15) s.fd = xb > xa ? 1 : -1;
+    const q = posOn(p, Math.min(0.9999, s.t)), off = Math.sin(s.tp) * amp, x = q[0] + (b[1] - a[1]) / bl * off, y = q[1] - (b[0] - a[0]) / bl * off;
+    const dxs = (b[0] - a[0]) / bl + (b[1] - a[1]) / bl * amp * Math.cos(s.tp) / lam; if (Math.abs(dxs) > 0.06) s.fd = dxs > 0 ? 1 : -1;
     s.x = x; s.y = y;
     if (s.t >= 1) { planExit(s, ctx); return; }
     if (s.fall > 0) {
@@ -3837,7 +3846,7 @@ function winterSkiers(c, dt, T, ctx) {
       c.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 4; k++) { const aa = s.fall * 5 + k * 1.6; c.beginPath(); c.arc(x - 2 + k * 1.6, y - 1.4 - Math.abs(Math.sin(aa)) * 2.2 * Math.min(1, s.fall), 0.7, 0, 7); c.fill(); }
       return;
     }
-    const lat = Math.cos(s.t * 28 + s.ph), sw = Math.sin(T * 7 + s.ph * 3);
+    const lat = Math.cos(s.tp), sw = Math.sin(T * 7 + s.ph * 3);
     drawSkiFig(c, s, x, y, lat, sw, s.fd, T);
     if (sm && SPRAY.length < 150 && Math.abs(lat) > 0.75 && Math.random() < 1.6 * dt) SPRAY.push({ x: x - lat * 1.5, y: y, vx: -lat * (10 + Math.random() * 8), vy: -(6 + Math.random() * 9), l: 0.55 });
   });
@@ -4074,6 +4083,8 @@ function glow(c, x, y, r, a, sy) { const g = c.createRadialGradient(x, y, 0, x, 
 function drawScene(dt, T) {
   if (!S) return; syncTerrain();
   animK = STEP[speed] >= 30000 ? 2 * Math.max(1, 60 / (STEP[speed] / 1000)) : ({ 15: 3, 10: 3.5, 5: 4.5 })[speed] || 3; const dtA = dt * animK; TA += dtA;
+  // 人とリフトの動き：3D は実寸に近いので、滑走が 1 本 30 秒前後・リフトが 1 分前後になる速さに落とす（2D も 1 本 5 秒ほどに落とす）。速さを上げると少し速く
+  const dtM = g3on ? dt * 0.21 * Math.sqrt(animK / 2) : dtA * 0.4;
   const c = zoomOn ? cx2 : cx, el = zoomOn ? cv2 : cv;
   // スマホのゲーム画面：上の指標と下の操作ボタンに山やベースが隠れないよう、その分だけ余白をとる
   const kd = el.width / Math.max(1, el.clientWidth), hudT = !zoomOn ? Math.min(HUD.t * kd, el.height * 0.4) : 0, hudB = !zoomOn ? Math.min(HUD.b * kd, el.height * 0.2) : 0;
@@ -4216,7 +4227,7 @@ function drawScene(dt, T) {
   const nL = Math.min(S.lifts.length, LSLOT.length);
   for (let i = 0; i < nL; i++) {
     const ls = S.lifts[i], l = liftSlot(i), run = (active || (!summer && dayOpen && RIDN[i] > 0)) && ls.on && ls.down <= 0, lspd = run ? 0.075 : 0, ty = ls.type;
-    const lph = LPH[i] = (LPH[i] || 0) + dtA * lspd;
+    const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd;
     const gond = ty === 'gondola' || ty === 'gondola10', rope = ty === 'ropeway', carpet = ty === 'carpet', tow = ty === 'rope' || ty === 'tbar';
     const cable = ls.down > 0 ? 'rgba(208,56,56,.95)' : 'rgba(28,38,48,.85)';
     const CH = rope ? 10 : gond ? 7.5 : carpet ? 0 : tow ? 6 : 5.8, SAG = rope ? 1.7 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
@@ -4308,10 +4319,10 @@ function drawScene(dt, T) {
   if (!summer) {
     if (!skiers.length && target > 12) { for (let k = 0, n = Math.round(target * 0.7); k < n; k++) skiers.push(spawnSkier(true)); }
     let live = skiers.filter(s => !s.leave).length;
-    if (live < target && Math.random() < 6 * dtA) { skiers.push(spawnSkier(false)); live++; }
+    if (live < target && Math.random() < 6 * dtM) { skiers.push(spawnSkier(false)); live++; }
     if (live > target) { for (let k = skiers.length - 1, n = live - target; k >= 0 && n > 0; k--) if (!skiers[k].leave) { skiers[k].leave = true; n--; } }
     if (skiers.length > target + 60) skiers.length = target + 60;
-    winterSkiers(c, dtA, TA, { nC, active, late: LATE });
+    winterSkiers(c, dtM, TA, { nC, active, late: LATE });
     BUB.forEach(b => drawBubble(c, b[0], b[1], b[2], true, b[3])); BUB.length = 0;
   }
   if (summer) {
@@ -4320,7 +4331,7 @@ function drawScene(dt, T) {
   skiers.forEach(s => {
     if (s.c >= nC) s.c = Math.floor(Math.random() * nC);
     if (s.fall > 0) s.fall -= dt; else if (!summer && !reduceMotion && s.t > 0.15 && s.t < 0.85 && Math.random() < 0.012 * dt * (1 + (s.bd ? 0.6 : 0) + (50 - (S.last ? S.last.Q : 50)) / 100)) s.fall = 1.6 + Math.random();
-    if (!(s.fall > 0)) s.t += s.sp * (summer ? 0.35 : 1) * dt; if (s.t >= 1) { s.t = 0; s.c = Math.floor(Math.random() * nC); s.sp = 0.06 + Math.random() * 0.07; }
+    if (!(s.fall > 0)) s.t += s.sp * (summer ? 0.35 : 1) * dt * (g3on ? 0.3 : 1); if (s.t >= 1) { s.t = 0; s.c = Math.floor(Math.random() * nC); s.sp = 0.06 + Math.random() * 0.07; }
     const q = posOn(pathOf(s.c), s.t), x = q[0] + Math.sin(s.t * 28 + s.ph) * 2.6, y = q[1], hs = s.kid ? 0.78 : 1;
     if (summer) { const wk = Math.sin(T * 6 + s.ph * 2) * 0.9; c.strokeStyle = '#3d4a56'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x - 0.4, y - 1.4); c.lineTo(x - 0.4 + wk, y); c.moveTo(x + 0.4, y - 1.4); c.lineTo(x + 0.4 - wk, y); c.stroke(); c.fillStyle = s.col; c.fillRect(x - 0.9, y - 3.4, 1.8, 2.2); if (s.kid) { c.fillStyle = '#c9544a'; c.fillRect(x - 1.5, y - 3.2, 0.8, 1.6); } c.strokeStyle = s.col; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x - 1.5 - wk * 0.5, y - 1.8); c.moveTo(x, y - 3); c.lineTo(x + 1.5 + wk * 0.5, y - 1.8); c.stroke(); c.fillStyle = '#ffe0c2'; c.fillRect(x - 0.7, y - 4.7, 1.4, 1.4); if (s.bd) { c.fillStyle = '#c9a56a'; c.fillRect(x - 1.6, y - 5.1, 3.2, 0.7); } return; }
     if (s.fall > 0) {
@@ -5659,7 +5670,7 @@ requestAnimationFrame(frame);
 window.G3 = {
   get S() { return S; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
   LOCGEO, pathOf, visC, gradeOf, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
-  set3D(on) { $('app').classList.toggle('g3d', !!on); fit(); }
+  set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
 };
 window.dispatchEvent(new Event('g3-ready'));
 
@@ -6432,6 +6443,8 @@ function updPeople(dt, st) {
         if (slot > (rw ? 24 : big ? 6 : 4)) continue; const cols = rw ? 8 : 2, cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? 0.95 : 0.85), cz = (Math.floor((slot - 1) / cols) % (rw ? 3 : 2) - (rw ? 1 : 0.5)) * (rw ? 1.1 : 0.8), fy = rw ? -9.75 : big ? -5.1 : -4.65;
         const p = new THREE.Vector3(cx, fy, cz).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); s._spd = 0; put('stand', s, p, _e.y + (slot % 2 ? 0.4 : -0.4), 0, 0, 0.62); continue; } }
     if (s.x == null) continue;
+    if (s.st === 'glide' && s.c != null && R.polys && R.polys[s.c]) { const g = glide3(s, R.polys[s.c], s.t || 0, dt, s.fall > 0), p = new THREE.Vector3(g.X, g.Y, g.Z); s._p3 = p; s._yaw = g.yaw;
+      if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25), g.yaw, 0, 1.35); else put('ski', s, p, g.yaw, g.pitch, g.roll, g.sy); continue; }
     const xz = to3(s.x, s.y), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]) + 0.3, xz[1]); const mv = s._p3 ? Math.hypot(p.x - s._p3.x, p.z - s._p3.z) : 0; s._spd = (s._spd || 0) * 0.85 + (dt > 0 ? Math.min(4, mv / dt) : 0) * 0.15; s._wph = (s._wph || 0) + mv * 2.6; const turn = trackYaw(s, p);
     if (s.st === 'walk' || s.st === 'q' || s.st === 'rest' || s.st === 'ride') put('stand', s, p, s._yaw || 0, 0, 0);
     else if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25), s._yaw || 0, 0, 1.35);
@@ -6439,12 +6452,29 @@ function updPeople(dt, st) {
   }
   // 3Dは広いので、滑走中の人を少し離れた位置にもう 2 人ずつ描いて混み具合を 2Dに近づける
   if (!st.summer) { const nC = G.visC(); for (const s of sk) { if (s.st !== 'glide' || s.hid || s.gone || s.fall > 0 || s.c == null || s.c >= nC) continue; const pl = R.polys && R.polys[s.c]; if (!pl) continue;
-    for (let e2 = 1; e2 <= 2; e2++) { const tt = ((s.t || 0) + e2 * 0.31 + (s.ph || 0) * 0.1) % 1, f = tt * (pl.q.length - 1), j = Math.min(pl.q.length - 2, Math.floor(f)), u = f - j, a = pl.q[j], b = pl.q[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
-      const ph = tt * 38 + (s.ph || 0) * 6 + e2 * 2, off = Math.sin(ph) * pl.w * 0.32, X = a[0] + dx * u - dz / L * off, Z = a[1] + dz * u + dx / L * off, yaw = Math.atan2(dx, dz) + Math.cos(ph) * 0.7;
-      const fake = R.echo || (R.echo = {}), key = s.ph + ':' + e2, ef = fake[key] || (fake[key] = { col: JACK3[(Math.floor(s.ph * 977) + e2 * 3) % JACK3.length], ph: (s.ph * 7.13 + e2 * 0.37) % 1 }); put('ski', ef, new THREE.Vector3(X, gH(X, Z) + 0.3, Z), yaw, 0.16, -Math.cos(ph) * 0.45, 1 - Math.abs(Math.cos(ph)) * 0.12); } } }
+    for (let e2 = 1; e2 <= 2; e2++) { const tt = ((s.t || 0) + e2 * 0.31 + (s.ph || 0) * 0.1) % 1, fake = R.echo || (R.echo = {}), key = s.ph + ':' + e2, h2 = (s.ph * 5.13 + e2 * 0.37) % 1;
+      const ef = fake[key] || (fake[key] = { col: JACK3[(Math.floor(s.ph * 977) + e2 * 3) % JACK3.length], ph: (s.ph * 7.13 + e2 * 0.37) % 1, sp: 0.07 + ((s.ph * 3.71 + e2 * 0.29) % 1) * 0.05, bd: h2 < 0.3, kid: h2 > 0.85 });
+      const g = glide3(ef, pl, tt, dt, false); put('ski', ef, new THREE.Vector3(g.X, g.Y, g.Z), g.yaw, g.pitch, g.roll, g.sy); } } }
   R.bikeIM.count = nb; R.bikeIM.instanceMatrix.needsUpdate = true;
   for (const kind in R.ppl) { const o = R.ppl[kind]; for (const k in o) { o[k].count = Math.min(cnt[kind], o[k].instanceMatrix.count); o[k].instanceMatrix.needsUpdate = true; if (o[k].instanceColor) o[k].instanceColor.needsUpdate = true; } }
   return cnt;
+}
+// 滑走：コースの幅を使い、腕前ごとのターン弧で滑る（初心者は幅いっぱいに大きく、上級者は小回り。スノーボードは中くらい）。
+// 進む向き・体の内倒・板の前後の傾きは、弧の形と斜面から決める。2D の中心線の揺れは使わない
+function glide3(o, pl, t, dt, still) {
+  const q = pl.q, n = q.length, f = clamp(t, 0, 0.9999) * (n - 1), j = Math.min(n - 2, Math.floor(f)), u = f - j, a = q[j], b = q[j + 1];
+  let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+  const cx = a[0] + (b[0] - a[0]) * u, cz = a[1] + (b[1] - a[1]) * u, w = pl.w;
+  let g = o._g; if (!g || g.c !== pl.i || t < g.t - 0.02) { const h = ((o.ph || 0) * 7.31) % 1, sk = clamp(((o.sp || 0.095) - 0.07) / 0.05, 0, 1) * (o.kid ? 0.4 : 1);
+    g = o._g = { c: pl.i, t, h, gp: h * 6.28, cx, cz, v: 0, d: 0, A: o.bd ? w * (0.27 - sk * 0.12) : w * (0.32 - sk * 0.24), lam: o.bd ? 70 - sk * 30 + 12 * h : 85 - sk * 60 + 15 * h, lane: (h - 0.5) * w * 0.3 }; }
+  const ds = Math.hypot(cx - g.cx, cz - g.cz), k = 2 * Math.PI / g.lam; g.cx = cx; g.cz = cz; g.t = t;
+  if (ds < 40) { if (!still) { g.gp += ds * k; g.d += ds; } if (dt > 0) g.v = g.v * 0.9 + Math.min(40, ds / dt) * 0.1; }
+  const env = smooth(0, 30, g.d) * (1 - smooth(0.94, 1, t)), lim = w / 2 - 2.5, lane = g.lane + Math.sin(g.gp * 0.11 + g.h * 9) * w * 0.08;
+  const off = clamp(env * (lane + g.A * Math.sin(g.gp)), -lim, lim), nx = -tz, nz = tx, X = cx + nx * off, Z = cz + nz * off, Y = gH(X, Z);
+  const sl = env * g.A * k * Math.cos(g.gp), yaw = Math.atan2(tx, tz) - Math.atan(sl), yr = env * g.A * k * k * Math.sin(g.gp) / (1 + sl * sl);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), drop = Y - gH(X + fx * 2.5, Z + fz * 2.5), v = Math.min(g.v, 14);
+  const ang = Math.atan(v * v * yr / 9.8), pitch = clamp(Math.atan2(drop, 2.5) * 0.85, -0.2, 0.6) + 0.1;
+  return { X, Y: Y + 0.3, Z, yaw, pitch: pitch + Math.abs(ang) * 0.12, roll: clamp(-ang * 0.8, -0.7, 0.7), sy: 1 - Math.abs(Math.sin(g.gp)) * env * 0.1 };
 }
 function trackYaw(s, p) { let turn = 0; if (s._p3) { const dx = p.x - s._p3.x, dz = p.z - s._p3.z; if (dx * dx + dz * dz > 0.0004) { const y = Math.atan2(dx, dz); if (s._yaw == null) s._yaw = y; let d = y - s._yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; s._yaw += d * 0.25; turn = d; } } s._p3 = p.clone(); return turn; }
 
