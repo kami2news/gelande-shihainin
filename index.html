@@ -1,7 +1,12 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v63（2026-12-02）
+<!-- ゲレンデ支配人 v64（2026-12-02）
+  v64 KG1 へ移行（第 2・3 段）：上書きで効かなくなっていた CSS の宣言 376 個を取り除いた（見た目は 156 通りの画面で変わらないことを確認）。
+       角丸・選んだ状態・主ボタン・題字を KG1 の遊びの変数に通し、<html> の data-kg1-* で見た目を差し替えられるようにした。
+       シートは Tab でフォーカスを中に閉じ込め、Esc で閉じ（出来事は除く）、閉じたら元の場所へ戻す。タブは矢印キーで移動。
+  （以下 v63 までの記録）
+  ゲレンデ支配人 v63（2026-12-02）
   画面はゲーム用デザイン標準 KG1（https://github.com/kami2news/kg1-game-design）に沿う。
-  v63 KG1 へ移行（第 1 段）：色を KG1 のトークンに、数と単位・言葉と数の間に改行しない空白、負の数は全角のマイナス、
+  v63 KG1 へ移行（第 1 段）：色を KG1 のトークンに、数と単位・言葉と数の間に改行しない空白、負の数は全角のマイナス、
        文字の大きさ・操作の高さ・情景の上のバッジを KG1 の土台の基準（accessibility.md）に合わせた。
   v62 要対応・注意の色と部品の枠を KG1 に合わせた。 -->
 
@@ -24,42 +29,11 @@
 <style>
 /* 構成: 左に山の眺めと経営指標、右に操作パネル。スマホでは縦に積む。
    色の印はトレイルマップ(緑=初級 / 赤=中級 / 黒=上級)から借りる */
-:root {
-  --bg: #e8eff5;
-  --surface: #ffffff;
-  --surface2: #f1f6fa;
-  --ink: #12202b;
-  --muted: #56687a;
-  --line: #d0dce6;
-  --accent: #e0540c;
-  --accent-ink: #ffffff;
-  --pine: #1c5a4c;
-  --badge-ink: #ffffff;
-  --ice: #2b82c6;
-  --good: #1b8f5a;
-  --warn: #b97f00;
-  --bad: #d03838;
-  --piste-g: #2a9d63;
-  --piste-r: #d33a3a;
-  --piste-k: #14202a;
-  --f-display: 'Dela Gothic One', 'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif;
-  --f-body: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
-  --f-num: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-}
+:root { --badge-ink: #ffffff; --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0b1520; --surface: #122030; --surface2: #182b3d; --ink: #e7eff6; --muted: #93a8b9; --line: #25394b;
-    --accent: #ff7a33; --accent-ink: #1a0d03; --pine: #59b9a0; --badge-ink: #08141c; --ice: #6bb6f2;
-    --good: #3dc886; --warn: #e8b53a; --bad: #ff6b6b; --piste-g: #3dc886; --piste-r: #ff6b6b; --piste-k: #e7eff6;
-    color-scheme: dark;
-  }
+  :root:not([data-theme="light"]) { --badge-ink: #08141c; }
 }
-:root[data-theme="dark"] {
-  --bg: #0b1520; --surface: #122030; --surface2: #182b3d; --ink: #e7eff6; --muted: #93a8b9; --line: #25394b;
-  --accent: #ff7a33; --accent-ink: #1a0d03; --pine: #59b9a0; --badge-ink: #08141c; --ice: #6bb6f2;
-  --good: #3dc886; --warn: #e8b53a; --bad: #ff6b6b; --piste-g: #3dc886; --piste-r: #ff6b6b; --piste-k: #e7eff6;
-  color-scheme: dark;
-}
+:root[data-theme="dark"] { --badge-ink: #08141c; }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -85,58 +59,58 @@ h2, h3, p { margin: 0; }
 /* ヘッダー */
 .titlebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.mark { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-family: var(--f-display); font-size: 20px; }
+.mark { flex: none; width: 36px; height: 36px; display: grid; place-items: center; }
 .names { min-width: 0; }
-.resort { font-family: var(--f-display); font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resort { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { font-size: 12px; color: var(--muted); }
-.stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; min-width: 0; grid-column: span 2; }
+.stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--kg1-r-view); padding: 6px 9px; min-width: 0; grid-column: span 2; }
 .tile.t-money, .tile.t-rep { grid-column: span 3; }
-.tile .k { font-size: 11px; color: var(--muted); letter-spacing: .08em; }
-.tile .v { font-family: var(--f-num); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .v.big { font-size: 20px; }
+
+.tile .v { font-family: var(--f-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .tile .v.neg { color: var(--bad); }
 .tile .d { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .d.up { color: var(--good); } .tile .d.dn { color: var(--bad); }
-.stars { color: var(--accent); letter-spacing: 1px; }
+
 .wx { display: flex; align-items: center; gap: 4px; }
 .wx svg { flex: none; }
 
 /* 山の眺め */
-.scene-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #8fb7d6; }
+.scene-wrap { position: relative; overflow: hidden; background: #8fb7d6; }
 #scene { display: block; width: 100%; aspect-ratio: 800 / 300; max-width: 100%; }
-.badge { position: absolute; top: 8px; padding: 3px 9px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 12px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
+.badge { position: absolute; top: 8px; display: flex; gap: 6px; align-items: center; }
 .badge.l { left: 8px; } .badge.r { right: 8px; }
-.badge .tg { color: var(--accent); }
-.scene-msg { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-weight: 700; font-size: 12px; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+
+.scene-msg { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--surface); padding: 5px 12px; font-weight: 700; font-size: 12px; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 
 /* 操作 */
 .controls { min-height: 44px; }
-.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; min-height: 40px; }
-.btn:hover:not(:disabled) { border-color: var(--ice); }
+.btn { appearance: none; border: 1px solid var(--line); color: var(--ink); padding: 8px 14px; cursor: pointer; min-height: 40px; }
+
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
 .btn.small { min-height: 32px; padding: 4px 10px; font-size: 12px; }
 .btn.wide { width: 100%; min-height: 46px; font-size: 15px; }
 .play { display: flex; gap: 8px; align-items: stretch; }
 .play .btn { flex: none; }
 .play #playBtn { min-width: 92px; }
-.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg { display: flex; border: 1px solid var(--line); overflow: hidden; }
 .seg button { appearance: none; border: 0; background: transparent; padding: 0 12px; font-family: var(--f-num); font-weight: 600; cursor: pointer; min-height: 40px; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button[aria-pressed="true"] { background: var(--kg1-sel-bg); color: var(--kg1-sel-fg); }
 .play .grow { flex: 1; }
 
 /* タブとパネル */
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; scrollbar-width: none; }
-.tabs button { appearance: none; border: 0; background: transparent; padding: 10px 12px; white-space: nowrap; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; min-height: 42px; flex: 1 0 auto; }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button { appearance: none; border: 0; background: transparent; white-space: nowrap; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; min-height: 42px; flex: 1 0 auto; }
+.tabs button[aria-selected="true"] { color: var(--ink); }
 .panel { flex: 1; min-height: 280px; overflow-y: auto; overflow-x: hidden; padding: 4px 2px 20px; }
-.pane { display: none; flex-direction: column; gap: 10px; }
+.pane { display: none; flex-direction: column; }
 .pane.on { display: flex; }
-.h { font-family: var(--f-display); font-size: 14px; font-weight: 400; margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.h { display: flex; align-items: center; gap: 8px; }
 .h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.card { min-width: 0; }
 .hint { font-size: 12px; color: var(--muted); }
 
 /* 目標 */
@@ -144,28 +118,27 @@ h2, h3, p { margin: 0; }
 .goal + .goal { margin-top: 8px; }
 .goal b { font-weight: 700; }
 .goal .v { font-family: var(--f-num); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; border: 1px solid var(--line); }
-.meter i { display: block; height: 100%; background: var(--ice); }
-.meter.ok i { background: var(--good); }
+.meter { grid-column: 1 / -1; overflow: hidden; }
+.meter i { display: block; height: 100%; }
 
 /* 予報 */
-.fc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fc .card { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 .fc .card.far { opacity: .62; }
 .fc svg { flex: none; }
 .fc .dt { font-size: 11px; color: var(--muted); }
 .fc .wt { font-weight: 700; font-size: 13px; line-height: 1.3; }
-.fc .tg { font-size: 11px; color: var(--accent); font-weight: 700; }
+.fc .tg { font-size: 11px; font-weight: 700; }
 
 /* 実施中の効果 */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface2); }
+.chip { font-size: 12px; padding: 2px 9px; }
 .chip b { font-family: var(--f-num); font-weight: 600; }
 
 /* 入場料 */
 .price-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .price-top output { font-family: var(--f-num); font-size: 22px; font-weight: 600; }
-input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; margin: 4px 0 0; }
+input[type=range] { width: 100%; height: 28px; margin: 4px 0 0; }
 .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 
 /* 施策・資金 */
@@ -178,35 +151,33 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 
 /* 施設 */
 .fac { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
-.fac .bd { width: 40px; height: 40px; border-radius: 8px; background: var(--pine); color: var(--badge-ink); font-family: var(--f-display); font-size: 20px; display: grid; place-items: center; grid-row: span 2; }
+.fac .bd { width: 40px; height: 40px; display: grid; place-items: center; grid-row: span 2; }
 .fac .nm { font-weight: 700; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .fac .lvn { font-size: 12px; color: var(--muted); font-weight: 400; }
-.pips { display: inline-flex; gap: 3px; }
-.pips i { width: 12px; height: 6px; border-radius: 1px; background: var(--line); }
-.pips i.on { background: var(--accent); }
+
 .fac .ef { font-size: 12px; color: var(--muted); grid-column: 2; }
 .fac .ef b { color: var(--ink); font-weight: 700; }
 .fac .buy { grid-column: 3; grid-row: 1 / span 2; min-width: 96px; text-align: center; line-height: 1.3; padding: 6px 10px; }
 .fac .buy small { display: block; font-family: var(--f-num); font-weight: 600; font-size: 12px; opacity: .9; }
-.fac .nt { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.fac .nt { grid-column: 1 / -1; font-size: 12px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 3px; border: 1px solid var(--line); }
 .dot.g { background: var(--piste-g); } .dot.r { background: var(--piste-r); border-radius: 2px; } .dot.k { background: var(--piste-k); transform: rotate(45deg) scale(.85); border-radius: 1px; }
 
 /* 収支・記録 */
-.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tbl td { padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl td { padding: 3px 0; }
 .tbl td:last-child { text-align: right; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
-.tbl tr.tot td { font-weight: 700; border-bottom: 0; border-top: 1px solid var(--ink); padding-top: 6px; }
+.tbl tr.tot td { font-weight: 700; border-bottom: 0; padding-top: 6px; }
 .tbl .pos { color: var(--good); } .tbl .neg { color: var(--bad); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .chart { width: 100%; height: auto; display: block; }
 .chart text { fill: var(--muted); font-family: var(--f-num); font-size: 9px; }
 .chart .ax { stroke: var(--line); stroke-width: 1; }
-.chart .bar { fill: var(--ice); opacity: .6; }
+
 .chart .bar.q { fill: var(--warn); opacity: .85; }
 .chart .cap { stroke: var(--warn); stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
-.chart .ln { stroke: var(--accent); stroke-width: 1.8; fill: none; stroke-linejoin: round; }
-.chart .ar { fill: var(--accent); opacity: .12; }
+.chart .ln { stroke-width: 1.8; fill: none; stroke-linejoin: round; }
+
 .chart .zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); flex-wrap: wrap; margin-top: 4px; }
 .legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; }
@@ -218,18 +189,18 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 .empty { color: var(--muted); padding: 18px 0; text-align: center; }
 
 /* モーダル */
-.overlay { position: fixed; inset: 0; background: rgba(5, 12, 20, .6); display: grid; align-items: end; justify-items: center; z-index: 20; }
-.sheet { width: min(580px, 100%); max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--ink); border-radius: 16px 16px 0 0; padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); }
-@media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 16px; } }
-.eyebrow { font-size: 11px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-.sheet h2 { font-family: var(--f-display); font-size: 21px; font-weight: 400; line-height: 1.3; text-wrap: balance; }
+.overlay { position: fixed; inset: 0; background: rgba(5, 12, 20, .6); display: grid; align-items: end; justify-items: center; }
+.sheet { width: min(580px, 100%); max-height: 90vh; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--ink); padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); }
+@media (min-width: 700px) { .overlay { align-items: center; }  }
+
+.sheet h2 { line-height: 1.3; text-wrap: balance; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
-.choice { appearance: none; text-align: left; background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
-.choice:hover:not(:disabled) { border-color: var(--accent); }
+.choice { appearance: none; text-align: left; border: 1px solid var(--line); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+
 .choice:disabled { opacity: .45; cursor: not-allowed; }
 .choice b { font-size: 15px; }
 .choice span { font-size: 12px; color: var(--muted); }
-.rank { font-family: var(--f-display); font-size: 64px; line-height: 1; color: var(--accent); }
+.rank { font-size: 64px; line-height: 1; }
 .rankrow { display: flex; align-items: center; gap: 16px; }
 .chk { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
 .chk .ok { color: var(--good); font-weight: 700; } .chk .ng { color: var(--muted); }
@@ -238,23 +209,23 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 /* スタート画面 */
 .start { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
 .start-in { max-width: 560px; margin: 0 auto; padding-top: 28px; padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
-.ttl { font-family: var(--f-display); font-size: 40px; line-height: 1.15; text-wrap: balance; }
-.ttl small { display: block; font-family: var(--f-body); font-size: 13px; color: var(--muted); letter-spacing: .12em; margin-bottom: 6px; font-weight: 700; }
+.ttl { font-size: 40px; line-height: 1.15; text-wrap: balance; }
+.ttl small { display: block; font-family: var(--f-body); font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label, .field .lb { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .08em; }
-.field input[type=text] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 44px; width: 100%; }
+.field input[type=text] { border: 1px solid var(--line); padding: 10px 12px; min-height: 44px; width: 100%; }
 .locs { display: flex; flex-direction: column; gap: 8px; }
-.loc { appearance: none; text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
-.loc[aria-checked="true"] { border-color: var(--accent); }
+.loc { appearance: none; text-align: left; border: 2px solid var(--line); padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+
 .loc .t1 { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 15px; }
-.loc .t1 span { color: var(--accent); font-size: 12px; }
+.loc .t1 span { font-size: 12px; }
 .loc .t2 { font-size: 12px; color: var(--muted); }
 .loc .t3 { font-family: var(--f-num); font-size: 11px; color: var(--muted); }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; z-index: 40; max-width: calc(100% - 32px); text-align: center; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 9px 16px; font-weight: 700; font-size: 13px; z-index: 40; max-width: calc(100% - 32px); text-align: center; }
 
 @media (min-width: 920px) {
-  #app { flex-direction: row; gap: 20px; }
+  
   .col-left { width: min(54%, 640px); }
   .panel { padding-right: 6px; }
 }
@@ -279,7 +250,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 .lift .spec b { color: var(--ink); }
 .lift-c { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 2px; }
 .lift-c .seg button { min-height: 32px; padding: 0 10px; font-family: var(--f-body); font-size: 12px; }
-.st { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.st { font-size: 11px; font-weight: 700; padding: 1px 8px; border: 1px solid var(--line); }
 .st.on { color: var(--good); border-color: var(--good); } .st.off { color: var(--muted); } .st.down { color: var(--bad); border-color: var(--bad); }
 .rent-row { display: grid; grid-template-columns: 34px 78px auto minmax(0, 1fr); gap: 6px; align-items: center; margin-top: 6px; }
 .rent-row .lb { font-size: 12px; color: var(--muted); }
@@ -288,8 +259,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 .rent-row .btns .btn { min-width: 44px; padding: 4px 6px; }
 .rent-row .ref { font-size: 11px; color: var(--muted); text-align: right; }
 @media (max-width: 520px) { .rent-row { grid-template-columns: 34px 70px auto; } .rent-row .ref { grid-column: 2 / -1; text-align: left; } }
-
-.spec.mk{color:var(--accent);font-weight:600}
 
 .mkseg{margin:6px 0}
 .mkseg button{display:flex;flex-direction:column;gap:1px;line-height:1.25;padding:6px 8px;height:auto;text-align:center}
@@ -306,27 +275,25 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   #app { position: fixed; inset: 0; height: auto; min-height: 0; gap: 0; max-width: none; }
   .col-left, .col-right { display: contents; }
   header { order: 1; padding: 8px 12px 6px; background: var(--bg); }
-  .scene-wrap { order: 2; margin: 0 12px 8px; border-radius: 10px; }
+  .scene-wrap { order: 2; margin: 0 12px 8px; }
   #scene { aspect-ratio: auto; height: 118px; }
   .panel { order: 5; padding: 8px 12px 16px; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .controls { order: 3; padding: 0 12px 8px; background: transparent; border: 0; min-height: 0; }
-  .tabs { order: 4; gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); overflow: visible; }
-  .tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; font-size: 11px; border-top: 0; border-bottom: 3px solid transparent; margin: 0; min-height: 50px; }
-  .tabs button[aria-selected="true"] { border-bottom-color: var(--accent); background: var(--surface2); }
-  .tabs .ic { display: block; font-size: 18px; line-height: 1.2; }
-  .titlebar .mark { width: 28px; height: 28px; font-size: 16px; border-radius: 7px; }
+  .tabs { order: 4; gap: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 6px 0 5px; font-size: 11px; margin: 0; }
+
   .resort { font-size: 15px; }
-  .sub { font-size: 11px; }
-  .stats { grid-template-columns: 1.55fr 1fr 1fr 1fr 1fr; gap: 4px; margin-top: 6px; }
-  .tile, .tile.t-money, .tile.t-rep { grid-column: auto; padding: 3px 6px; border-radius: 8px; }
-  .tile .k { font-size: 10px; letter-spacing: 0; }
-  .tile .v, .tile .v.big { font-size: 14px; line-height: 1.25; }
+  
+  .stats { grid-template-columns: 1.55fr 1fr 1fr 1fr 1fr; gap: 4px; }
+  .tile, .tile.t-money, .tile.t-rep { grid-column: auto; }
+  .tile .k { letter-spacing: 0; }
+  .tile .v, .tile .v.big { line-height: 1.25; }
   .tile .d { display: none; }
   .tile.t-money .d { display: block; font-size: 10px; }
   .stars { display: none; }
   .wx svg { width: 14px; height: 14px; }
   .badge { top: 5px; font-size: 11px; padding: 2px 7px; }
-  .scene-msg { bottom: 6px; font-size: 11px; padding: 3px 9px; }
+  .scene-msg { bottom: 6px; padding: 3px 9px; }
   .btn.wide { min-height: 44px; }
   .play { gap: 6px; }
   .play #playBtn { min-width: 76px; }
@@ -356,13 +323,12 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   header { padding: 6px 0 4px; }
   .sub { display: none; }
   .scene-wrap { margin: 0 0 6px; }
-  #scene { height: 96px; }
+  
   .controls { padding: 6px 0; border-top: 0; background: transparent; }
-  .panel { order: 1; padding: 4px 0 10px; flex: 1; }
-  .tabs { order: 2; }
-  .tabs button { min-height: 42px; flex-direction: row; justify-content: center; gap: 4px; }
-  .tabs .ic { font-size: 14px; }
-  .toast { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .panel { padding: 4px 0 10px; flex: 1; }
+  
+  .tabs button { min-height: 42px; flex-direction: row; justify-content: center; }
+
 }
 @media (max-width: 370px) {
   .stats { grid-template-columns: 1.65fr 0.9fr 1fr 1.15fr 1.15fr; gap: 3px; }
@@ -376,8 +342,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 @media (min-width: 560px) and (max-height: 520px) and (orientation: landscape) {
   #app { position: fixed; }
   .tabs { order: 0; } .panel { order: 1; }
-  .tabs button { border-top: 0; border-bottom: 3px solid transparent; }
-  .tabs button[aria-selected="true"] { border-bottom-color: var(--accent); }
+
   .toast { bottom: 16px; }
 }
 
@@ -409,17 +374,17 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 .advbar{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px}
 .advbar[hidden]{display:none!important}
 
-.zbtn{position:absolute;right:8px;bottom:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-weight:700;font-size:11px;color:var(--ink);cursor:pointer;opacity:.92}
+.zbtn { position:absolute; right:8px; bottom:8px; background:var(--surface); color:var(--ink); cursor:pointer; opacity:.92; }
 .zoomwrap{position:fixed;inset:0;z-index:60;background:rgba(6,14,24,.72);display:flex;align-items:center;justify-content:center;padding:8px}
-.zoomin{width:min(100%,1200px);background:var(--surface);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.zoomin { width:min(100%,1200px); background:var(--surface); overflow:hidden; display:flex; flex-direction:column; }
 #scene2{display:block;width:100%;height:min(62vh,520px);touch-action:none;cursor:grab}
 .zbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
 
 .sub-off{display:none!important}
-.subtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;position:sticky;top:0;z-index:3;background:var(--bg);scrollbar-width:none}
+.subtabs { display:flex; overflow-x:auto; position:sticky; top:0; z-index:3; background:var(--bg); scrollbar-width:none; }
 .subtabs::-webkit-scrollbar{display:none}
-.subtabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
-.subtabs button[aria-selected="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.subtabs button { flex:0 0 auto; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+.subtabs button[aria-selected="true"] { border-color:var(--ink); }
 
 .s-only{display:none}
 #app.summer .s-only{display:block}
@@ -433,22 +398,22 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 
 .overlay{z-index:80}
 .badge.bl{left:8px;top:auto;bottom:8px;cursor:pointer}
-.badge .wk{color:#e0540c}
+
 .workbox{margin-bottom:10px}
 .workrow{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .workrow .meter{grid-column:1/-1;margin:0;width:auto}
-.grade{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;color:#fff;vertical-align:middle}
+.grade { display:inline-block; font-size:12px; padding:1px 8px; color:#fff; vertical-align:middle; }
 .grade.g{background:#2a9d63}.grade.r{background:#d33a3a}.grade.k{background:#14202a}
 .zdraw{flex-direction:column;align-items:stretch;gap:8px}
 .zdraw p{margin:0;line-height:1.5;min-height:3em}
 .zdb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.fac .alt{margin-top:6px}
+
 .btn.ghost{background:transparent}
 
-textarea.io{width:100%;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface2);color:var(--ink);resize:vertical;word-break:break-all}
+textarea.io{width:100%;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:var(--kg1-r-sheet);padding:8px;background:var(--surface2);color:var(--ink);resize:vertical;word-break:break-all}
 
 .badge .bsub{font-weight:600;color:var(--muted)}
-.badge .wk{color:#e0540c}
+
 #bState.has-wk{cursor:pointer}
 @media (min-width: 560px) and (max-height: 520px) and (orientation: landscape) {
   #scene { height: auto; aspect-ratio: 800 / 300; max-height: 150px; }
@@ -460,25 +425,14 @@ textarea.io{width:100%;font:12px/1.4 ui-monospace,monospace;border:1px solid var
    洗練パス：ゲレンデの案内板・紙の地図を手本に、枠と飾りを減らす
    雪紙の地色・墨色の罫線・氷の青を1色だけ差す
    =================================================================== */
-:root {
-  --bg: #f2f4f3; --surface: #fafbfa; --surface2: #e8edec; --ink: #15222b; --muted: #5b6a72;
-  --line: #d4dbda; --rule: #b4c0c1; --accent: #1b5ea8; --accent-ink: #ffffff;
-  --pine: #1f4a3f; --ice: #1b5ea8; --good: #1f7a4d; --warn: #a56a00; --bad: #c0392b;
-  --piste-g: #2a9d63; --piste-r: #d33a3a; --piste-k: #14202a;
-  --f-display: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
-  --f-num: 'Barlow Semi Condensed', 'Zen Kaku Gothic New', 'Hiragino Sans', system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0f1a21; --surface: #142129; --surface2: #1b2c36; --ink: #e8eef0; --muted: #92a4ad; --line: #26373e; --rule: #3a4f57; --accent: #6fb0ec; --accent-ink: #0b1a26; --pine: #5fb39b; --ice: #6fb0ec; --good: #4cc78e; --warn: #e5b445; --bad: #ff7a6b; }
-}
-:root[data-theme="dark"] { --bg: #0f1a21; --surface: #142129; --surface2: #1b2c36; --ink: #e8eef0; --muted: #92a4ad; --line: #26373e; --rule: #3a4f57; --accent: #6fb0ec; --accent-ink: #0b1a26; --pine: #5fb39b; --ice: #6fb0ec; --good: #4cc78e; --warn: #e5b445; --bad: #ff7a6b; }
+:root { --f-display: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
 
 body { font-weight: 400; letter-spacing: .01em; }
 .num, .tile .v, .price-top output, .goal .v, .tbl td:last-child, .seg button, .rent-row .val { font-variant-numeric: tabular-nums lining-nums; }
 .vs { display: inline-block; width: 1px; height: .85em; background: currentColor; opacity: .3; margin: 0 .6em; vertical-align: -.08em; }
 
 /* ヘッダー */
-.mark { border-radius: 3px; background: var(--ink); color: var(--bg); font-family: var(--f-display); font-weight: 900; font-size: 18px; }
+.mark { border-radius: var(--kg1-r-chip); background: var(--ink); color: var(--bg); font-family: var(--f-display); font-weight: 900; font-size: 18px; }
 .resort { font-family: var(--f-display); font-weight: 700; font-size: 18px; letter-spacing: .02em; }
 .sub { letter-spacing: .02em; }
 
@@ -486,27 +440,26 @@ body { font-weight: 400; letter-spacing: .01em; }
 .stats { gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
 .tile, .tile.t-money, .tile.t-rep { background: transparent; border: 0; border-radius: 0; border-left: 1px solid var(--line); padding: 8px 12px; }
 .tile:nth-child(1), .tile:nth-child(3) { border-left: 0; padding-left: 0; }
-.tile:nth-child(n+3) { border-top: 1px solid var(--line); }
+.tile:nth-child(n/**/+3) { border-top: 1px solid var(--line); }
 .tile .k { font-size: 11.5px; letter-spacing: 0; color: var(--muted); }
 .tile .v { font-weight: 600; font-size: 19px; line-height: 1.25; }
 .tile .v.big { font-size: 26px; font-weight: 600; letter-spacing: -.005em; }
-.stars { color: var(--ink); letter-spacing: 0; font-size: 11px; opacity: .75; }
+.stars { letter-spacing: 0; font-size: 11px; }
 
 /* 山の眺め */
-.scene-wrap { border: 0; border-radius: 3px; }
-.badge { border: 0; border-radius: 3px; background: color-mix(in srgb, var(--surface) 92%, transparent); font-weight: 700; font-size: 11.5px; padding: 3px 8px; }
-.badge .tg { color: var(--bad); }
-.badge .wk { color: var(--bad); }
-.zbtn { border: 0; border-radius: 3px; background: color-mix(in srgb, var(--surface) 92%, transparent); }
-.scene-msg { border: 0; border-radius: 3px; }
+.scene-wrap { border: 0; }
+.badge { font-weight: 700; }
+
+.zbtn { border: 0; background: color-mix(in srgb, var(--surface) 92%, transparent); }
+.scene-msg { border: 0; border-radius: var(--kg1-r-chip); }
 
 /* ボタン */
-.btn { border-radius: 4px; border-color: var(--rule); font-weight: 700; background: transparent; }
+.btn { border-radius: var(--kg1-r-ctl); border-color: var(--rule); font-weight: 700; background: transparent; }
 .btn:hover:not(:disabled) { border-color: var(--ink); }
-.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.seg { border-radius: 4px; border-color: var(--rule); background: transparent; }
+.btn.primary { border-color: var(--kg1-pri-bg); }
+.seg { border-radius: var(--kg1-r-ctl); border-color: var(--rule); background: transparent; }
 .seg button + button { border-left-color: var(--rule); }
-.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--ink); color: var(--bg); }
+.seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--kg1-sel-bg); color: var(--kg1-sel-fg); }
 
 /* タブ */
 .tabs { border-bottom-color: var(--rule); }
@@ -519,9 +472,9 @@ body { font-weight: 400; letter-spacing: .01em; }
 
 /* 内容：枠のカードをやめて、罫線で区切る台帳に */
 .pane { gap: 4px; }
-.card { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
+.card { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .card:first-child { border-top: 0; }
-.h { font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .02em; margin-top: 16px; }
+
 .h::after { display: none; }
 .fc { gap: 0; }
 .fc .card, .fc .card:first-child { border: 0; border-left: 1px solid var(--line); padding: 4px 14px; }
@@ -530,12 +483,11 @@ body { font-weight: 400; letter-spacing: .01em; }
 .meter { height: 4px; border: 0; border-radius: 0; background: var(--line); }
 .meter i { background: var(--accent); }
 .meter.ok i { background: var(--good); }
-.chip { border: 0; border-radius: 3px; background: var(--surface2); }
-.st { border-radius: 3px; }
-.grade { border-radius: 3px; }
-.pips i { border-radius: 0; }
-.pips i.on { background: var(--ink); }
-.fac .bd { border-radius: 3px; font-family: var(--f-display); font-weight: 700; font-size: 19px; }
+.chip { border: 0; border-radius: var(--kg1-r-chip); background: var(--surface2); }
+.st { border-radius: var(--kg1-r-chip); }
+.grade { border-radius: var(--kg1-r-chip); }
+
+.fac .bd { font-size: 19px; }
 .tbl td { border-bottom: 1px solid var(--line); }
 .tbl tr.tot td { border-top: 2px solid var(--ink); }
 .logs li { border-bottom-color: var(--line); }
@@ -546,23 +498,23 @@ body { font-weight: 400; letter-spacing: .01em; }
 input[type=range] { accent-color: var(--ink); }
 
 /* シート・開始画面 */
-.sheet { border-radius: 8px 8px 0 0; }
-@media (min-width: 700px) { .sheet { border-radius: 8px; } }
+.sheet { border-radius: var(--kg1-r-sheet) var(--kg1-r-sheet) 0 0; }
+@media (min-width: 700px) { .sheet { border-radius: var(--kg1-r-sheet); } }
 .eyebrow { font-size: 12px; letter-spacing: .02em; color: var(--muted); font-weight: 500; }
 .sheet h2 { font-family: var(--f-display); font-weight: 700; font-size: 21px; }
-.choice { border-radius: 4px; background: transparent; border-color: var(--rule); }
+.choice { border-radius: var(--kg1-r-ctl); background: transparent; border-color: var(--rule); }
 .choice:hover:not(:disabled) { border-color: var(--ink); }
 .rank { font-family: var(--f-num); font-weight: 600; color: var(--ink); }
 .chk { border-bottom-style: solid; border-bottom-color: var(--line); }
 .ttl { font-family: var(--f-display); font-weight: 900; letter-spacing: .01em; }
 .ttl small { letter-spacing: .04em; font-weight: 500; }
 .field label, .field .lb, .pref { letter-spacing: .02em; }
-.field input[type=text] { border-radius: 4px; border-color: var(--rule); background: transparent; }
-.loc { border-radius: 4px; border-width: 1px; border-color: var(--rule); background: transparent; }
-.loc[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.field input[type=text] { border-radius: var(--kg1-r-ctl); border-color: var(--rule); background: transparent; }
+.loc { border-radius: var(--kg1-r-ctl); border-width: 1px; border-color: var(--rule); background: transparent; }
+.loc[aria-checked="true"] { border-color: var(--kg1-sel-line); box-shadow: inset 0 0 0 1px var(--kg1-sel-line); }
 .loc .t1 span { color: var(--muted); }
-.toast { border-radius: 4px; }
-.zoomin { border-radius: 6px; }
+.toast { border-radius: var(--kg1-r-ctl); }
+.zoomin { border-radius: var(--kg1-r-card); }
 
 /* スマホ */
 @media (max-width: 919px) {
@@ -571,13 +523,13 @@ input[type=range] { accent-color: var(--ink); }
   .tile:nth-child(1) { border-left: 0; padding-left: 0; }
   .tile .v, .tile .v.big { font-size: 15px; }
   .tile .v.big { font-size: 17px; }
-  .scene-wrap { border-radius: 3px; }
+  .scene-wrap { border-radius: var(--kg1-r-chip); }
   .tabs { background: var(--bg); border-top: 1px solid var(--rule); }
   .tabs button { font-weight: 500; gap: 2px; border-bottom: 0; border-top: 2px solid transparent; }
   .tabs button[aria-selected="true"] { background: transparent; border-top-color: var(--accent); border-bottom-color: transparent; color: var(--ink); font-weight: 700; }
   .tabs .ic { display: block; line-height: 0; }
   .tabs .ic svg { width: 21px; height: 21px; }
-  .titlebar .mark { width: 28px; height: 28px; border-radius: 3px; font-size: 15px; }
+  .titlebar .mark { width: 28px; height: 28px; border-radius: var(--kg1-r-chip); font-size: 15px; }
 }
 @media (min-width: 560px) and (max-height: 520px) and (orientation: landscape) {
   .tabs button { border-top: 0; border-bottom: 2px solid transparent; }
@@ -620,12 +572,12 @@ input[type=range] { accent-color: var(--ink); }
 .cs-l { font-weight: 700; color: var(--ink); letter-spacing: .08em; font-size: 11px; }
 .cs i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
 .cs.g i { border-radius: 50%; background: #2e8b57; }
-.cs.r i { border-radius: 1px; background: var(--accent); }
+.cs.r i { border-radius: 1px; }
 .cs.k i { background: var(--ink); transform: rotate(45deg) scale(.82); }
-.fnav { display: flex; gap: 0; margin: 0 0 12px; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+.fnav { display: flex; gap: 0; margin: 0 0 12px; border: 1px solid var(--rule); border-radius: var(--kg1-r-ctl); overflow: hidden; }
 .fnav button { flex: 1 1 0; appearance: none; border: 0; border-left: 1px solid var(--rule); background: transparent; color: var(--muted); min-height: 40px; font-weight: 500; cursor: pointer; padding: 0 6px; }
 .fnav button:first-child { border-left: 0; }
-.fnav button[aria-selected="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+.fnav button[aria-selected="true"] { background: var(--kg1-sel-bg); color: var(--kg1-sel-fg); font-weight: 700; }
 .todo .td { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); }
 .todo .td:first-child { border-top: 0; padding-top: 0; }
 .todo .td:last-child { padding-bottom: 0; }
@@ -633,7 +585,7 @@ input[type=range] { accent-color: var(--ink); }
 .todo .td .btn { flex: none; min-height: 40px; }
 
 @media (max-width: 599px) {
-  .grip { display: flex; order: 4; justify-content: center; align-items: center; height: 28px; flex: none; border: 0; border-top: 1px solid var(--rule); border-radius: 14px 14px 0 0; background: var(--bg); box-shadow: 0 -6px 14px rgba(0,0,0,.07); cursor: pointer; touch-action: none; padding: 0; margin: 0; }
+  .grip { display: flex; order: 4; justify-content: center; align-items: center; flex: none; border: 0; border-top: 1px solid var(--rule); border-radius: 14px 14px 0 0; background: var(--bg); box-shadow: 0 -6px 14px rgba(0,0,0,.07); cursor: pointer; touch-action: none; padding: 0; margin: 0; }
   .grip i { width: 40px; height: 4px; border-radius: 2px; background: var(--rule); }
   .panel { order: 5; background: var(--bg); }
   .tabs { order: 6; border-top: 1px solid var(--rule); border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -660,17 +612,16 @@ input[type=range] { accent-color: var(--ink); }
 
 /* ===== PC：ゲレンデの眺めを上、操作パネルを下に（横長で見やすく） ===== */
 @media (min-width: 920px) {
-  #app { flex-direction: column; gap: 8px; max-width: 1320px; padding-bottom: 12px; }
-  .col-left, .col-right { display: contents; }
-  header { order: 1; display: grid; grid-template-columns: minmax(240px, 0.9fr) 2.4fr; column-gap: 24px; align-items: center; }
+  #app { flex-direction: column; }
+  
+  header { display: grid; grid-template-columns: minmax(240px, 0.9fr) 2.4fr; column-gap: 24px; align-items: center; }
   header .titlebar { grid-column: 1; grid-row: 1; }
   header .cstrip { grid-column: 1; grid-row: 2; margin-top: 4px; }
   header .stats { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr; }
-  .scene-wrap { order: 2; }
-  #scene { aspect-ratio: auto; width: 100%; height: clamp(210px, 36vh, 460px); }
-  .controls { order: 3; }
-  .tabs { order: 4; }
-  .panel { order: 5; flex: 1 1 0; min-height: 200px; padding: 6px 2px 16px; }
+  
+  #scene { aspect-ratio: auto; width: 100%; }
+
+  .panel { flex: 1 1 0; }
   .grip { display: none !important; }
 }
 @media (min-width: 920px) {
@@ -691,9 +642,9 @@ input[type=range] { accent-color: var(--ink); }
 #start .st-ridge { width: 100%; height: 36px; color: var(--ink); opacity: .5; margin-bottom: -6px; }
 #start .ttl { font-family: var(--f-display); font-weight: 900; font-size: 36px; line-height: 1.1; letter-spacing: .01em; margin: 0; }
 .card.mg.off { opacity: .55; }
-#start .st-gen { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface2); font-size: 13px; line-height: 1.6; }
+#start .st-gen { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--kg1-r-sheet); border: 1px solid var(--line); background: var(--surface2); font-size: 13px; line-height: 1.6; }
 #start .st-lead { margin: 0; font-size: 14px; line-height: 1.8; color: var(--muted); max-width: 34em; }
-#start .st-cont { appearance: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
+#start .st-cont { appearance: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--ink); border-radius: var(--kg1-r-ctl); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
 #start .st-cont span { font-weight: 700; font-size: 15px; }
 #start .st-cont small { color: var(--muted); font-size: 12px; }
 #start .st-pick { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -707,9 +658,9 @@ input[type=range] { accent-color: var(--ink); }
 #start .scns { grid-template-columns: 1fr; }
 #start .pref { grid-column: 1 / -1; margin: 10px 0 0; padding-bottom: 4px; border-bottom: 1px solid var(--rule); font-size: 12.5px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
 #start .pref:first-child { margin-top: 0; }
-#start .loc, #start .scn { appearance: none; text-align: left; display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; box-shadow: none; }
+#start .loc, #start .scn { appearance: none; text-align: left; display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 1px solid var(--rule); border-radius: var(--kg1-r-ctl); background: transparent; color: var(--ink); cursor: pointer; font: inherit; box-shadow: none; }
 #start .loc:hover, #start .scn:hover { background: var(--surface); }
-#start .loc[aria-checked="true"], #start .scn[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--surface); }
+#start .loc[aria-checked="true"], #start .scn[aria-checked="true"] { border-color: var(--kg1-sel-line); box-shadow: inset 0 0 0 1px var(--kg1-sel-line); background: var(--surface); }
 #start .l1, #start .s1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 #start .l1 b, #start .s1 b { font-size: 15px; }
 #start .l1 em, #start .s1 em { font-style: normal; font-size: 11.5px; color: var(--muted); text-align: right; }
@@ -718,8 +669,8 @@ input[type=range] { accent-color: var(--ink); }
 #start .l3 > span { display: inline-flex; align-items: center; gap: 6px; }
 #start .l3 > .l-m { margin-left: auto; gap: 0; color: var(--ink); font-weight: 600; }
 .pips { display: inline-flex; gap: 2px; }
-.pips i { width: 7px; height: 7px; border-radius: 1px; background: var(--rule); opacity: .55; }
-.pips i.on { background: var(--ink); opacity: 1; }
+.pips i { opacity: .55; }
+.pips i.on { opacity: 1; }
 #start .s3 { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 2px; font-size: 12px; color: var(--ink); }
 #start .s3 span::before, #start .k-g li::before { content: ""; display: inline-block; width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 1px; margin-right: 6px; vertical-align: -1px; }
 #start .st-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 8px; }
@@ -765,23 +716,13 @@ input[type=range] { accent-color: var(--ink); }
    刷新（v44）：ゲレンデ標識の見た目 ＋ PCは「ビュワー＋左レール＋内容」
    色の役割：墨=基本 / 氷河の青=操作 / 標識オレンジ=今日の要対応 / 松緑=良 / 赤=悪
    =================================================================== */
-:root {
-  --bg: #f3f6f7; --surface: #fbfcfc; --surface2: #e6eef0; --ink: #0f2630; --muted: #566b75;
-  --line: #d3dde0; --rule: #b4c4c9; --accent: #1f6fb5; --accent-ink: #ffffff; --ice: #1f6fb5;
-  --sig: #e8591a; --sig-ink: #ffffff; --pine: #1f7a5a; --good: #1f7a5a; --bad: #c8382e; --warn: #a86400;
-  --piste-g: #2a9d63; --piste-r: #d33a3a; --piste-k: #0f2630;
-  --f-num: 'Barlow Semi Condensed', 'Zen Kaku Gothic New', 'Hiragino Sans', system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0b1820; --surface: #112530; --surface2: #183340; --ink: #e9f2f4; --muted: #93aab3; --line: #22404c; --rule: #38596a; --accent: #6db3ee; --accent-ink: #08202f; --ice: #6db3ee; --sig: #ff8a4c; --sig-ink: #2a1004; --pine: #4fb893; --good: #4fc79b; --bad: #ff7d6e; --warn: #e5b445; --piste-g: #4fc79b; --piste-r: #ff7d6e; --piste-k: #e9f2f4; }
-}
-:root[data-theme="dark"] { --bg: #0b1820; --surface: #112530; --surface2: #183340; --ink: #e9f2f4; --muted: #93aab3; --line: #22404c; --rule: #38596a; --accent: #6db3ee; --accent-ink: #08202f; --ice: #6db3ee; --sig: #ff8a4c; --sig-ink: #2a1004; --pine: #4fb893; --good: #4fc79b; --bad: #ff7d6e; --warn: #e5b445; --piste-g: #4fc79b; --piste-r: #ff7d6e; --piste-k: #e9f2f4; }
+:root { --f-num: "Barlow Semi Condensed", "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif; }
 
 /* 見出し：小さな灰色の文字＋墨の細い下線（区切りが情報の始まりを示す） */
 .h { font-family: var(--f-body); font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin-top: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
 .pane > .h:first-child, .pane > [data-sub] > .h:first-child { margin-top: 4px; }
 .card { padding: 12px 0; }
-.btn.primary { background: var(--ink); color: var(--bg); }
+.btn.primary { background: var(--kg1-pri-bg); color: var(--kg1-pri-fg); }
 .btn.sig, .todo .td .btn { background: var(--sig); color: var(--sig-ink); border-color: transparent; }
 .todo .td { border-top-color: var(--line); }
 .todo .td::before { content: ""; flex: none; width: 4px; align-self: stretch; border-radius: 2px; background: var(--sig); margin-right: -4px; }
@@ -790,12 +731,12 @@ input[type=range] { accent-color: var(--ink); }
 .stars { color: var(--sig); opacity: 1; }
 
 /* ビュワー */
-.scene-wrap { border-radius: 10px; box-shadow: 0 1px 0 rgba(255,255,255,.5) inset; }
+.scene-wrap { border-radius: var(--kg1-r-view); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset; }
 .scene-wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(8,26,38,.34), rgba(8,26,38,0) 38%), radial-gradient(120% 90% at 50% 40%, rgba(0,0,0,0) 60%, rgba(8,26,38,.22) 100%); border-radius: inherit; }
-.badge { z-index: 2; border-radius: 4px; background: var(--ink); color: var(--bg); border: 0; padding: 4px 9px; font-size: 12px; letter-spacing: .02em; }
+.badge { z-index: 2; border-radius: var(--kg1-r-ctl); background: var(--ink); color: var(--bg); border: 0; padding: 4px 9px; font-size: 12px; letter-spacing: .02em; }
 .badge .tg { color: #ffb48a; } .badge .wk { color: #ffb48a; }
-.badge .vs { background: currentColor; }
-.zbtn { z-index: 2; border-radius: 4px; background: color-mix(in srgb, var(--surface) 90%, transparent); font-weight: 700; }
+
+.zbtn { z-index: 2; border-radius: var(--kg1-r-ctl); background: color-mix(in srgb, var(--surface) 90%, transparent); font-weight: 700; }
 .scene-msg { z-index: 2; }
 
 @media (min-width: 920px) {
@@ -808,18 +749,18 @@ input[type=range] { accent-color: var(--ink); }
   #scene { height: clamp(250px, 40vh, 460px); }
   .controls { grid-column: 1 / -1; grid-row: 3; order: 0; align-self: center; justify-self: start; margin: 0; min-height: 0; }
   .controls > * { pointer-events: auto; }
-  .controls #startBtn { width: auto; min-width: 260px; min-height: 48px; border-radius: 999px; background: var(--sig); color: var(--sig-ink); box-shadow: 0 8px 28px rgba(8,24,34,.35); }
-  .play { gap: 6px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); box-shadow: 0 8px 28px rgba(8,24,34,.3); }
-  .play .btn, .play .seg { border-radius: 999px; min-height: 40px; }
+  .controls #startBtn { width: auto; min-width: 260px; min-height: 48px; border-radius: var(--kg1-r-float); background: var(--sig); color: var(--sig-ink); box-shadow: 0 8px 28px rgba(8,24,34,.35); }
+  .play { gap: 6px; padding: 5px; border-radius: var(--kg1-r-float); background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); box-shadow: 0 8px 28px rgba(8,24,34,.3); }
+  .play .btn, .play .seg { border-radius: var(--kg1-r-float); min-height: 40px; }
   .play .btn { border-color: transparent; }
   .play #playBtn { min-width: 104px; }
   .play .grow { padding: 0 22px; background: transparent; }
   .play .seg { border-color: var(--rule); }
   .scene-msg { bottom: auto; top: 12px; }
   .tabs { grid-column: 1; grid-row: 4; order: 0; flex-direction: column; align-self: start; gap: 2px; border: 0; overflow: visible; padding-top: 2px; }
-  .tabs button { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px; min-height: 46px; margin: 0; border: 0; border-radius: 6px; color: var(--muted); font-size: 14px; }
+  .tabs button { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 14px; min-height: 46px; margin: 0; border: 0; border-radius: var(--kg1-r-card); color: var(--muted); font-size: 14px; }
   .tabs button:hover:not([aria-selected="true"]) { background: var(--surface2); color: var(--ink); }
-  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+  .tabs button[aria-selected="true"] { background: var(--kg1-sel-bg); color: var(--kg1-sel-fg); font-weight: 700; }
   .tabs .ic { display: block; flex: none; }
   .panel { grid-column: 2; grid-row: 4; order: 0; padding: 0 4px 28px 0; min-height: 0; }
   .duo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 44px; align-items: start; }
@@ -829,34 +770,34 @@ input[type=range] { accent-color: var(--ink); }
 
 .cs.r i { background: var(--piste-r); }
 .seg-row { max-width: 680px; }
-@media (min-width: 1100px) { #facs { display: grid !important; grid-template-columns: 1fr 1fr; column-gap: 44px; align-items: start; } #facs > .hint { grid-column: 1 / -1; } }
+@media (min-width: 1100px) { #facs { grid-template-columns: 1fr 1fr; column-gap: 44px; align-items: start; } #facs > .hint { grid-column: 1 / -1; } }
 
 /* 施設の行 */
-.fac .bd { background: transparent; border: 1.5px solid var(--ink); color: var(--ink); border-radius: 6px; font-family: var(--f-display); font-weight: 900; }
+.fac .bd { background: transparent; border: 1.5px solid var(--ink); color: var(--ink); border-radius: var(--kg1-r-card); font-family: var(--f-display); font-weight: 900; }
 .fac .nm { font-size: 15px; row-gap: 3px; }
 .fac .nm .pips { flex-basis: 100%; order: 3; gap: 2px; }
 .pips i { width: 8px; height: 8px; border-radius: 1px; background: var(--line); }
 .pips i.on { background: var(--ink); }
-.fac .buy { border-radius: 6px; }
+.fac .buy { border-radius: var(--kg1-r-card); }
 .fac .nt { color: var(--muted); }
 .cols > .card { border-top: 0; padding-top: 0; }
 
 /* ===== v46 指標ダッシュボード・ピン ===== */
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
 @media (min-width:920px){.kpis{grid-template-columns:repeat(4,1fr)}}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 11px 8px;min-width:0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--kg1-r-card);padding:9px 11px 8px;min-width:0}
 .kpi.wide{grid-column:1/-1}
 .kpi .kl{font-size:11px;color:var(--muted);font-weight:700}
 .kpi .kv{font-size:22px;font-weight:700;line-height:1.2;margin-top:2px;color:var(--ink)}
-.kpi .kv small{font-size:12px;font-weight:600;margin-left:2px;color:var(--muted)}
+.kpi .kv small { font-weight:600; color:var(--muted); }
 .kpi.neg .kv{color:var(--piste-r,#c8382e)}
 .kpi .ks{font-size:11px;color:var(--muted);margin-top:3px}
 .spk{display:block;width:100%;height:28px;margin-top:4px}
-.gauge{position:relative;height:8px;border-radius:4px;background:var(--line);margin-top:10px;overflow:visible}
-.gauge i{display:block;height:100%;border-radius:4px;background:var(--ice,#1f6fb5)}
+.gauge{position:relative;height:8px;border-radius:var(--kg1-r-ctl);background:var(--line);margin-top:10px;overflow:visible}
+.gauge i{display:block;height:100%;border-radius:var(--kg1-r-ctl);background:var(--ice,#1f6fb5)}
 .gauge i.full{background:var(--sig,#e8591a)}
 .gauge b{position:absolute;right:0;top:-3px;width:2px;height:14px;background:var(--ink)}
-.mix{display:flex;height:12px;border-radius:3px;overflow:hidden;gap:1px;margin-top:6px}
+.mix{display:flex;height:12px;border-radius:var(--kg1-r-chip);overflow:hidden;gap:1px;margin-top:6px}
 .mix i{display:block;min-width:2px}
 .mixl{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:6px;font-size:11px;color:var(--muted)}
 .mixl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
@@ -864,12 +805,12 @@ input[type=range] { accent-color: var(--ink); }
 .pbtn:not(.on){opacity:.65}
 .pbtn.on{background:var(--sig,#e8591a);color:#fff;border-color:transparent}
 .kpi .kv{white-space:nowrap;display:block;margin-bottom:0;padding:0;border:0}
-.kpi .kv small{display:inline;font-size:12px;margin-left:2px}
+.kpi .kv small { display:inline; font-size:12px; }
 .kpi .kv small{position:static;vertical-align:baseline;float:none;padding:0;margin-left:3px;line-height:1}
 .fac .alt{grid-column:2 / -1;justify-self:start;white-space:nowrap;writing-mode:horizontal-tb;margin-top:2px}
 .play .seg button{padding-left:8px;padding-right:8px;font-size:13px;white-space:nowrap}
 .play .grow,.play #stepBtn{white-space:nowrap}
-@media (max-width:919px){.play{gap:6px}.play .btn{padding-left:12px;padding-right:12px}.play .seg button{padding-left:6px;padding-right:6px;font-size:12px}}
+@media (max-width:919px){.play .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:919px){.play .seg button{padding-left:4px;padding-right:4px;font-size:11.5px;min-width:0}.play #playBtn{padding-left:10px;padding-right:10px}.play .grow{padding-left:8px;padding-right:8px;font-size:13px}.play{gap:4px}}
 .badge.clk{position:absolute;left:10px;top:44px;background:color-mix(in srgb,var(--ink) 82%,transparent);font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.04em}
 .badge.clk[hidden]{display:none}
@@ -887,9 +828,9 @@ input[type=range] { accent-color: var(--ink); }
   header #menuBtn { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); min-height: 36px; }
   header .stats { display: flex; gap: 6px; margin-top: 8px; border: 0 !important; padding: 0; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
   header .stats::-webkit-scrollbar { display: none; }
-  header .stats .tile, header .stats .tile.t-money, header .stats .tile.t-rep { flex: none; display: flex; align-items: baseline; gap: 5px; padding: 3px 10px !important; border: 0 !important; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  header .stats .tile .k { color: rgba(255,255,255,.72); font-size: 10.5px; }
-  header .stats .tile .v, header .stats .tile .v.big { color: #fff; font-size: 13.5px !important; line-height: 1.5; }
+  header .stats .tile, header .stats .tile.t-money, header .stats .tile.t-rep { flex: none; display: flex; align-items: baseline; gap: 5px; padding: 3px 10px !important; border: 0 !important; border-radius: var(--kg1-r-float); background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  header .stats .tile .k { color: rgba(255,255,255,.72); }
+  header .stats .tile .v, header .stats .tile .v.big { color: #fff; line-height: 1.5; }
   header .stats .tile .v.neg { color: #ffb4a8; }
   header .stats .tile .d { display: none !important; }
   header .wx svg { width: 13px; height: 13px; }
@@ -905,13 +846,13 @@ input[type=range] { accent-color: var(--ink); }
   .badge.clk { top: calc(env(safe-area-inset-top, 0px) + 114px); bottom: auto; }
   .zbtn { bottom: 52px; right: 10px; } #pinBtn { display: none; }
   .controls { position: relative; z-index: 5; margin-top: -40px; padding: 0 10px 8px !important; }
-  .controls .play { padding: 4px; border-radius: 999px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgba(8,24,34,.28); }
-  .controls .play .btn, .controls .play .seg { border-radius: 999px; min-height: 36px; }
+  .controls .play { padding: 4px; border-radius: var(--kg1-r-float); background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgba(8,24,34,.28); }
+  .controls .play .btn, .controls .play .seg { border-radius: var(--kg1-r-float); min-height: 36px; }
   .controls .play .seg button { min-height: 36px; min-width: 32px; padding: 0 5px; font-size: 12px; }
   .zbtn { min-height: 36px; padding: 6px 12px; font-size: 12px; }
   .controls .play #playBtn { min-width: 64px; }
   .controls .play .grow { padding: 0 10px; font-size: 13px; }
-  .controls #startBtn { border-radius: 999px; box-shadow: 0 6px 20px rgba(8,24,34,.3); }
+  .controls #startBtn { border-radius: var(--kg1-r-float); box-shadow: 0 6px 20px rgba(8,24,34,.3); }
   .scene-msg { bottom: 84px !important; }
   .toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; pointer-events: none; }
   #app[data-sheet="full"] .controls { margin-top: 0; padding-top: 8px !important; }
@@ -955,16 +896,16 @@ input[type=range] { accent-color: var(--ink); }
 #app.g3d #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
 #app.g3d .scene-wrap::after { display: none; }
 #app.g3d #pinBtn { display: none; }
-#app.g3big .scene-wrap { position: fixed !important; inset: 16px; height: auto !important; z-index: 60; border-radius: 10px; box-shadow: 0 0 0 100vmax rgba(6,14,22,.55), 0 20px 60px rgba(0,0,0,.4); }
+#app.g3big .scene-wrap { position: fixed !important; inset: 16px; height: auto !important; z-index: 60; border-radius: var(--kg1-r-view); box-shadow: 0 0 0 100vmax rgba(6,14,22,.55), 0 20px 60px rgba(0,0,0,.4); }
 #app.g3big .controls { z-index: 61; position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); margin: 0; }
-.g3v { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; display: flex; gap: 0; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(8,24,34,.2); }
+.g3v { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; display: flex; gap: 0; border-radius: var(--kg1-r-card); overflow: hidden; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(8,24,34,.2); }
 .g3v[hidden] { display: none; }
 .g3v button { appearance: none; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 12px; padding: 6px 11px; min-height: 30px; cursor: pointer; }
 .g3v button:first-child { border-left: 0; }
-.g3v button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+.g3v button[aria-pressed="true"] { background: var(--kg1-sel-bg); color: var(--kg1-sel-fg); font-weight: 700; }
 .g3v button:focus-visible { outline: 2px solid var(--ice); outline-offset: -2px; }
 #app:not(.g3d) .g3v { display: none; }
-.g3hint { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 3; padding: 7px 12px; border-radius: 6px; background: rgba(16,24,32,.72); color: #f2f5f8; font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; backdrop-filter: blur(6px); transition: opacity .5s; }
+.g3hint { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 3; padding: 7px 12px; border-radius: var(--kg1-r-card); background: rgba(16,24,32,.72); color: #f2f5f8; font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; backdrop-filter: blur(6px); transition: opacity .5s; }
 .g3hint b { font-weight: 700; color: #fff; }
 .g3hint.off { opacity: 0; }
 #app:not(.g3d) .g3hint { display: none; }
@@ -983,6 +924,71 @@ input[type=range] { accent-color: var(--ink); }
 :root { --bg: #f3f6f7; --surface: #fbfcfc; --surface2: #e6eef0; --ink: #0f2630; --muted: #566b75; --line: #d3dde0; --rule: #b4c4c9; --control-line: #748891; --accent: #1f6fb5; --accent-ink: #ffffff; --sig: #c0440f; --sig-ink: #ffffff; --good: #1f7a5a; --warn: #9e5e00; --bad: #c8382e; --cat-1: #2a9d63; --cat-2: #d33a3a; --cat-3: #0f2630; --hud-surface: rgba(251,252,252,0.88); --scrim: rgba(5,12,20,0.6); --scene-ink: #ffffff; --ice: var(--accent); --pine: var(--good); --piste-g: var(--cat-1); --piste-r: var(--cat-2); --piste-k: var(--cat-3); color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b1820; --surface: #112530; --surface2: #183340; --ink: #e9f2f4; --muted: #93aab3; --line: #22404c; --rule: #38596a; --control-line: #557887; --accent: #6db3ee; --accent-ink: #08202f; --sig: #ff8a4c; --sig-ink: #2a1004; --good: #4fc79b; --warn: #e5b445; --bad: #ff7d6e; --cat-1: #4fc79b; --cat-2: #ff7d6e; --cat-3: #e9f2f4; --hud-surface: rgba(17,30,40,0.84); --scrim: rgba(0,0,0,0.6); --scene-ink: #ffffff; --ice: var(--accent); --pine: var(--good); --piste-g: var(--cat-1); --piste-r: var(--cat-2); --piste-k: var(--cat-3); color-scheme: dark; } }
 :root[data-theme="dark"] { --bg: #0b1820; --surface: #112530; --surface2: #183340; --ink: #e9f2f4; --muted: #93aab3; --line: #22404c; --rule: #38596a; --control-line: #557887; --accent: #6db3ee; --accent-ink: #08202f; --sig: #ff8a4c; --sig-ink: #2a1004; --good: #4fc79b; --warn: #e5b445; --bad: #ff7d6e; --cat-1: #4fc79b; --cat-2: #ff7d6e; --cat-3: #e9f2f4; --hud-surface: rgba(17,30,40,0.84); --scrim: rgba(0,0,0,0.6); --scene-ink: #ffffff; --ice: var(--accent); --pine: var(--good); --piste-g: var(--cat-1); --piste-r: var(--cat-2); --piste-k: var(--cat-3); color-scheme: dark; }
+
+/* ===== v64 KG1 の遊びの変数を通す（2026-12-02） =====
+   角丸・選んだ状態・主ボタン・題字は KG1 の遊びの変数を通す。<html> の data-kg1-* で見た目を差し替えられる。
+   標準の値（soft・ink・gothic）はこれまでの見た目と同じ。 */
+/* KG1 の色以外のトークン（余白・角丸・操作の大きさ・時間） */
+:root {
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 22px;
+  --space-8: 32px;
+  --space-9: 44px;
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-sheet: 8px;
+  --radius-pill: 999px;
+  --tap-touch: 44px;
+  --tap-pointer: 40px;
+  --tap-overlay: 36px;
+  --rail-width: 184px;
+  --panel-width: clamp(400px, 31vw, 580px);
+  --bp-phone: 599px;
+  --bp-tablet: 919px;
+  --bp-wide: 1100px;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-toast: 2600ms;
+  --dur-scene: 2500ms;
+}
+/* 書体：題字は遊びで差し替えられる（data-kg1-display）。本文と数字は土台 */
+:root { --font-display: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif; --f-display: var(--font-display); }
+/* ===== 遊びの変数 / Play variables =====
+   部品はここの変数を通して形・選択・面を決める。ゲームごとに <html> の data-kg1-* で差し替える（play.md）。
+   土台（色の役割・文字の大きさ・操作の大きさ・コントラスト）はここでは変えない。 */
+:root {
+  --kg1-r-ctl: var(--radius-sm); --kg1-r-chip: var(--radius-xs); --kg1-r-card: var(--radius-md);
+  --kg1-r-view: var(--radius-lg); --kg1-r-sheet: var(--radius-sheet); --kg1-r-float: var(--radius-pill);
+  --kg1-sel-bg: var(--ink); --kg1-sel-fg: var(--bg); --kg1-sel-ring: none; --kg1-sel-line: var(--ink);
+  --kg1-pri-bg: var(--ink); --kg1-pri-fg: var(--bg);
+  --kg1-hud: var(--hud-surface); --kg1-hud-blur: blur(10px);
+  --kg1-row-pad: 12px; --kg1-press: translateY(1px); --kg1-ease: ease-out;
+}
+/* 形 / shape：sharp（角ばる）・soft（標準）・round（丸い） */
+[data-kg1-shape="sharp"] { --kg1-r-ctl: 2px; --kg1-r-chip: 2px; --kg1-r-card: 3px; --kg1-r-view: 4px; --kg1-r-sheet: 4px; --kg1-r-float: 4px; }
+[data-kg1-shape="round"] { --kg1-r-ctl: 10px; --kg1-r-chip: 999px; --kg1-r-card: 14px; --kg1-r-view: 18px; --kg1-r-sheet: 20px; --kg1-r-float: 999px; }
+/* 選択 / select：ink（墨で塗る・標準）・accent（操作色で塗る）・outline（2px の墨の枠と太字） */
+[data-kg1-select="accent"] { --kg1-sel-bg: var(--accent); --kg1-sel-fg: var(--accent-ink); --kg1-sel-line: var(--accent); --kg1-pri-bg: var(--accent); --kg1-pri-fg: var(--accent-ink); }
+[data-kg1-select="outline"] { --kg1-sel-bg: var(--surface); --kg1-sel-fg: var(--ink); --kg1-sel-ring: inset 0 0 0 2px var(--ink); }
+/* 情景に重ねる面 / hud：glass（すりガラス・標準）・solid（不透明） */
+[data-kg1-hud="solid"] { --kg1-hud: var(--surface); --kg1-hud-blur: none; }
+/* 密度 / density：cozy（標準）・compact（行の余白を詰める。操作の高さは土台のまま） */
+[data-kg1-density="compact"] { --kg1-row-pad: 8px; }
+/* 動き / motion：calm（標準）・lively（押すと縮む・はずむ出方） */
+[data-kg1-motion="lively"] { --kg1-press: scale(.96); --kg1-ease: cubic-bezier(.34, 1.56, .64, 1); }
+/* 題字 / display：gothic（標準）・maru（丸ゴシック）・mincho（明朝）・pixel（ドット）。本文と数字は変えない */
+[data-kg1-display="maru"] { --font-display: 'Zen Maru Gothic', 'Zen Kaku Gothic New', 'Hiragino Maru Gothic ProN', sans-serif; }
+[data-kg1-display="mincho"] { --font-display: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif; }
+[data-kg1-display="pixel"] { --font-display: 'DotGothic16', 'Zen Kaku Gothic New', monospace; }
+
+
 /* 部品の枠は control-line（KG1 G5） */
 .btn:not(.primary):not(.sig), .seg, .choice, .field input[type=text], .loc, .fnav, #start .loc, #start .scn, .play .seg { border-color: var(--control-line); }
 .seg button + button, .fnav button { border-left-color: var(--control-line); }
@@ -2037,7 +2043,7 @@ function finishSeason(s) {
   const interest = Math.round(s.debt * loanRate(s)), offcost = Math.round(100 + 2.5 * totalUp(s));
   const gy = { inc: 0, upk: 0 };
   s.money += gy.inc - gy.upk - interest - offcost;
-  // 法人税など：利益800万円までは15%、超えた分は30%（実効税率に近い）。赤字は翌期以降に繰り越して相殺できる
+  // 法人税など：利益 800 万円までは 15%、超えた分は 30%（実効税率に近い）。赤字は翌期以降に繰り越して相殺できる
   const pre = st.revenue - st.cost - interest - offcost + gy.inc - gy.upk; let tax = 0;
   if (pre > 0) { const tb = Math.max(0, pre - (s.nol || 0)); s.nol = Math.max(0, (s.nol || 0) - pre); tax = Math.round(0.15 * Math.min(tb, 800) + 0.30 * Math.max(0, tb - 800)); } else s.nol = (s.nol || 0) - pre;
   s.money -= tax;
@@ -2089,10 +2095,10 @@ function newMarket(s) {
 const TRENDS = [
   { id: 'warm', name: '暖冬が続く', yrs: [2, 3], p: 0.11, note: '平年より暖かい冬が続く。雪が少なく、造雪と高温対応の価値が上がる。', fx: { temp: 0.9, snow: 0.88 } },
   { id: 'inbound', name: 'インバウンドの波', yrs: [2, 4], p: 0.10, note: '海外からの客が増え、値上げも受け入れられやすい。外国客の多い立地ほど追い風。', fx: { dem: s => 1.04 + 0.16 * locp(LOCS[s.loc], 'inb'), el: 0.82 } },
-  { id: 'rival', name: '近くに新しいスキー場が開業', yrs: [3, 4], p: 0.08, note: '客の取り合いに。評判が75に届かないと客足が落ちる（評判が低いほど大きく）。', fx: { dem: s => 1 - 0.02 - 0.12 * clamp((75 - s.rep) / 40, 0, 1) } },
+  { id: 'rival', name: '近くに新しいスキー場が開業', yrs: [3, 4], p: 0.08, note: '客の取り合いに。評判が 75に届かないと客足が落ちる（評判が低いほど大きく）。', fx: { dem: s => 1 - 0.02 - 0.12 * clamp((75 - s.rep) / 40, 0, 1) } },
   { id: 'closure', name: '近くのスキー場が閉鎖', yrs: [2, 3], p: 0.07, note: '行き場を失った常連が流れてくる。輸送力と駐車場に余裕があるほど取り込める。', fx: { dem: 1.12 } },
-  { id: 'labor', name: '人手不足', yrs: [2, 3], p: 0.09, note: '時給が上がり、人件費が15%増える。少数精鋭や自動運転が効く。', fx: { wage: 1.15 } },
-  { id: 'power', name: '電気代の高騰', yrs: [2, 3], p: 0.09, note: '造雪の電気代が35%、維持費が6%上がる。造雪の方針の見直しどき。', fx: { power: 1.35, upk: 1.06 } },
+  { id: 'labor', name: '人手不足', yrs: [2, 3], p: 0.09, note: '時給が上がり、人件費が 15%増える。少数精鋭や自動運転が効く。', fx: { wage: 1.15 } },
+  { id: 'power', name: '電気代の高騰', yrs: [2, 3], p: 0.09, note: '造雪の電気代が 35%、維持費が 6%上がる。造雪の方針の見直しどき。', fx: { power: 1.35, upk: 1.06 } },
   { id: 'youth', name: '若者のスキー回帰', yrs: [2, 4], p: 0.07, note: 'SNSで雪山が話題に。集客+4%、ナイター+15%、物販+10%。', fx: { dem: 1.04, night: 1.15, shop: 1.1 } }
 ];
 function trendOf(id) { return TRENDS.find(t => t.id === id); }
@@ -2379,11 +2385,11 @@ const TECHS = [
   { id: 'cable', name: '高速索道の許認可', rp: 4, cost: 1500, desc: '「ゴンドラ」を新設できるようになる' },
   { id: 'cable2', name: '大型索道の許認可', rp: 6, cost: 3000, desc: '「大型ゴンドラ」「ロープウェイ」を新設できる', need: 'cable' },
   { id: 'green', name: '通年観光計画', rp: 3, cost: 500, desc: 'グリーンシーズンの事業が始められる' },
-  // 経営路線：同じ組の研究はどちらか1つしか選べない（規模ランク「地域のスキー場」以上）
+  // 経営路線：同じ組の研究はどちらか 1つしか選べない（規模ランク「地域のスキー場」以上）
   { id: 'lux', ex: 'line', rank: 1, name: '高級リゾート路線', rp: 5, cost: 3000, desc: '値上げしても客が減りにくい（料金への反応 −25%）。宿泊・温泉の単価 +15%。集客 −3%' },
   { id: 'mass', ex: 'line', rank: 1, name: '大衆・ファミリー路線', rp: 5, cost: 2000, desc: '集客 +8%、子ども割引の効果 1.5倍、食事の利用 +10%。料金への反応 +10%' },
-  { id: 'powder', ex: 'snow', rank: 1, name: 'パウダー保全エリア', rp: 4, cost: 1500, desc: '20cm以上の新雪の日は満足度 +6。圧雪の燃料費 −20%' },
-  { id: 'factory', ex: 'snow', rank: 1, need: 'gun', name: '高温対応の造雪設備', rp: 6, cost: 6000, desc: '気温+2℃まで造雪でき、造雪量 +25%。暖冬の年に強い' },
+  { id: 'powder', ex: 'snow', rank: 1, name: 'パウダー保全エリア', rp: 4, cost: 1500, desc: '20 cm以上の新雪の日は満足度 +6。圧雪の燃料費 −20%' },
+  { id: 'factory', ex: 'snow', rank: 1, need: 'gun', name: '高温対応の造雪設備', rp: 6, cost: 6000, desc: '気温+2 ℃まで造雪でき、造雪量 +25%。暖冬の年に強い' },
   { id: 'nfest', ex: 'night', rank: 1, name: 'ナイターイベント（花火・ライトアップ）', rp: 4, cost: 1200, desc: 'ナイターの来場 +25%' },
   { id: 'dawn', ex: 'night', rank: 1, name: '早朝営業（ファーストトラック）', rp: 4, cost: 800, desc: '営業時間の集客効果 +6%、晴れの日は評判が少しずつ上がる' },
   { id: 'passplus', ex: 'sales', rank: 1, name: 'シーズン券の提携販売', rp: 4, cost: 900, desc: 'シーズン券の販売枚数 +40%' },
@@ -2398,7 +2404,7 @@ const TECH_EX = { line: '経営路線', snow: '雪づくり', night: '夜と朝'
 // 研究による集客の倍率（路線・海外直販・共通券・季節キャンペーン）
 function techDem(s) { return (techOn(s, 'mass') ? 1.08 : 1) * (techOn(s, 'lux') ? 0.97 : 1) * (techOn(s, 'intl') ? 1 + 0.2 * locp(LOCS[s.loc], 'inb') : 1) * (techOn(s, 'pass2') ? 1.06 : 1) * (rpOn(s, 'promo') ? 1.05 : 1); }
 function buzzF(s) { return 1 + 0.15 * (s.buzz || 0); }
-/* ---------- 立地ごとの星（その土地らしい3つの目標。1 シーズンで届いたら星。初めての星で開発ポイント+3） ---------- */
+/* ---------- 立地ごとの星（その土地らしい 3つの目標。1 シーズンで届いたら星。初めての星で開発ポイント+3） ---------- */
 const SMET = {
   visitors: { n: '延べ来場', u: '人', v: (s, r) => r.visitors }, profit: { n: '1 シーズンの最終利益', u: '万円', v: (s, r) => r.profit }, rep: { n: 'シーズン終了時の評判', u: '', v: s => s.rep },
   nightV: { n: 'ナイターの延べ来場', u: '人' }, guests: { n: '宿泊者（延べ）', u: '人' }, shop: { n: 'ショップ・物販の売上', u: '万円' }, onsen: { n: '温泉・スパの売上', u: '万円' },
@@ -2425,7 +2431,7 @@ function evalStars(s, r) {
   starDefs(s).forEach(([k, th, lb], i) => { if (!s.starOk[i] && th > 0 && starVal(s, k, r) >= th) { s.starOk[i] = true; got.push(lb); s.rp += 3; addRep(s, 1); log(s, `星を獲得：「${lb}」（${SMET[k].n} ${nf(th)}${SMET[k].u}）。開発ポイント+3。`, 'good'); } });
   return got;
 }
-/* ---------- 開発ポイントの使い道（毎シーズン1回ずつ使える） ---------- */
+/* ---------- 開発ポイントの使い道（毎シーズン 1 回ずつ使える） ---------- */
 const RPACTS = [
   { id: 'train', name: 'スタッフ研修', rp: 2, desc: 'このシーズン、満足度 +3、事故 −20%' },
   { id: 'promo', name: '季節キャンペーンの企画', rp: 2, desc: 'このシーズン、集客 +5%' },
@@ -2443,9 +2449,9 @@ function runRpAct(s, id) {
 /* ---------- 山の拡張：隣の尾根・山頂連結・広域化 ----------
    買ったエリアのコースとリフトが加わる（輸送力・集客・地域の市場の上限が広がる）。維持費もかかる。工事は開幕前に。 */
 const EXPAND = [
-  { name: '第 2エリア：隣の尾根を買収', cost: 18000, up: 18, cap: 900, dem: 1.04, mkt: 1.18, rank: 2, desc: '隣の尾根のコースとリフトを買い取る。輸送力 +900 人/日、集客 +4%、地域の市場の上限 +18%' },
-  { name: '第 3エリア：山頂連結ゴンドラ', cost: 40000, up: 32, cap: 1600, dem: 1.06, mkt: 1.2, rank: 3, tech: 'cable', rep: 3, desc: '山頂どうしをゴンドラでつなぎ、2つの山を滑り回れるようにする。輸送力 +1,600 人/日、集客 +6%、市場の上限 +20%、評判 +3' },
-  { name: '第 4エリア：広域リゾート化', cost: 80000, up: 50, cap: 2400, dem: 1.07, mkt: 1.25, rank: 4, stars: 2, desc: '周りの山を含めた一大リゾートに。輸送力 +2,400 人/日、集客 +7%、市場の上限 +25%' }
+  { name: '第 2 エリア：隣の尾根を買収', cost: 18000, up: 18, cap: 900, dem: 1.04, mkt: 1.18, rank: 2, desc: '隣の尾根のコースとリフトを買い取る。輸送力 +900 人/日、集客 +4%、地域の市場の上限 +18%' },
+  { name: '第 3 エリア：山頂連結ゴンドラ', cost: 40000, up: 32, cap: 1600, dem: 1.06, mkt: 1.2, rank: 3, tech: 'cable', rep: 3, desc: '山頂どうしをゴンドラでつなぎ、2つの山を滑り回れるようにする。輸送力 +1,600 人/日、集客 +6%、市場の上限 +20%、評判 +3' },
+  { name: '第 4 エリア：広域リゾート化', cost: 80000, up: 50, cap: 2400, dem: 1.07, mkt: 1.25, rank: 4, stars: 2, desc: '周りの山を含めた一大リゾートに。輸送力 +2,400 人/日、集客 +7%、市場の上限 +25%' }
 ];
 function expF(s, k) { let f = 1; for (let i = 0; i < (s.exp | 0); i++) f *= EXPAND[i][k] || 1; return f; }
 function expCap(s, storm) { let c = 0; for (let i = 0; i < (s.exp | 0); i++) c += EXPAND[i].cap; return c * (s.cfg.hours / 7) * (storm ? 0.6 : 1); }
@@ -2516,7 +2522,7 @@ function buyTech(s, id) {
   if (!t) return { ok: false, msg: '不明な研究です' };
   if (s.tech[id]) return { ok: false, msg: '研究済みです' };
   if (t.need && !s.tech[t.need]) return { ok: false, msg: `先に「${techOf(t.need).name}」が必要です` };
-  if (t.ex && TECHS.some(x => x.ex === t.ex && x.id !== id && s.tech[x.id])) return { ok: false, msg: `「${TECH_EX[t.ex]}」はどちらか1つしか選べません` };
+  if (t.ex && TECHS.some(x => x.ex === t.ex && x.id !== id && s.tech[x.id])) return { ok: false, msg: `「${TECH_EX[t.ex]}」はどちらか 1つしか選べません` };
   if (t.rank && rankInfo(s).i < t.rank) return { ok: false, msg: `規模ランク「${RANK_NAMES[t.rank]}」が必要です` };
   if (s.rp < t.rp) return { ok: false, msg: '開発ポイントが足りません' };
   if (s.money < t.cost) return { ok: false, msg: '資金が足りません' };
@@ -3077,9 +3083,9 @@ function newScenario(id, name, diff) {
 /* ---------- 実績と総括 ---------- */
 const RANKPT = { S: 4, A: 3, B: 2, C: 1, D: 0 };
 const ACH = [
-  { id: 'star3', n: 'この土地の顔', d: 'ひとつの立地で星を3つそろえる', ok: s => (s.starOk || []).filter(Boolean).length >= 3 },
+  { id: 'star3', n: 'この土地の顔', d: 'ひとつの立地で星を 3つそろえる', ok: s => (s.starOk || []).filter(Boolean).length >= 3 },
   { id: 'expand', n: '山を広げる', d: '山の拡張で新しいエリアを開く', ok: s => (s.exp | 0) >= 1 },
-  { id: 'line', n: '路線を決める', d: '経営路線の研究（どちらか1つ）を選ぶ', ok: s => !!(s.tech && Object.keys(s.tech).some(k => ['lux', 'mass'].includes(k))) },
+  { id: 'line', n: '路線を決める', d: '経営路線の研究（どちらか 1つ）を選ぶ', ok: s => !!(s.tech && Object.keys(s.tech).some(k => ['lux', 'mass'].includes(k))) },
   { id: 'gen2', n: '2周目の支配人', d: '2周目以降のスキー場を経営する', ok: s => (s.gen | 0) >= 2 },
   { id: 'first', n: '初めての黒字', d: 'シーズンの最終利益が黒字になる', ok: s => s.history.some(h => h.profit > 0) },
   { id: 'rankS', n: '文句なしの大成功', d: '評価Sを取る', ok: s => s.history.some(h => h.rank === 'S') },
@@ -3240,10 +3246,10 @@ const STEP = { 300: 300000, 60: 60000, 30: 30000, 15: 15000, 10: 10000, 5: 5000 
 
 /* ---------- 保存 ---------- */
 function save() { try { if (S) S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } gSync(); }
-/* ================= グループ経営（何か所ものスキー場）と2周目 =================
+/* ================= グループ経営（何か所ものスキー場）と 2周目 =================
    グループの記録はセーブとは別に保存する。経営中でないスキー場は時間が止まっている。
-   星の合計で次の立地を開ける（2か所目は星2つ、3か所目は星4つ…）。本部資金で行き来できる。
-   どこかで「10 シーズン＋星3つ」を達成すると名誉認定。2周目は引き継ぎボーナス付きで、目標が15%高く市況の変化も多い。 */
+   星の合計で次の立地を開ける（2 か所目は星 2つ、3 か所目は星 4つ…）。本部資金で行き来できる。
+   どこかで「10 シーズン＋星 3つ」を達成すると名誉認定。2周目は引き継ぎボーナス付きで、目標が 15%高く市況の変化も多い。 */
 const GKEY = 'gelande-group';
 function loadG() { try { const g = JSON.parse(localStorage.getItem(GKEY)); if (g && g.v === 1) { if (!g.res) g.res = {}; if (!g.honors) g.honors = []; return g; } } catch (e) { } return { v: 1, gen: 1, fund: 0, honors: [], res: {} }; }
 function saveG(g) { try { localStorage.setItem(GKEY, JSON.stringify(g)); } catch (e) { } }
@@ -3256,7 +3262,7 @@ function gSync() {
 function gStars(g) { return Object.values(g.res).reduce((a, r) => a + (r.stars || 0), 0); }
 function gNeed(g) { return Object.keys(g.res).length * 2; }
 function gSeed(loc) { return Math.round(LOCS[loc].money * dfOf(S).money * 0.5); }
-// 本部のノウハウ：いまのスキー場で研究済みの基本研究から、価値の高い2つを新しいスキー場へ持っていく
+// 本部のノウハウ：いまのスキー場で研究済みの基本研究から、価値の高い 2つを新しいスキー場へ持っていく
 function gCarry() { return TECHS.filter(t => !t.ex && !t.rank && techOn(S, t.id) && t.id !== 'cable2').sort((a, b) => b.rp - a.rp).slice(0, 2); }
 function gOpen(loc) {
   const g = loadG(); if (g.res[loc]) return { ok: false, msg: 'すでにグループのスキー場です' };
@@ -3290,21 +3296,21 @@ function gNext() {
 function gApplyGen(s) {
   const g = loadG(); s.gen = g.gen || 1; if (s.gen <= 1) return;
   const b = g.bonus || {}; s.money += (b.money || 0) + 1000 * (s.gen - 1); s.rp += 5; ['ai', 'web', 'maint'].forEach(id => { s.tech[id] = true; });
-  log(s, `${s.gen}周目の引き継ぎ：資金 +${nf((b.money || 0) + 1000 * (s.gen - 1))} 万円、研究3つ（気象予測・ネット予約・予防保全）、開発ポイント +5。目標は${Math.round(15 * (s.gen - 1))}%高め。`, 'good');
+  log(s, `${s.gen}周目の引き継ぎ：資金 +${nf((b.money || 0) + 1000 * (s.gen - 1))} 万円、研究 3つ（気象予測・ネット予約・予防保全）、開発ポイント +5。目標は${Math.round(15 * (s.gen - 1))}%高め。`, 'good');
 }
 function groupHTML() {
   if (S.scn) return '<div class="card"><p class="hint" style="margin:0">シナリオでは、グループ経営は使えません。</p></div>';
   const g = loadG(), st = gStars(g), need = gNeed(g), own = Object.keys(g.res), hon = g.honors.filter(h => h.gen === g.gen);
   let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">グループ経営${g.gen > 1 ? `（${g.gen}周目）` : ''}</b><span class="muted small">星の合計 ${st} ・ 本部資金 ${fmtM(g.fund)}</span></div>
     <p class="hint">星の合計で新しい立地を開けます（次は星${need}つ）。経営していないスキー場は時間が止まっています。本部資金で、スキー場どうしでお金を動かせます。</p>
-    <div class="mg-b"><button class="btn small" type="button" data-mg="gsend:1000" ${S.money < 1000 ? 'disabled' : ''}>本部へ1,000 万円送る</button><button class="btn small" type="button" data-mg="gsend:10000" ${S.money < 10000 ? 'disabled' : ''}>1億円送る</button><button class="btn small" type="button" data-mg="gtake:1000" ${g.fund < 1 ? 'disabled' : ''}>本部から1,000 万円受け取る</button><button class="btn small" type="button" data-mg="gtake:999999999" ${g.fund < 1 ? 'disabled' : ''}>全額受け取る</button></div></div>`;
+    <div class="mg-b"><button class="btn small" type="button" data-mg="gsend:1000" ${S.money < 1000 ? 'disabled' : ''}>本部へ 1,000 万円送る</button><button class="btn small" type="button" data-mg="gsend:10000" ${S.money < 10000 ? 'disabled' : ''}>1 億円送る</button><button class="btn small" type="button" data-mg="gtake:1000" ${g.fund < 1 ? 'disabled' : ''}>本部から 1,000 万円受け取る</button><button class="btn small" type="button" data-mg="gtake:999999999" ${g.fund < 1 ? 'disabled' : ''}>全額受け取る</button></div></div>`;
   h += `<h3 class="h">グループのスキー場</h3><div class="stack">` + own.map(k => { const r = g.res[k], cur = k === S.loc;
     return `<div class="card mg"><div class="mg-h"><b>${esc(r.name || '')}</b><span class="muted small">${esc(LOCS[k].name)}</span></div><div class="spec">${'★'.repeat(r.stars || 0)}${'☆'.repeat(3 - (r.stars || 0))}${VS}${r.seasons || 0} シーズン${VS}資金 ${fmtM(r.money || 0)}${VS}${RANK_NAMES[r.rank || 0]}</div>
       ${cur ? '<div class="spec muted">いま経営中</div>' : `<button class="btn small primary" type="button" data-mg="gswitch:${k}">このスキー場へ切り替える</button>`}</div>`; }).join('') + `</div>`;
   const cand = Object.keys(LOCS).filter(k => !g.res[k]);
-  h += `<h3 class="h">新しい立地を開く <span class="muted small">星 ${st} / ${need}</span></h3><p class="hint">出資金は立地の開業資金の半分。本部資金があれば先に充てます。今のスキー場で研究済みの基本研究から2つ（${gCarry().map(t => esc(t.name)).join('・') || 'なし'}）を引き継げます。</p><div class="stack">` + cand.map(k => { const c = gSeed(k), ok = st >= need && S.money + g.fund >= c;
+  h += `<h3 class="h">新しい立地を開く <span class="muted small">星 ${st} / ${need}</span></h3><p class="hint">出資金は立地の開業資金の半分。本部資金があれば先に充てます。今のスキー場で研究済みの基本研究から 2つ（${gCarry().map(t => esc(t.name)).join('・') || 'なし'}）を引き継げます。</p><div class="stack">` + cand.map(k => { const c = gSeed(k), ok = st >= need && S.money + g.fund >= c;
     return `<div class="card mg"><div class="mg-h"><b>${esc(LOCS[k].name)}</b><span class="num muted">出資金 ${nf(c)} 万円</span></div><div class="spec muted">${esc(LOCS[k].tag || '')}</div><button class="btn small primary" type="button" data-mg="gopen:${k}" ${ok ? '' : 'disabled'}>${st < need ? `星があと${need - st}つ` : !ok ? '資金不足' : 'ここに開業する'}</button></div>`; }).join('') + `</div>`;
-  h += `<h3 class="h">名誉認定と2周目</h3><div class="card"><p class="hint" style="margin-top:0">どこかのスキー場で「10 シーズン経営＋その立地の星3つ」を達成すると名誉認定。認定があれば2周目を始められます（いまのスキー場はすべて手放し、資金の1割・研究3つ・開発ポイント5を持って最初から。目標は15%高く、市況の変化も多めになります）。</p>
+  h += `<h3 class="h">名誉認定と 2周目</h3><div class="card"><p class="hint" style="margin-top:0">どこかのスキー場で「10 シーズン経営＋その立地の星 3つ」を達成すると名誉認定。認定があれば 2周目を始められます（いまのスキー場はすべて手放し、資金の 1 割・研究 3つ・開発ポイント 5を持って最初から。目標は 15%高く、市況の変化も多めになります）。</p>
     ${g.honors.length ? `<p class="hint">認定：${g.honors.map(x => `${esc(x.name)}（${x.gen}周目）`).join('、')}</p>` : ''}
     <button class="btn small ${hon.length ? 'primary' : ''}" type="button" data-mg="gnext:1" ${hon.length ? '' : 'disabled'}>${hon.length ? `${g.gen + 1}周目を始める` : 'まだ認定がありません'}</button></div>`;
   return h;
@@ -4993,10 +4999,10 @@ function techCard(t) {
 function researchHTML() {
   const base = TECHS.filter(t => !t.ex && !t.rank), adv = TECHS.filter(t => !t.ex && t.rank);
   let h = `<h3 class="h">研究・開発 <span class="muted small">開発ポイント ${S.rp}</span></h3><div class="stack">` + base.map(techCard).join('') + `</div>`;
-  h += `<h3 class="h">経営の路線 <span class="muted small">各組どちらか1つ・規模「${RANK_NAMES[1]}」から</span></h3>` + Object.keys(TECH_EX).map(k => `<div class="h" style="margin:10px 0 4px;font-size:13px">${TECH_EX[k]}</div><div class="stack">${TECHS.filter(t => t.ex === k).map(techCard).join('')}</div>`).join('');
+  h += `<h3 class="h">経営の路線 <span class="muted small">各組どちらか 1つ・規模「${RANK_NAMES[1]}」から</span></h3>` + Object.keys(TECH_EX).map(k => `<div class="h" style="margin:10px 0 4px;font-size:13px">${TECH_EX[k]}</div><div class="stack">${TECHS.filter(t => t.ex === k).map(techCard).join('')}</div>`).join('');
   h += `<h3 class="h">上級の研究</h3><div class="stack">` + adv.map(techCard).join('') + `</div>`;
-  h += `<h3 class="h">開発ポイントの使い道 <span class="muted small">毎シーズン1回ずつ</span></h3><div class="stack">` + RPACTS.map(a => { const done = rpOn(S, a.id), c = a.cost ? a.cost(S) : 0, ok = !done && S.rp >= a.rp && S.money >= c;
-    return `<div class="card mg"><div class="mg-h"><b>${a.name}</b><span class="num muted">${a.rp}pt${c ? VS + nf(c) + '万円' : ''}</span></div><div class="spec">${a.desc}</div><button class="btn small primary" type="button" data-mg="rpact:${a.id}" ${ok ? '' : 'disabled'}>${done ? '今季は実施済み' : S.rp < a.rp ? 'ポイント不足' : S.money < c ? '資金不足' : '実施する'}</button></div>`; }).join('') + `</div>`;
+  h += `<h3 class="h">開発ポイントの使い道 <span class="muted small">毎シーズン 1 回ずつ</span></h3><div class="stack">` + RPACTS.map(a => { const done = rpOn(S, a.id), c = a.cost ? a.cost(S) : 0, ok = !done && S.rp >= a.rp && S.money >= c;
+    return `<div class="card mg"><div class="mg-h"><b>${a.name}</b><span class="num muted">${a.rp}pt${c ? VS + nf(c) + ' 万円' : ''}</span></div><div class="spec">${a.desc}</div><button class="btn small primary" type="button" data-mg="rpact:${a.id}" ${ok ? '' : 'disabled'}>${done ? '今季は実施済み' : S.rp < a.rp ? 'ポイント不足' : S.money < c ? '資金不足' : '実施する'}</button></div>`; }).join('') + `</div>`;
   return h + `<p class="hint">開発ポイントはシーズン終了時（達成した目標の数）、規模ランクの昇格、この立地の星で増えます。</p>`;
 }
 function starsHTML() {
@@ -5164,8 +5170,9 @@ function renderAll() {
 
 /* ================= モーダル ================= */
 const sheet = $('sheet');
-function openModal() { $('modal').hidden = false; sheet.scrollTop = 0; const hd = sheet.querySelector('h1,h2,h3'); if (hd) { hd.id = hd.id || 'sheetTitle'; sheet.setAttribute('aria-labelledby', hd.id); sheet.removeAttribute('aria-label'); } else { sheet.setAttribute('aria-label', 'お知らせ'); sheet.removeAttribute('aria-labelledby'); } const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
-function closeModal() { $('modal').hidden = true; }
+let modalReturn = null;  // 閉じたら開く前の場所へフォーカスを戻す（KG1 R3）
+function openModal() { if ($('modal').hidden) modalReturn = document.activeElement; $('modal').hidden = false; sheet.scrollTop = 0; const hd = sheet.querySelector('h1,h2,h3'); if (hd) { hd.id = hd.id || 'sheetTitle'; sheet.setAttribute('aria-labelledby', hd.id); sheet.removeAttribute('aria-label'); } else { sheet.setAttribute('aria-label', 'お知らせ'); sheet.removeAttribute('aria-labelledby'); } const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
+function closeModal() { $('modal').hidden = true; const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
 const modalOpen = () => !$('modal').hidden;
 
 function showEvent() {
@@ -5217,7 +5224,7 @@ function showSeasonEnd() {
     ${r.sc ? `<p class="hint"><b>シナリオ「${esc(r.sc.name)}」第 ${r.sc.season}/${r.sc.seasons} シーズン</b><br>${r.sc.checks.map(c => (c.ok ? '達成' : '未達') + '：' + esc(c.label) + '（' + esc(String(c.now)) + '）').join('<br>')}${r.sc.final ? (r.sc.ok ? '<br><b>シナリオクリア！</b> このまま経営を続けられます。' : '<br>今回は未達成。続けて挑戦できます。') : ''}</p>` : ''}
     ${r.scn ? `<p class="hint"><b>再生の目標</b>：第 3 シーズンまでに借入を 0に（いま ${nf(r.scn.debt)} 万円）${r.scn.ok ? ' → 達成！' : r.scn.season >= 3 ? ' → 未達成' : ''}</p>` : ''}
     ${r.stars && r.stars.length ? `<div class="card"><b>星を獲得 ${'★'.repeat(r.stars.length)}</b><p class="hint" style="margin-top:6px">${r.stars.map(esc).join('、')}（この立地の星 ${r.starN} / 3）。開発ポイント +${3 * r.stars.length}。</p></div>` : ''}
-    ${S.honorNew ? (S.honorNew = false, `<div class="card"><b>名誉認定</b><p class="hint" style="margin-top:6px">10 シーズンの経営と、この立地の星3つを達成しました。メニューの「経営」→「グループ」から2周目を始められます。</p></div>`) : ''}
+    ${S.honorNew ? (S.honorNew = false, `<div class="card"><b>名誉認定</b><p class="hint" style="margin-top:6px">10 シーズンの経営と、この立地の星 3つを達成しました。メニューの「経営」→「グループ」から 2周目を始められます。</p></div>`) : ''}
     ${endExtra}
     ${hasGreen(S) ? `<button class="btn primary wide" type="button" data-act="toGreen">グリーンシーズンへ（7/1〜10/31）</button><button class="btn wide" type="button" data-act="nextSeason">夏は営業せず次の準備へ</button>` : `<button class="btn primary wide" type="button" data-act="nextSeason">オフシーズンの準備へ</button>`}`;
   openModal();
@@ -5249,8 +5256,8 @@ function showMenu(confirm) {
     <li>積雪が 20 cm未満になると休業。造雪機は氷点下の日だけ働きます。暖気や雨には要注意。</li>
     <li>資金が破産ライン（ふつう：−1,500 万円）を下回ると閉鎖。苦しいときは借入も手です。難易度は開始時に選びます。</li>
     <li>冬のあとは、通年事業があれば「グリーンシーズン」（7/1〜10/31）を営業できます。</li>
-    <li>研究は基本・経営の路線（どちらか1つ）・上級の3段。余った開発ポイントは研修やキャンペーンに使えます。3 シーズン目からは暖冬続き・近くのスキー場の開業などの市況が数年続き、最適な設定が変わります。</li>
-    <li>規模が大きくなったら「経営」→「ランク・星・拡張」で山を広げられます。立地ごとの星を集めると「グループ」で別の立地も経営でき、10 シーズン＋星3つで名誉認定、2周目に挑めます。利益には法人税などがかかります。</li></ul>
+    <li>研究は基本・経営の路線（どちらか 1つ）・上級の 3段。余った開発ポイントは研修やキャンペーンに使えます。3 シーズン目からは暖冬続き・近くのスキー場の開業などの市況が数年続き、最適な設定が変わります。</li>
+    <li>規模が大きくなったら「経営」→「ランク・星・拡張」で山を広げられます。立地ごとの星を集めると「グループ」で別の立地も経営でき、10 シーズン＋星 3つで名誉認定、2周目に挑めます。利益には法人税などがかかります。</li></ul>
     ${confirm ? `<p><b>いまのスキー場のデータは消えます。本当にやり直しますか？</b></p><button class="btn primary wide" type="button" data-act="restart">はい、最初からやり直す</button>` : `<button class="btn wide" type="button" data-act="askRestart">最初からやり直す</button>`}
     <button class="btn wide" type="button" data-act="ach">実績と記録</button>
     <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button></div>
@@ -5333,7 +5340,7 @@ function buildScns() {
   $('scns').innerHTML = SCENARIOS.map(sc => { const on = pickMode === 'scn:' + sc.id; return `<button type="button" class="scn" role="radio" aria-checked="${on}" data-scn="${sc.id}"><span class="s1"><b>${sc.name}</b><em>${LOCS[sc.loc].area}・${sc.seasons} シーズン</em></span><span class="s2">${sc.desc}</span><span class="s3">${sc.goals.map(g => `<span>${esc(g.label)}</span>`).join('')}</span></button>`; }).join('');
 }
 function renderStart() {
-  { const g = loadG(), el = $('genNote'); if (el) { el.hidden = !(g.gen > 1); if (g.gen > 1) el.innerHTML = `<b>${g.gen}周目</b>：資金 +${nf(((g.bonus && g.bonus.money) || 0) + 1000 * (g.gen - 1))} 万円、研究3つ、開発ポイント +5 で始まります。目標は${15 * (g.gen - 1)}%高く、市況の変化も多めです。`; } }
+  { const g = loadG(), el = $('genNote'); if (el) { el.hidden = !(g.gen > 1); if (g.gen > 1) el.innerHTML = `<b>${g.gen}周目</b>：資金 +${nf(((g.bonus && g.bonus.money) || 0) + 1000 * (g.gen - 1))} 万円、研究 3つ、開発ポイント +5 で始まります。目標は${15 * (g.gen - 1)}%高く、市況の変化も多めです。`; } }
   const m = isScn() ? 'scn' : pickMode;
   document.querySelectorAll('#modes button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === m)));
   $('modeDesc').textContent = MODE_D[m];
@@ -5701,7 +5708,7 @@ const FACE = { hokkaido: 'E', hk_furano: 'E', hk_sapporo: 'N', nagano: 'W', ng_h
 const NBR = { ng_shiga: 1, ng_hakuba: 0.6, yg_zao: 0.6, hokkaido: 0.5, nagano: 0.2 };
 const regOf = () => { const k = (G && G.S && G.S.loc) || 'nagano', RG = REG[k] || REG.nagano; if (!RG._k) { const g = G.LOCGEO && G.LOCGEO[k]; RG._k = 1; if (g) RG.hk = clamp((g.top - g.base) / 900, 0.36, 1.25) * (k === 'ng_shiga' ? 0.95 : 1); RG.face = FACE[k] || 'S'; RG.nbr = NBR[k] || 0; RG.key = k; } return RG; };
 // 隣のスキー場のコース（志賀・白馬・蔵王・ニセコ）：横の山肌に白い帯
-function nbrRun(X, Z, y) { const RG = regOf(), ex = (G.S && G.S.exp) | 0, k = Math.max(RG.nbr || 0, [0, 0.75, 1, 1.25][ex] || 0); if (!k || Math.abs(X) < 520 || y < 25) return false; if (ex === 1 && !(RG.nbr) && X < 0) return false; const b = Math.abs(Math.sin((X + fbm(X * 0.003, Z * 0.003, 2) * 120) * 0.019)); return b < 0.06 * k + 0.01 && fbm(X * 0.002 + 5, 3, 2) > -0.1; } // 山を拡張すると隣の尾根にもコースが広がる（第2エリアは片側、第3以降は両側）
+function nbrRun(X, Z, y) { const RG = regOf(), ex = (G.S && G.S.exp) | 0, k = Math.max(RG.nbr || 0, [0, 0.75, 1, 1.25][ex] || 0); if (!k || Math.abs(X) < 520 || y < 25) return false; if (ex === 1 && !(RG.nbr) && X < 0) return false; const b = Math.abs(Math.sin((X + fbm(X * 0.003, Z * 0.003, 2) * 120) * 0.019)); return b < 0.06 * k + 0.01 && fbm(X * 0.002 + 5, 3, 2) > -0.1; } // 山を拡張すると隣の尾根にもコースが広がる（第 2 エリアは片側、第 3 以降は両側）
 const PEAKS0 = [[-780, -1150, 380, 700, 460], [60, -1420, 470, 900, 520], [820, -1220, 410, 680, 460], [-1400, -620, 300, 560, 600], [1420, -700, 330, 560, 600]];
 function H(X, Z) { return Hraw(X, Z) * VS; }
 function Hraw(X, Z) {
@@ -6298,7 +6305,7 @@ function buildLifts() {
     let bub = null; if (ty === 'six') { bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(2.9, 2.2, 1.6).translate(0, -3.9, 0.15), new THREE.MeshStandardMaterial({ color: 0xff9640, transparent: true, opacity: 0.38, roughness: 0.05, metalness: 0.1, depthWrite: false }), n); bub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(bub); }
     R.carriers.push({ d, im, gl, bub, N, ang });
   });
-  // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第3エリア以降、第4エリアで反対側にも）
+  // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第 3 エリア以降、第 4 エリアで反対側にも）
   try { const ex = (G.S && G.S.exp) | 0, links = ex >= 3 ? [1, -1] : ex >= 2 ? [1] : [];
     const tm = new THREE.MeshStandardMaterial({ color: 0x8a939b, roughness: 0.5, metalness: 0.6 }), cm = new THREE.LineBasicMaterial({ color: 0x2a2f35 }), cab = new THREE.MeshStandardMaterial({ color: 0xc8382e, roughness: 0.4, metalness: 0.2 });
     links.forEach(sg => { const a = [0, -430], b = [sg * 1380, -720], N = 9, top = []; for (let k = 0; k <= N; k++) { const t = k / N, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t), g = gH(x, z), h = k === 0 || k === N ? 9 : 16; top.push(new THREE.Vector3(x, g + h, z));
@@ -6669,7 +6676,7 @@ window.BGM_DATA = {
  * - 音源は window.BGM_DATA（bgm-data.js、base64 の m4a）から読む。オフラインで動く。
  *
  * 使い方（詳しくは 実装ガイド.md）
- *   BGM.unlock();                 // 最初のタップ／クリックの処理の中で 1 回呼ぶ（iPhone の制約）
+ *   BGM.unlock();                 // 最初のタップ／クリックの処理の中で 1 回呼ぶ（iPhone の制約）
  *   BGM.play('title');            // 場面の曲へ。今の曲の次の小節頭で切り替わる
  *   BGM.setMood(0.7);             // 通常営業（day）の緊張度 0〜1。資金の苦しさに連動させる
  *   BGM.setVolume(0.8); BGM.setMuted(true);
@@ -6699,7 +6706,7 @@ window.BGM_DATA = {
   // テンポが大きく違う組み合わせはクロスフェードでつなぐ（構成表：02 と 04）
   var CROSSFADE_PAIRS = [['day', 'storm']];
 
-  var DEFAULT_FADE_OUT = 1.0;   // 通常の切り替え：前の曲の残響を 1 秒で消す
+  var DEFAULT_FADE_OUT = 1.0;   // 通常の切り替え：前の曲の残響を 1 秒で消す
   var CROSSFADE_TIME = 2.0;     // 02↔04 のクロスフェード時間
   var MOOD_TIME = 1.5;          // 緊張度が変わるときのなめらかさ（秒）
   var AAC_PRIMING = 2112;       // AAC エンコーダが先頭に入れる無音（44.1kHz 時のサンプル数）
@@ -6891,7 +6898,7 @@ window.BGM_DATA = {
   /**
    * 場面の曲を流す。
    * opts.immediate  true なら小節頭を待たずにすぐ切り替える
-   * opts.fade       フェード秒数を指定する（省略時は通常 1 秒、02↔04 は 2 秒のクロスフェード）
+   * opts.fade       フェード秒数を指定する（省略時は通常 1 秒、02↔04 は 2 秒のクロスフェード）
    * opts.restart    同じ曲でも頭から流し直す
    * opts.onEnd      一回ものの曲（resultGood / resultBad）が終わったときに呼ばれる
    */
@@ -6975,5 +6982,34 @@ window.BGM_DATA = {
     _debug: { leadOf: leadOf, smoothSeam: smoothSeam, decode: decode, ctx: function () { return ctx; } }
   };
 })(window);
+</script>
+<script>
+/* v64 KG1 の土台の基準（操作できる・読み上げに伝わる）：
+   O3 タブは矢印キーで移動／シートは Esc で閉じる（「閉じる」があるときだけ。出来事は必ず選ぶので閉じない）
+   R3 シートを開いている間はフォーカスを中に閉じ込める */
+(function () {
+  'use strict';
+  var modal = document.getElementById('modal');
+  if (modal) modal.addEventListener('keydown', function (e) {
+    var sheet = document.getElementById('sheet'); if (!sheet) return;
+    if (e.key === 'Escape') { var c = sheet.querySelector('[data-act="close"]'); if (c) { e.preventDefault(); e.stopPropagation(); c.click(); } return; }
+    if (e.key !== 'Tab') return;
+    var f = [].slice.call(sheet.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function (x) { return x.offsetParent; });
+    if (!f.length) return;
+    var a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === a || !sheet.contains(document.activeElement))) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && (document.activeElement === z || !sheet.contains(document.activeElement))) { e.preventDefault(); a.focus(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var list = t.closest('[role="tablist"], .subtabs'); if (!list || t.tagName !== 'BUTTON') return;
+    var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' };
+    if (!(e.key in keys)) return;
+    var bs = [].slice.call(list.querySelectorAll('button')).filter(function (b) { return !b.hidden && b.offsetParent && !b.disabled; });
+    var i = bs.indexOf(t); if (i < 0) return;
+    var k = keys[e.key], n = k === 'first' ? 0 : k === 'last' ? bs.length - 1 : (i + k + bs.length) % bs.length;
+    e.preventDefault(); bs[n].focus(); bs[n].click();
+  });
+})();
 </script>
 </body></html>
