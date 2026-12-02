@@ -968,6 +968,17 @@ input[type=range] { accent-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .g3lens, .g3white { transition: none; } }
 @media (min-width: 1100px) { #app.g3d .scene-wrap { height: clamp(250px, 44vh, 540px); } }
 @media (min-width: 1100px) and (max-height: 760px) { #app.g3d .scene-wrap { height: clamp(220px, 40vh, 420px); } }
+
+/* ===== v62 KG1 の決まりを反映（2026-12-02） =====
+   要対応の色と注意の色を、文字が 4.5:1 で読める濃さに（KG1 G4）
+   ボタン・セグメント・選択肢・入力欄の枠を、地に対して 3:1 で見える濃さに（KG1 G5） */
+:root { --sig: #c0440f; --warn: #9e5e00; --control-line: #748891; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sig: #ff8a4c; --warn: #e5b445; --control-line: #557887; } }
+:root[data-theme="dark"] { --sig: #ff8a4c; --warn: #e5b445; --control-line: #557887; }
+.btn:not(.primary):not(.sig), .seg, .choice, .field input[type=text], .loc, .fnav, #start .loc, #start .scn, .play .seg { border-color: var(--control-line); }
+.seg button + button, .fnav button { border-left-color: var(--control-line); }
+.btn:not(.primary):not(.sig):hover:not(:disabled) { border-color: var(--ink); }
+.gauge i.full, .pbtn.on { background: var(--sig); }
 </style>
 <div id="app">
   <div class="col-left">
