@@ -3363,41 +3363,68 @@ const SND = (() => {
    タイトル → 開業準備・オフ（plan）→ 通常営業（day、資金が破産ラインに近いほど緊張の層が入る）
    吹雪（storm）・ナイター（night、1 日 30 秒以上の速さのとき）・判断を迫る出来事（event）・再生モード（rescue）
    シーズン終了は好成績／低迷の一回もの → 終わったら plan。閉鎖は closure、再生成功・10 シーズン完走は reborn。 */
-const BGMS = { want: null, end: null, endKey: '' };
+/* 曲の切り替え方（雑にならないように）
+   ・場面の判定がしばらく続いてから切り替える（出来事は 2.5 秒、ほかは 4 秒）。一度流した曲は最低 12 秒は続ける
+   ・吹雪はその日の天気で決め、ナイターは夜が 25 秒以上続くときだけ（速い設定では夜を流さない）
+   ・近い曲どうし（通常営業↔吹雪・再生）は重ねて入れ替え、それ以外は今の曲を 2 秒かけて消し、少し間をおいて次の曲を頭から
+   ・閉鎖・シーズン終了などの節目は待たずに切り替える */
+const BGMS = { want: null, end: null, endKey: '', cur: null, since: 0, cand: null, candT: 0, gap: 0 };
+const BGM_NEAR = [['day', 'storm'], ['day', 'rescue'], ['storm', 'rescue']];
+function bgmNight() {
+  if (!S || lvOf(S, 'lights') <= 0 || typeof SCN === 'undefined' || SCN.hv == null) return false;
+  const [h0, h1] = dayWin(); let h = SCN.hv < h0 - 2 ? SCN.hv + 24 : SCN.hv; const nEnd = Math.min(h1, 22.5);
+  if (h < 17.5 || h >= nEnd) return false;
+  return (nEnd - h) / (h1 - h0) * STEP[speed] >= 25000 || BGMS.cur === 'night';   // 夜が 25 秒以上続くときだけ（流れ始めたら夜の間は続ける）
+}
 function bgmScene() {
-  if (!S || !$('start').hidden) return 'title';
-  if (S.phase === 'over') return 'closure';
-  if (S.phase === 'end') return BGMS.end || 'plan';
-  if (S.phase === 'pre' || S.phase === 'gend') return 'plan';
-  if (S.phase === 'green') return 'green';
-  if (S.pendingEvent) return 'event';
-  if (S.mode === 'rescue' && S.season <= 3 && S.debt > 0) return 'rescue';
-  const w = (typeof SCN !== 'undefined' && SCN.w) || curWeather();
-  if (w === 'blizzard') return 'storm';
-  if (lvOf(S, 'lights') > 0 && STEP[speed] >= 15000 && typeof SCN !== 'undefined' && SCN.hv != null && (SCN.hv >= 17.4 || SCN.hv < 6)) return 'night';
-  return 'day';
+  if (!S || !$('start').hidden) return ['title', 1];
+  if (S.phase === 'over') return ['closure', 2];
+  if (S.phase === 'end') return [BGMS.end || 'plan', 1];
+  if (S.phase === 'pre' || S.phase === 'gend') return ['plan', 1];
+  if (S.phase === 'green') return ['green', 1];
+  if (S.pendingEvent && modalOpen()) return ['event', 0];
+  const base = S.mode === 'rescue' && S.season <= 3 && S.debt > 0 ? 'rescue' : 'day';
+  if (curWeather() === 'blizzard' && S.last && S.last.open !== undefined) return ['storm', 0];
+  if (bgmNight()) return ['night', 0];
+  return [base, 0];
+}
+// 実際に曲を変える：近い曲は重ねて、遠い曲はいったん消して間をおいてから
+function bgmGo(sc, opts) {
+  const b = window.BGM; if (!b) return; const from = BGMS.cur; BGMS.cur = sc; BGMS.since = performance.now(); clearTimeout(BGMS.gap);
+  if (opts && opts.now) { b.play(sc, opts.play); return; }
+  if (!from || BGM_NEAR.some(p => (p[0] === from && p[1] === sc) || (p[1] === from && p[0] === sc))) { b.play(sc, from ? { fade: 3 } : undefined); return; }
+  b.stop(2); BGMS.gap = setTimeout(() => { if (BGMS.cur === sc) b.play(sc, { immediate: true, restart: true }); }, 2600);
 }
 function bgmTick() {
   const b = window.BGM; if (!b || !SND.isUnlocked()) return;
   try {
     if (S && S.phase === 'season') {
       const perDay = S.day > 0 ? S.stats.cost / S.day : 200, room = S.money - dfOf(S).bk;
-      b.setMood(clamp(1 - room / Math.max(1, perDay * 30), 0, 1)); // 破産ラインまでの余裕が 1 か月分の費用を切ると緊張が入り始める
+      b.setMood(clamp(1 - room / Math.max(1, perDay * 30), 0, 1)); // 破産ラインまでの余裕が 1 か月分の費用を切ると緊張が入り始める
       const len = seasonLength(S);
       if (S.forecast && S.forecast.slice(0, 3).some(f => f && f.w === 'blizzard')) b.preload('storm');
+      if (S.last && S.last.open && lvOf(S, 'lights') > 0) b.preload('night');
       if (S.day >= len - 5) b.preload(['resultGood', 'resultBad']);
     }
-    const sc = bgmScene(); if (sc !== BGMS.want) { BGMS.want = sc; b.play(sc, sc === 'closure' ? { immediate: true } : undefined); }
+    let [sc, pri] = bgmScene(); const now = performance.now(), ph = S ? S.phase : 'title';
+    if (ph !== BGMS.ph) { BGMS.ph = ph; BGMS.phT = now; } if (now - (BGMS.phT || 0) < 1500 && pri < 1) pri = 1;   // 開幕などの区切りの直後は待たずに切り替える
+    BGMS.want = sc;
+    if (sc === BGMS.cur) { BGMS.cand = null; return; }
+    if (pri >= 1) { BGMS.cand = null; bgmGo(sc, pri >= 2 ? { now: true, play: { immediate: true } } : null); return; }   // 節目は待たない
+    if (BGMS.cand !== sc) { BGMS.cand = sc; BGMS.candT = now; return; }
+    const settle = sc === 'event' ? 2500 : 4000, dwell = BGMS.cur === 'event' || BGMS.cur === 'night' ? 0 : 12000;
+    if (now - BGMS.candT >= settle && now - BGMS.since >= dwell) { BGMS.cand = null; bgmGo(sc); }
   } catch (e) { }
 }
 // シーズン終了の曲：好成績（A・S）か低迷か。再生モードの目標達成と 10 シーズン完走は reborn
 function bgmSeasonEnd(r, ten) {
   const b = window.BGM; if (!b || !SND.isUnlocked() || !r) return;
   const key = S.season + '|' + S.phase; if (BGMS.endKey === key) return; BGMS.endKey = key;
-  if ((r.scn && r.scn.ok) || ten) { BGMS.end = 'reborn'; BGMS.want = 'reborn'; b.play('reborn'); return; }
+  if ((r.scn && r.scn.ok) || ten) { BGMS.end = 'reborn'; BGMS.want = 'reborn'; bgmGo('reborn'); return; }
   const sc = r.rank === 'S' || r.rank === 'A' ? 'resultGood' : 'resultBad';
   BGMS.end = sc; BGMS.want = sc;
-  b.play(sc, { immediate: true, fade: 1.5, onEnd: () => { if (BGMS.end === sc) { BGMS.end = 'plan'; bgmTick(); } } });
+  // 結果の曲は一回もの：前の曲を 1.5 秒で消してから頭から。終わったら少し余韻をおいて計画の曲へ
+  bgmGo(sc, { now: true, play: { immediate: true, fade: 1.5, onEnd: () => { if (BGMS.end === sc) setTimeout(() => { if (BGMS.end === sc) { BGMS.end = 'plan'; bgmTick(); } }, 2500); } } });
 }
 setInterval(bgmTick, 400);
 document.addEventListener('input', e => { if (e.target && e.target.id === 'bgmVol') { SND.setVol(+e.target.value / 100); const o = $('bgmVolO'); if (o) o.textContent = e.target.value + '%'; } });
@@ -3504,7 +3531,7 @@ function slowHour() {
 }
 // 速さを変えた直後：見えている時刻がなるべく変わらないように、その日の進み具合を合わせる
 function keepHour(hv) { if (hv == null) return; const [h0, h1] = dayWin(); let h = hv < h0 - 2 ? hv + 24 : hv; dayF = clamp((h - h0) / (h1 - h0), 0, 0.9999); acc = dayF * STEP[speed]; }
-window.__setDayF = v => { dayF = v; }; window.__cutT = () => cutT; window.__dbgSk = () => JSON.stringify(skiers.reduce((a, s) => (a[s.st] = (a[s.st] || 0) + 1, a), {}));
+window.__setDayF = v => { dayF = v; acc = v * STEP[speed]; }; window.__cutT = () => cutT; window.__dbgSk = () => JSON.stringify(skiers.reduce((a, s) => (a[s.st] = (a[s.st] || 0) + 1, a), {}));
 function hourPh(h) { const hh = h < 5.5 ? h + 24 : h; return hh <= 18 ? (hh - 5.5) / 12.5 * 0.62 : 0.62 + (hh - 18) / 11.5 * 0.38; }
 const smoothS = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 function hashS(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
