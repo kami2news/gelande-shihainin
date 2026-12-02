@@ -1142,7 +1142,7 @@ input[type=range] { accent-color: var(--ink); }
       <p class="st-lead">雪と天気と人の流れを読みながら、小さなスキー場を育てる。12月1日の開幕から3月末までの121日間が、1シーズンです。</p>
       <button class="st-cont" id="contBtn" type="button" hidden><span>続きから遊ぶ</span><small id="contSub">前回のセーブデータ</small></button>
       <div class="field"><label for="inName">スキー場の名前</label><input type="text" id="inName" maxlength="16" value="ましろ高原スキー場" autocomplete="off"></div>
-      <div class="field"><span class="lb" id="dfLb">難易度</span><div class="seg wide" id="diffs" role="group" aria-labelledby="dfLb"><button type="button" data-diff="easy" aria-pressed="false">やさしい</button><button type="button" data-diff="normal" aria-pressed="true">ふつう</button><button type="button" data-diff="hard" aria-pressed="false">むずかしい</button><button type="button" data-diff="real" aria-pressed="false">リアル</button></div><p class="hint" id="diffDesc">標準の難しさ。索道の検査・大規模改修（建設費の10%）、設備への固定資産税0.6%、国内客の緩やかな減少あり。設置12年のリフトから開始</p></div>
+      <div class="field"><span class="lb" id="dfLb">難易度</span><div class="seg wide" id="diffs" role="group" aria-labelledby="dfLb"><button type="button" data-diff="easy" aria-pressed="false">やさしい</button><button type="button" data-diff="normal" aria-pressed="true">ふつう</button><button type="button" data-diff="hard" aria-pressed="false">むずかしい</button><button type="button" data-diff="real" aria-pressed="false">リアル</button></div><p class="hint" id="diffDesc">標準の難しさ。全項目を自分で調整（1日券は「おまかせ」も可、平日割引も使える）。設備の維持費−20%。索道の検査・大規模改修（建設費の10%）、設備への固定資産税0.6%、国内客の緩やかな減少あり。設置12年のリフトから開始</p></div>
     </div>
     <div class="st-pick">
       <div class="field"><span class="lb" id="mLb">はじめ方</span><div class="seg wide" id="modes" role="group" aria-labelledby="mLb"><button type="button" data-mode="normal" aria-pressed="true">新規開業</button><button type="button" data-mode="rescue" aria-pressed="false">再生</button><button type="button" data-mode="scn" aria-pressed="false">シナリオ</button></div><p class="hint" id="modeDesc"></p></div>
@@ -1166,10 +1166,10 @@ input[type=range] { accent-color: var(--ink); }
 /* ===== ENGINE: DOMに触れない純粋な経営シミュレーション ===== */
 let R = Math.random;
 const DIFF = {
-  easy:   { simple: true, n: 'やさしい', money: 1.25, dem: 1.04, cost: 0.95, goal: 1, brk: 0.85, bk: -2500, rate: -0.01, decay: 0.98, ovh: 0, insp: 0, ptax: 0, drift: 0, rem: -0.5, sub: 0.5, subAge: 20, age: 8, d: '資金+25%、集客+4%、費用−5%、故障−15%、目標は標準、破産ライン−2,500万円。調整できる項目を絞り、レンタルの仕入れはおまかせ（あとで全項目の表示に切替可）' },
-  normal: { n: 'ふつう', money: 1, dem: 1, cost: 1, goal: 1, brk: 1, bk: -1500, rate: 0, decay: 0.97, ovh: 0.10, insp: 0.005, ptax: 0.006, drift: 0.5, rem: 0.04, sub: 0.4, subAge: 22, age: 12, d: '標準の難しさ。索道の検査・大規模改修（建設費の10%）、設備への固定資産税0.6%、国内客の緩やかな減少あり。設置12年のリフトから開始' },
-  hard:   { n: 'むずかしい', money: 0.9, dem: 0.98, cost: 1.02, goal: 1.05, brk: 1.15, bk: -1000, rate: 0.01, decay: 0.955, ovh: 0.15, insp: 0.008, ptax: 0.012, drift: 1, rem: 0.08, sub: 0.33, subAge: 25, age: 15, d: '索道の大規模改修15%、固定資産税1.2%、国内客は年−1.5%、設置15年のリフトから開始。資金−15%、集客−3%、費用+4%、故障+15%、金利+1pt、目標は1.05倍、破産ライン−1,000万円' },
-  real:   { n: 'リアル', money: 0.85, dem: 0.975, cost: 1.03, goal: 1.1, brk: 1.2, bk: -1000, rate: 0.015, decay: 0.95, ovh: 0.18, insp: 0.01, ptax: 0.014, drift: 1.3, rem: 0.10, sub: 0, subAge: 99, age: 17, d: '実際の経営環境にいちばん近い設定。大規模改修18%・検査1%、固定資産税1.4%、国内客は年−2%、補助金なし、築17年のリフトから開始。資金−15%、費用+3%、故障+20%、金利+1.5pt。多くのスキー場が苦しい現実を体験できます' }
+  easy:   { upk: 0.6, simple: true, n: 'やさしい', money: 1.25, dem: 1.04, cost: 0.95, goal: 1, brk: 0.85, bk: -2500, rate: -0.01, decay: 0.98, ovh: 0, insp: 0, ptax: 0, drift: 0, rem: -0.5, sub: 0.5, subAge: 20, age: 8, d: '資金+25%、集客+4%、費用−5%、設備の維持費−40%、故障−15%、破産ライン−2,500万円。触るのは料金・ナイター券・営業時間・広告・圧雪・造雪の6項目と「1日券おまかせ」だけで、ほかとレンタルの仕入れはおまかせ（あとで全項目の表示に切替可）' },
+  normal: { upk: 0.8, n: 'ふつう', money: 1, dem: 1, cost: 1, goal: 1, brk: 1, bk: -1500, rate: 0, decay: 0.97, ovh: 0.10, insp: 0.005, ptax: 0.006, drift: 0.5, rem: 0.04, sub: 0.4, subAge: 22, age: 12, d: '標準の難しさ。全項目を自分で調整（1日券は「おまかせ」も可、平日割引も使える）。設備の維持費−20%。索道の検査・大規模改修（建設費の10%）、設備への固定資産税0.6%、国内客の緩やかな減少あり。設置12年のリフトから開始' },
+  hard:   { upk: 0.95, n: 'むずかしい', money: 0.9, dem: 0.98, cost: 1.02, goal: 1.05, brk: 1.15, bk: -1000, rate: 0.01, decay: 0.955, ovh: 0.15, insp: 0.008, ptax: 0.012, drift: 1, rem: 0.08, sub: 0.33, subAge: 25, age: 15, d: '全項目を自分で調整（おまかせなし）。平日割引で平日の客足をつくるのが鍵。索道の大規模改修15%、固定資産税1.2%、国内客は年−1.5%、設置15年のリフトから開始。資金−10%、集客−2%、費用+2%、維持費−5%、故障+15%、金利+1pt、目標は1.05倍、破産ライン−1,000万円' },
+  real:   { upk: 1.0, n: 'リアル', money: 0.85, dem: 0.975, cost: 1.03, goal: 1.1, brk: 1.2, bk: -1000, rate: 0.015, decay: 0.95, ovh: 0.18, insp: 0.01, ptax: 0.014, drift: 1.3, rem: 0.10, sub: 0, subAge: 99, age: 17, d: '実際の経営環境にいちばん近い設定。全項目を自分で調整（おまかせなし）。大規模改修18%・検査1%、固定資産税1.4%、国内客は年−2%、補助金なし、築17年のリフトから開始。資金−15%、集客−2.5%、費用+3%、故障+20%、金利+1.5pt、目標は1.1倍。うまく回しても赤字の年が出る、多くのスキー場の現実を体験できます' }
 };
 function dfOf(s) { return DIFF[s && s.diff] || DIFF.normal; }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1438,7 +1438,7 @@ const MAINT = [
 const CFG_DEF = {
   price:  [2000, 9000, 5500], night: [1000, 5000, 3000], kids: [0, 40, 20], park: [0, 2000, 0],
   food:   [70, 140, 100], lesson: [70, 150, 100], lodgeP: [70, 140, 100],
-  hours:  [6, 9, 7], groom: [0, 2, 1], gun: [0, 2, 1], staff: [0, 2, 1], ad: [0, 40, 0], pass: [0, 80000, 0], reserve: [0, 30, 0], gprice: [70, 150, 100]
+  hours:  [6, 9, 7], groom: [0, 2, 1], gun: [0, 2, 1], staff: [0, 2, 1], ad: [0, 40, 0], pass: [0, 80000, 0], reserve: [0, 30, 0], gprice: [70, 150, 100], wkd: [0, 40, 0], auto: [0, 1, 0]
 };
 const STAFF = [
   { n: '少数精鋭', cost: 0.9, sat: -4, inc: 0.012, dem: 0.96 }, { n: '標準', cost: 1.0, sat: 0, inc: 0.005, dem: 1 }, { n: '手厚い', cost: 1.10, sat: 4, inc: 0.0015, dem: 1.06 }
@@ -1718,6 +1718,7 @@ function newState(loc, name, mode, diff) {
     rp: 3, tech: {}, spons: [], green: {}, tourn: {}, rankMax: 0, mode: mode === 'rescue' ? 'rescue' : 'normal', diff: DIFF[diff] ? diff : 'normal', pass: null, reserve: 0
   };
   s.money = Math.round(s.money * dfOf(s).money);
+  if (s.diff === 'easy') s.cfg.auto = 1; // やさしいは1日券の値付けをおまかせで始める
   if (s.mode === 'rescue') {
     s.money = Math.round(L.money * 0.45 * dfOf(s).money); s.debt = 7000; s.rep = 22;
     s.lifts = [{ id: 1, type: 'pair', on: true, spd: 1, down: 0, age: 24 }, { id: 2, type: 'rope', on: true, spd: 1, down: 0, age: 30 }]; s.nextLift = 3;
@@ -1814,7 +1815,8 @@ function simulateDay(s) {
   const repF = 0.55 + s.rep / 100;
   const kd = c.kids / 100, hoursF = 0.7 + 0.3 * c.hours / 7, adF = 1 + 0.2 * (1 - Math.exp(-c.ad / 25)), parkF = 1 - c.park / 10000 * 0.7;
   const carpets = s.lifts.filter(l => l.type === 'carpet').length, carpetF = 1 + Math.min(2, carpets) * 0.03;
-  const D0 = ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * info.sm * WX[w].d * snowF * priceF * repF *
+  const wkdF = info.tag === '平日' && knobOK(s, 'wkd') ? 1 - (c.wkd | 0) / 100 : 1; // 平日割引：平日の1日券を値引きして平日の客足を増やす（平日は休みを取りにくいので効きは控えめ）
+  const D0 = ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
     FAC.course.val[s.lv.course] * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * (0.9 + R() * 0.2);
   const MKT = 7000 * L.demand * (1 + 0.3 * locp(L, 'inb')); // 地域の市場規模。大きくなるほど伸びが鈍る
   const pz = s.pass && s.pass.sold ? s.pass : null;
@@ -1837,7 +1839,7 @@ function simulateDay(s) {
   // 売上
   const tk = modMul(s, 'ticket');
   const passV = pz ? Math.min(Math.round(dayV), passDem) : 0;
-  const ticket = Math.max(0, Math.round(dayV) - passV) * c.price / 10000 * ECON.TKY * tk * (techOn(s, 'web') ? 1.04 : 1) * (1 - 0.25 * kd);
+  const ticket = Math.max(0, Math.round(dayV) - passV) * c.price * wkdF / 10000 * ECON.TKY * tk * (techOn(s, 'web') ? 1.04 : 1) * (1 - 0.25 * kd);
   const night = Math.round(nightV) * c.night / 10000 * ECON.TKY * tk;
   const park = V * 0.7 * c.park / 10000;
   const foodCap = FAC.restaurant.cap[s.lv.restaurant], fp = c.food / 100;
@@ -1883,7 +1885,7 @@ function simulateDay(s) {
   ORDER.forEach(id => { if (id === 'lights' && !open) return; upk += FAC[id].up * lvOf(s, id); });
   s.lifts.forEach(l => { upk += liftUp(s, l); });
   upk += s.lv.groomer * GROOM[c.groom].fuel;
-  upk = Math.max(0, upk) * ECON.UPK * (techOn(s, 'eco') ? 0.93 : 1); if (!open) upk *= 0.4;
+  upk = Math.max(0, upk) * ECON.UPK * dfOf(s).upk * (techOn(s, 'eco') ? 0.93 : 1); if (!open) upk *= 0.4;
   upk += assetBase(s) * dfOf(s).ptax / seasonLength(s); // 償却資産税・資産保険（資産の0〜1.4%/年、難易度で変わる）
   const power = (running ? gl * 4 * (gMax ? 1.6 : 1) : 0) * modMul(s, 'power') * (techOn(s, 'gun') ? 0.8 : 1);
   const ad = open ? c.ad * 0.3 : 0; // 広告宣伝費（実際は売上の2〜4%程度）
@@ -1952,6 +1954,7 @@ function rollEvent(s, len) {
 function advanceDay(s) {
   if (simpleOn(s)) autoRental(s);
   const r = simulateDay(s);
+  if (s.cfg.auto && knobOK(s, 'auto')) autoPrice(s, r);
   tickMorale(s, r); genVoice(s, r);
   s.day++;
   s.forecast.shift();
@@ -2670,6 +2673,12 @@ function finishGreen(s) {
 
 /* かんたん表示（やさしい）：調整項目を絞り、レンタル在庫は自動で補充 */
 function simpleOn(s) { return s.diff === 'easy' && !s.adv; }
+// 難易度ごとに触れる項目：やさしいは要点だけ（＋料金おまかせ）、ふつうは全部（＋おまかせ）、むずかしい・リアルは全部＋平日割引で、おまかせは無し
+const KNOBS = { easy: { only: ['price', 'night', 'hours', 'ad', 'groom', 'gun', 'auto'], no: ['wkd'] }, normal: { no: [] }, hard: { no: ['auto'] }, real: { no: ['auto'] } };
+function knobOK(s, id) { const k = KNOBS[(s && s.diff) || 'normal'] || KNOBS.normal; return !k.no.includes(id); }
+function knobSimple(id) { return KNOBS.easy.only.includes(id); }
+// 料金おまかせ：前日の混み具合を見て1日券を100円ずつ動かす（混雑なら上げ、空いていれば下げる）
+function autoPrice(s, r) { if (!r || !r.open) return; const p = s.cfg.price; if (r.ratio > 1.12 && p < 7500) setCfg(s, 'price', p + 100); else if (r.ratio < 0.62 && p > 3800) setCfg(s, 'price', p - 100); }
 function autoRental(s) {
   if (s.phase !== 'season') return;
   const V = s.last && s.last.V ? s.last.V : Math.max(300, liftCap(s, false) * 0.4);
@@ -4303,6 +4312,10 @@ function renderControls() {
 const PARAMS = [
   { grp: 'prmPrice', id: 'price', t: 'r', step: 100, label: '1日券（昼）', fmt: v => nf(v) + '円',
     hint: s => { const pf = clamp(1 + (1 - s.cfg.price / 5500) * 0.8, 0.15, 1.8), sg = clamp((5500 - s.cfg.price) / 500 * 1.2, -10, 8); const l = s.last; const x = l && l.open ? (l.ratio > 1.15 ? ' ・ 前日は混雑。値上げの余地あり' : l.ratio < 0.6 ? ' ・ 前日は空いていた。値下げで集客を' : '') : ''; return `基準 5,500円 ・ 集客 ${Math.round(pf * 100)}% ・ 満足度 ${sg >= 0 ? '+' : ''}${sg.toFixed(0)}${x}`; } },
+  { grp: 'prmPrice', id: 'auto', t: 's', opts: ['自分で決める', 'おまかせ'], label: '1日券の値付け',
+    hint: s => s.cfg.auto ? `おまかせ中：前日がリフト輸送力の1.12倍より混んだら100円上げ、0.62倍より空いたら100円下げる（3,800〜7,500円）。いまは ${nf(s.cfg.price)}円` : '混み具合を見て自分で値付けする。慣れないうちは「おまかせ」が安心' },
+  { grp: 'prmPrice', id: 'wkd', t: 'r', step: 5, label: '平日割引（1日券）', fmt: v => v ? v + '%引き' : 'なし',
+    hint: s => { const w = (s.cfg.wkd | 0) / 100; if (!w) return '平日だけ1日券を値引きする。週末は満員でも平日がガラガラなときの打ち手'; const up = Math.pow(1 / (1 - w), 0.8); return `平日の客足 ×${up.toFixed(2)}、平日の1日券収入 ×${(up * (1 - w)).toFixed(2)}。食事・レンタルの売上は客足に比例して増える`; } },
   { grp: 'prmPrice', id: 'night', t: 'r', step: 100, label: 'ナイター券', fmt: v => nf(v) + '円',
     hint: s => s.lv.lights > 0 ? `基準 3,000円 ・ 夜の来場の集客 ${Math.round(clamp(1 + (1 - s.cfg.night / 3000) * 0.8, 0.3, 1.8) * 100)}%` : 'ナイター照明を建てると効果が出ます' },
   { grp: 'prmPrice', id: 'pass', t: 'r', step: 1000, label: 'シーズン券（前売り）', fmt: v => v ? nf(v) + '円' : '販売しない',
@@ -4330,26 +4343,26 @@ const PARAMS = [
   { grp: 'prmOps', id: 'ad', t: 'r', step: 5, label: '広告費（毎日）', fmt: v => v ? v + '万円/日' : 'なし',
     hint: s => `集客 +${((0.2 * (1 - Math.exp(-s.cfg.ad / 25))) * 100).toFixed(1)}%。使うほど効きが鈍る。営業日のみ費用がかかる` }
 ];
-const ADV_IDS = ['night', 'kids', 'park', 'food', 'lesson', 'lodgeP', 'pass', 'groom', 'gun', 'staff', 'reserve'];
 function buildParams() {
   ['prmPrice', 'prmOps'].forEach(g => {
     $(g).innerHTML = PARAMS.filter(p => p.grp === g).map(p => {
-      if (p.t === 'r') { const d = CFG_DEF[p.id]; return `<div class="prm${ADV_IDS.includes(p.id) ? ' adv' : ''}"><div class="prm-h"><label for="p-${p.id}">${p.label}</label><output class="num" id="o-${p.id}"></output></div><input type="range" id="p-${p.id}" data-cfg="${p.id}" min="${d[0]}" max="${d[1]}" step="${p.step}"><div class="hint" id="h-${p.id}"></div></div>`; }
-      return `<div class="prm${ADV_IDS.includes(p.id) ? ' adv' : ''}"><div class="prm-h"><span>${p.label}</span></div><div class="seg wide" role="group" aria-label="${p.label}">${p.opts.map((o, i) => `<button type="button" data-seg="${p.id}" data-v="${i}" aria-pressed="false">${o}</button>`).join('')}</div><div class="hint" id="h-${p.id}"></div></div>`;
+      if (p.t === 'r') { const d = CFG_DEF[p.id]; return `<div class="prm${knobSimple(p.id) ? '' : ' adv'}" data-k="${p.id}"><div class="prm-h"><label for="p-${p.id}">${p.label}</label><output class="num" id="o-${p.id}"></output></div><input type="range" id="p-${p.id}" data-cfg="${p.id}" min="${d[0]}" max="${d[1]}" step="${p.step}"><div class="hint" id="h-${p.id}"></div></div>`; }
+      return `<div class="prm${knobSimple(p.id) ? '' : ' adv'}" data-k="${p.id}"><div class="prm-h"><span>${p.label}</span></div><div class="seg wide" role="group" aria-label="${p.label}">${p.opts.map((o, i) => `<button type="button" data-seg="${p.id}" data-v="${i}" aria-pressed="false">${o}</button>`).join('')}</div><div class="hint" id="h-${p.id}"></div></div>`;
     }).join('');
   });
 }
 function updateSimple() {
   const sm = simpleOn(S); $('app').classList.toggle('simple', sm);
   $('advBar').hidden = S.diff !== 'easy';
-  $('advTxt').textContent = sm ? 'かんたん表示：主な項目だけ調整できます（レンタルの仕入れはおまかせ）' : 'すべての設定を表示中（レンタルの仕入れは手動）';
+  $('advTxt').textContent = sm ? 'かんたん表示：料金・営業時間・広告・圧雪・造雪だけ調整できます（ほかとレンタルの仕入れはおまかせ）' : 'すべての設定を表示中（レンタルの仕入れは手動）';
   $('advBtn').textContent = sm ? 'すべての設定を表示' : 'かんたん表示に戻す';
 }
 function updateParams() {
   updateSimple();
   PARAMS.forEach(p => {
-    const v = S.cfg[p.id];
-    if (p.t === 'r') { const el = $('p-' + p.id); if (+el.value !== v) el.value = v; $('o-' + p.id).textContent = p.fmt(v); }
+    const box = document.querySelector(`.prm[data-k="${p.id}"]`); if (box) box.hidden = !knobOK(S, p.id); if (!knobOK(S, p.id)) return;
+    const v = S.cfg[p.id] | 0;
+    if (p.t === 'r') { const el = $('p-' + p.id); if (+el.value !== v) el.value = v; $('o-' + p.id).textContent = p.fmt(v); el.disabled = p.id === 'price' && !!S.cfg.auto && knobOK(S, 'auto'); }
     else document.querySelectorAll(`[data-seg="${p.id}"]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
     $('h-' + p.id).textContent = p.hint(S);
   });
