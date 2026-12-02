@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BGM 試聴台</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --surface: #ffffff; --surface2: #eef1f4; --ink: #17202a; --muted: #5d6b78;
+    --line: #d6dde3; --accent: #1f6fd1; --good: #1f8a4c; --warn: #c27c0e; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1419; --surface: #172029; --surface2: #1e2a35; --ink: #e6edf3; --muted: #9aa8b5;
+      --line: #2c3a47; --accent: #5aa2f0; --good: #45c07a; --warn: #e3a43b; --bad: #ef6a5a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.6 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+         padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  main { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { font-size: 14px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+           border-radius: 10px; padding: 8px 10px; min-height: 44px; text-align: left; cursor: pointer; }
+  button b { display: block; font-size: 14px; }
+  button small { color: var(--muted); font-size: 12px; }
+  button.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); text-align: center; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .row label { min-width: 7em; color: var(--muted); font-size: 13px; }
+  input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+  .stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { background: var(--surface2); border-radius: 10px; padding: 8px 10px; }
+  .tile span { display: block; color: var(--muted); font-size: 12px; }
+  .tile strong { font-variant-numeric: tabular-nums; font-size: 18px; }
+  pre { margin: 0; max-height: 220px; overflow: auto; font: 12px/1.5 ui-monospace, Menlo, monospace;
+        background: var(--surface2); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
+  .ok { color: var(--good); } .ng { color: var(--bad); }
+  @media (max-width: 560px) { .stat { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ゲレンデ支配人 BGM 試聴台</h1>
+    <p class="sub">bgm-engine.js の動作確認用。場面ボタンを押すと、今の曲の次の小節頭で切り替わる。</p>
+  </header>
+
+  <section class="card">
+    <h2>場面</h2>
+    <div class="grid" id="scenes"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="stop" style="text-align:center">止める</button>
+      <button id="restart" style="text-align:center">今の曲を頭から</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>状態</h2>
+    <div class="stat">
+      <div class="tile"><span>場面</span><strong id="s-scene">—</strong></div>
+      <div class="tile"><span>小節</span><strong id="s-bar">—</strong></div>
+      <div class="tile"><span>拍</span><strong id="s-beat">—</strong></div>
+      <div class="tile"><span>緊張度</span><strong id="s-mood">0.00</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>調整</h2>
+    <div class="row"><label for="mood">資金の苦しさ<br>（通常営業）</label><input id="mood" type="range" min="0" max="1" step="0.01" value="0"></div>
+    <div class="row" style="margin-top:8px"><label for="vol">音量</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></div>
+    <div class="row" style="margin-top:8px"><label>ミュート</label><button id="mute" style="text-align:center">オフ</button></div>
+  </section>
+
+  <section class="card">
+    <h2>自己診断</h2>
+    <p class="sub" style="margin:0 0 8px">各ループ曲の継ぎ目を無音で鳴らし、途切れずにつながった場合の波形と比べて段差がないかを調べる（音は出ない）。</p>
+    <button id="selftest" class="primary">診断する</button>
+    <pre id="testlog" style="margin-top:10px">（未実行）</pre>
+  </section>
+
+  <section class="card">
+    <h2>ログ</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<script src="bgm-data.js"></script>
+<script src="bgm-engine.js"></script>
+<script>
+(function () {
+  var LABELS = {
+    title: ['01 タイトル', '100BPM / C'], day: ['02 通常営業', '92BPM / G・レイヤー'], plan: ['03 朝・計画', '60BPM / Dm・3拍子'],
+    storm: ['04 吹雪・危機', '56BPM / Am'], night: ['05 ナイター', '80BPM / F'], event: ['06 イベント判断', '112BPM / C'],
+    resultGood: ['07 終了・好成績', '一回もの'], resultBad: ['07b 終了・低迷', '一回もの'], green: ['08 グリーン', '104BPM / C'],
+    rescue: ['09 再生モード', '100BPM / Dm'], closure: ['10a 閉鎖', '48BPM / Dm'], reborn: ['10b 再生成功', '84BPM / C']
+  };
+  var logEl = document.getElementById('log');
+  function log(s) { logEl.textContent = new Date().toLocaleTimeString() + '  ' + s + '\n' + logEl.textContent; }
+
+  var box = document.getElementById('scenes');
+  Object.keys(BGM.SONGS).forEach(function (k) {
+    var b = document.createElement('button');
+    b.dataset.scene = k;
+    b.innerHTML = '<b>' + LABELS[k][0] + '</b><small>' + LABELS[k][1] + '</small>';
+    b.onclick = function () {
+      BGM.unlock();
+      log('要求: ' + LABELS[k][0]);
+      BGM.play(k, { onEnd: function (s) { log('終了: ' + LABELS[s][0]); } }).catch(function (e) { log('エラー: ' + e.message); });
+    };
+    box.appendChild(b);
+  });
+  document.getElementById('stop').onclick = function () { BGM.unlock(); BGM.stop(); };
+  document.getElementById('restart').onclick = function () {
+    var s = BGM.getState().scene; if (s) BGM.play(s, { restart: true, immediate: true });
+  };
+  BGM.on('change', function (d) {
+    log((d.scene ? '切替 → ' + LABELS[d.scene][0] : '停止') + (d.crossfade ? '（クロスフェード）' : ''));
+    [].forEach.call(box.children, function (b) { b.classList.toggle('on', b.dataset.scene === d.scene); });
+  });
+  BGM.on('end', function () { [].forEach.call(box.children, function (b) { b.classList.remove('on'); }); });
+
+  var mood = document.getElementById('mood');
+  mood.oninput = function () { BGM.setMood(+mood.value); };
+  var vol = document.getElementById('vol');
+  BGM.setVolume(+vol.value);
+  vol.oninput = function () { BGM.setVolume(+vol.value); };
+  var muted = false, mb = document.getElementById('mute');
+  mb.onclick = function () { muted = !muted; BGM.setMuted(muted); mb.textContent = muted ? 'オン' : 'オフ'; };
+
+  setInterval(function () {
+    var st = BGM.getState();
+    document.getElementById('s-scene').textContent = st.scene ? LABELS[st.scene][0].split(' ')[1] : '—';
+    document.getElementById('s-bar').textContent = st.scene ? st.bar : '—';
+    document.getElementById('s-beat').textContent = st.scene ? st.beat : '—';
+    document.getElementById('s-mood').textContent = st.mood.toFixed(2);
+  }, 100);
+
+  // ---------- 自己診断：OfflineAudioContext で継ぎ目の前後 1 秒を書き出して調べる
+  document.getElementById('selftest').onclick = async function () {
+    var out = document.getElementById('testlog'); out.textContent = '';
+    var p = function (s, cls) { var sp = document.createElement('span'); if (cls) sp.className = cls; sp.textContent = s + '\n'; out.appendChild(sp); };
+    var results = [];
+    for (var scene in BGM.SONGS) {
+      var song = BGM.SONGS[scene];
+      if (!song.loop) continue;
+      var files = song.layers ? [song.layers.base, song.layers.fun, song.layers.tension] : [song.file];
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        var sr = 44100, loopLen = song.bars * song.bpb * 60 / song.bpm;
+        var off = new OfflineAudioContext(1, sr, sr);
+        var ab = Uint8Array.from(atob(BGM_DATA[f]), function (c) { return c.charCodeAt(0); }).buffer;
+        var buf = await off.decodeAudioData(ab);
+        var lead = BGM._debug.leadOf(buf, loopLen);
+        BGM._debug.smoothSeam(buf, loopLen);   // エンジンと同じ処理をかける
+        var src = off.createBufferSource();
+        src.buffer = buf; src.loop = true; src.loopStart = lead; src.loopEnd = lead + loopLen;
+        src.connect(off.destination); src.start(0, lead + loopLen - 0.5);
+        var x = (await off.startRendering()).getChannelData(0);
+        // 理想の継ぎ目＝のりしろ部分をそのまま流したときの同じ位置（音の立ち上がりは両方に同じだけ含まれる）
+        var straight = buf.getChannelData(0), si = Math.round((lead + loopLen) * buf.sampleRate);
+        var seam = 0, ideal = 0;
+        for (var k = -8; k < 8; k++) {
+          seam = Math.max(seam, Math.abs(x[22050 + k + 1] - x[22050 + k]));
+          ideal = Math.max(ideal, Math.abs(straight[si + k + 1] - straight[si + k]));
+        }
+        var extra = buf.length - Math.round((loopLen + 2 * 0.5) * buf.sampleRate);
+        var ok = seam <= ideal * 1.5 + 0.002;
+        results.push(ok);
+        p((ok ? 'OK ' : 'NG ') + f + '  ループ開始=' + Math.round(lead * buf.sampleRate) + 'smp  余り=' + extra +
+          'smp  継ぎ目の段差=' + seam.toFixed(4) + '（途切れない場合=' + ideal.toFixed(4) + '）', ok ? 'ok' : 'ng');
+      }
+    }
+    p(results.every(Boolean) ? 'すべて OK' : 'NG あり', results.every(Boolean) ? 'ok' : 'ng');
+    window.__selftest = results;
+  };
+})();
+</script>
+</body>
+</html>
