@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v71（2026-12-04）
+<!-- ゲレンデ支配人 v72（2026-12-04）
+  v72 UI を「道具箱」型に（KG1 G24）：PC（1100 px 以上）は情景を全面に広げ、左の道具を押すと横に窓が浮かぶ（同じ道具か × で閉じる）。
+       情景で選んだものは、その場所の横に小さな窓で出す。「いま決めること」は情景の右下に札で重ね、その場で押せる。
+       スマホは下の道具の列を常に出し（「メニュー」をやめる）、押すとその道具のシート。1 文字の漢字のマークをやめて絵文字（ピクトグラム）に。
   v71 スマホの地図型を KG1 の見た目に戻す（KG1 G23）：係の人のひと言と人物の絵、暗い縞のシート、丸くぼかした札をやめ、札はバッジと同じ濃い地、シートは明るい面、選択は墨。
   v70 スマホ（〜599 px）を Coffee Inc 2 に倣った地図型に（KG1 G22）：情景を全画面、資金・日時・急ぐ知らせを浮かせた札に、下に再生の帯と ☰。
        操作は ☰ から開く暗い全画面シート（係の人のひと言・下のアイコンタブ）、地図の物を押すと同じシートで詳細（その場所の切り抜き付き）。
@@ -1333,13 +1336,67 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
   .controls .seg button { padding: 0 5px; } .controls #nextBtn .nx-t { display: none; }
 }
 
+
+/* ===== v72 道具箱（KG1 G24） ===== */
+.whead, .bx-news { display: none; }
+.mark svg, .mk svg { display: block; }
+.lno.gr { display: inline-grid; place-items: center; } .lno.gr svg { display: block; }
+.fac .bd svg { display: block; }
+@media (min-width: 1100px) {
+  html #app.bx { grid-template-columns: 72px minmax(0, 1fr) auto !important; }
+  #app.bx header .mark { font-size: 0; display: grid; place-items: center; }
+  #app.bx header .mark svg { width: 26px; height: 26px; }
+  #app.bx .scene-wrap { grid-column: 2 / 4 !important; }
+  #app.bx .controls { min-width: 340px; }
+  /* 道具の窓：左の道具のすぐ横に浮かせる */
+  #app.bx .whead { display: flex; position: fixed; z-index: 9; left: 84px; top: 72px; width: 400px; height: 46px; align-items: center; gap: 10px; padding: 0 6px 0 14px; background: var(--hd-bg); color: var(--hd-ink); border-radius: var(--kg1-r-sheet, 8px) var(--kg1-r-sheet, 8px) 0 0; box-shadow: 0 10px 30px rgba(8, 24, 34, .28); }
+  #app.bx .whead .wi { display: grid; place-items: center; width: 24px; height: 24px; }
+  #app.bx .whead .wi svg { width: 22px; height: 22px; }
+  #app.bx .whead b { flex: 1; font-size: 15px; }
+  #app.bx .wx { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--hd-ink); border-radius: var(--kg1-r-ctl, 4px); cursor: pointer; }
+  #app.bx .wx:hover { background: rgba(255, 255, 255, .12); }
+  html #app.bx .panel { position: fixed !important; z-index: 9; left: 84px; top: 118px; width: 400px; height: auto !important; max-height: calc(100vh - 134px); flex: none !important; overflow-y: auto; padding: 14px 0 22px !important; background: var(--surface); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 var(--kg1-r-sheet, 8px) var(--kg1-r-sheet, 8px); box-shadow: 0 14px 34px rgba(8, 24, 34, .30); }
+  #app.bx.wclosed .panel, #app.bx.wclosed .whead { display: none !important; }
+  #app.bx.wclosed .tabs button[aria-selected="true"] { box-shadow: none; font-weight: 400; color: var(--muted) !important; }
+  #app.bx #tab-ops > .dec > .bh, #app.bx #decide { display: none !important; }
+  #app.bx #tab-ops > .dec:has(#guide[hidden]) { display: none !important; }
+  /* 選んだものの窓：情景の上、その物の横 */
+  #app.bx .scene-wrap > #itemBox { position: absolute; z-index: 7; width: 340px; max-height: calc(100% - 16px); overflow-y: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--kg1-r-sheet, 8px); box-shadow: 0 12px 32px rgba(8, 24, 34, .32); }
+  #app.bx .scene-wrap > #itemBox > .bh { position: sticky; top: 0; z-index: 1; margin: 0; padding: 4px 4px 4px 14px; min-height: 46px; background: var(--hd-bg); color: var(--hd-ink); border: 0; border-radius: var(--kg1-r-sheet, 8px) var(--kg1-r-sheet, 8px) 0 0; }
+  #app.bx .scene-wrap > #itemBox > .bh h3 { color: var(--hd-ink); font-size: 13px; font-weight: 400; }
+  #app.bx .scene-wrap > #itemBox > .bh .btn { background: transparent; color: var(--hd-ink); border-color: var(--hd-ctl); }
+  #app.bx .scene-wrap > #itemBox .itm-b { padding: 12px 16px 16px; }
+  /* いま決めること：情景の右下に重ねる札 */
+  #app.bx .bx-news:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 6; right: 14px; bottom: 64px; width: 330px; }
+  .bxs { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 0; background: var(--surface); border: 1px solid var(--rule); border-left: 5px solid var(--ink); border-radius: var(--kg1-r-ctl, 4px); box-shadow: 0 6px 18px rgba(8, 24, 34, .24); }
+  .bxs.sig { border-left-color: var(--sig); } .bxs.warn { border-left-color: var(--warn); } .bxs.good { border-left-color: var(--good); } .bxs.bad { border-left-color: var(--bad); } .bxs.acc, .bxs.info { border-left-color: var(--accent); }
+  .bxs-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 2px 4px 2px 10px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; line-height: 1.35; }
+  .bxs-t small { font-size: 11px; color: var(--muted); }
+  .bxs-t b { font-size: 13.5px; }
+  .bxs .btn { flex: none; white-space: nowrap; }
+  .bxs-more { align-self: flex-end; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--kg1-r-chip, 3px); background: rgba(12, 26, 34, .88); color: #fff; font: inherit; font-size: 12.5px; cursor: pointer; }
+}
+@media (min-width: 1100px) and (max-width: 1365px) {
+  #app.bx .whead, html #app.bx .panel { width: 360px; }
+  #app.bx:not(.wclosed) #bDate, #app.bx:not(.wclosed) #bClock { left: 386px; }
+  #app.bx .controls { min-width: 0; }
+}
+/* スマホ：下の道具の列を常に出す（「メニュー」はやめる） */
+#app.ci .ci-menu { display: none !important; }
+#app.ci:not(.open) .tabs { display: flex !important; position: fixed !important; z-index: 5; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px) !important; background: var(--bg) !important; border-top: 1px solid var(--rule); }
+#app.ci:not(.open) .tabs button[aria-selected="true"] { box-shadow: none !important; color: var(--muted) !important; font-weight: 400 !important; }
+#app.ci:not(.open) .controls { right: 8px !important; bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important; }
+#app.ci .tabs button { position: relative; }
+#app.ci .tabs .ci-bdg { top: 2px; right: calc(50% - 22px); }
+.tabs .ci-bdg { display: none; }
+#app.ci .tabs .ci-bdg:not([hidden]) { display: grid; }
 </style>
 <div id="app">
   <div class="col-left">
     <header>
       <div class="titlebar">
         <div class="brand">
-          <span class="mark" aria-hidden="true">雪</span>
+          <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg></span>
           <div class="names"><div id="resortName" class="resort"></div><div id="seasonLine" class="sub"></div></div>
         </div>
         <button class="btn small" id="menuBtn" type="button">メニュー</button>
@@ -1362,6 +1419,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
       <div class="badge r" id="bState"></div>
       <div class="badge clk" id="bClock" hidden></div>
       <div class="scene-msg" id="sceneMsg" hidden></div>
+      <div class="bx-news" id="bxNews" aria-label="いま決めること" hidden></div>
       <button class="zbtn pbtn" id="pinBtn" type="button" aria-pressed="false" aria-label="施設・索道のピンを表示">ピン</button>
       <button class="zbtn" id="zoomBtn" type="button" aria-label="ゲレンデを拡大表示">拡大</button>
       <button class="zbtn g3b" id="g3Btn" type="button" aria-pressed="false" hidden>3Dで表示</button>
@@ -1394,11 +1452,12 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
       <button type="button" role="tab" data-tab="fin" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20.5V13M12 20.5V4.5M19 20.5V9"/></svg></span><span class="tl">収支</span></button>
       <button type="button" role="tab" data-tab="log" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg></span><span class="tl">記録</span></button>
     </div></nav>
+    <div class="whead" id="wHead"><span class="wi" id="wIc" aria-hidden="true"></span><b id="wT"></b><button type="button" class="wx" id="wX" aria-label="窓を閉じる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button type="button" class="grip" id="grip" aria-label="パネルの高さを切り替える"><i></i></button>
-    <div class="ci-hud" id="ciHud"><button class="ci-pill ci-co" id="ciCo" type="button" aria-label="メニューを開く"><span class="mk" aria-hidden="true">雪</span><span class="tx"><small id="ciName"></small><b id="ciMoney"></b></span></button><div class="ci-pill ci-dt"><small id="ciDate"></small><span class="r"><span id="ciWx"></span><b id="ciClock"></b></span></div></div>
+    <div class="ci-hud" id="ciHud"><button class="ci-pill ci-co" id="ciCo" type="button" aria-label="メニューを開く"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg></span><span class="tx"><small id="ciName"></small><b id="ciMoney"></b></span></button><div class="ci-pill ci-dt"><small id="ciDate"></small><span class="r"><span id="ciWx"></span><b id="ciClock"></b></span></div></div>
     <button class="ci-news" id="ciNews" type="button" hidden></button>
     <button class="ci-menu" id="ciMenu" type="button" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>メニュー<b class="ci-bdg" id="ciBdg" hidden></b></button>
-    <div class="ci-head" id="ciHead"><div class="ci-top"><span class="mk" aria-hidden="true" id="ciHM">雪</span><div class="ci-t"><b id="ciHT"></b><small id="ciHS"></small></div><button class="ci-x" id="ciX" type="button">地図へ</button></div><canvas id="ciVis" hidden></canvas></div>
+    <div class="ci-head" id="ciHead"><div class="ci-top"><span class="mk" aria-hidden="true" id="ciHM"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg></span><div class="ci-t"><b id="ciHT"></b><small id="ciHS"></small></div><button class="ci-x" id="ciX" type="button">地図へ</button></div><canvas id="ciVis" hidden></canvas></div>
     <main class="panel" id="panel" tabindex="0" aria-label="運営パネル">
       <section class="pane on" id="tab-ops" role="tabpanel">
         <section class="itm" id="itemBox" aria-live="polite" hidden></section>
@@ -1600,6 +1659,22 @@ function locCal(s) {
 const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 900, COGS: { food: 0.45, school: 0.50, lodge: 0.50 } };
 const ORDER = ['course', 'snowgun', 'groomer', 'restaurant', 'rental', 'school', 'parking', 'lodge', 'lights', 'shop', 'onsen'];
 
+// v72 ピクトグラム（24 の枠の線画）。1 文字の漢字のマークの代わり。キャンバスでも Path2D で同じ形を描く
+const PIC = {
+  mtn: 'M2 20l7-12 4 6 3-4 6 10z', trail: 'M7 3c8 3-6 8 2 12s4 6 4 6', snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',
+  groom: 'M5 15v-4h7v4M12 13h4l2-3h2v5M5 15h13a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4z', food: 'M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10',
+  ski: 'M6 21L10 3M14 21l4-18', school: 'M12 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 20l14-4M10 17l2-6 4 2M12 11l-3-1',
+  park: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 17V7h3a3 3 0 0 1 0 6h-3',
+  bed: 'M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M5.4 11a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0', light: 'M12 21v-9M8 21h8M8 4h8l-1 6H9z',
+  shop: 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2', onsen: 'M4 16c0 4 16 4 16 0M8 13c-1-2 1-3 0-5M12 13c-1-2 1-3 0-5M16 13c-1-2 1-3 0-5',
+  lift: 'M2 5l20 4M12 7v6M8 13h8v3H8zM8 16v3',
+  terrace: 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3', camp: 'M3 20L12 4l9 16zM9 20l3-5 3 5',
+  mtb: 'M3 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17l4-7h5l3 7M10 10l-1-3H7', view: 'M3 4l18 3M12 5.5V9M7 9h10v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM7 13h10',
+  fes: 'M9 18V5l10-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M13 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0'
+};
+const FPIC = { course: 'trail', snowgun: 'snow', groomer: 'groom', restaurant: 'food', rental: 'ski', school: 'school', parking: 'park', lodge: 'bed', lights: 'light', shop: 'shop', onsen: 'onsen' };
+function pic(k, sz = 20, w = 1.8) { return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIC[k] || PIC.mtn}"/></svg>`; }
+const PIC2D = {}; function pic2d(k) { if (typeof Path2D === 'undefined') return null; return PIC2D[k] || (PIC2D[k] = new Path2D(PIC[k] || PIC.mtn)); }
 const FAC = {
   course: { k: '滑', name: 'コース', max: 10, start: 2, up: 9,
     cost: [400, 700, 1000, 1500, 2200, 3200, 4600, 6500, 9000, 12500],
@@ -3991,11 +4066,12 @@ function drawPins(c, sc) {
   c.save(); c.font = `700 ${fs}px "Zen Kaku Gothic New","Hiragino Sans",sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'center';
   pinLayout().forEach(p => {
     const F = FAC[p.id], l = lvOf(S, p.id), wk = workOf(S, 'fac', p.id), y = BASEY + (14 + p.row * 15) * u * 1.0;
-    const txt = F.k + (l > 0 ? l : '＋'), w = c.measureText(txt).width + pad * 2.2, h = 14 * u;
-    c.beginPath(); c.roundRect ? c.roundRect(p.x - w / 2, y - h / 2, w, h, 3 * u) : c.rect(p.x - w / 2, y - h / 2, w, h);
+    const txt = l > 0 ? String(l) : '＋', is = 10 * u, tw = c.measureText(txt).width, w = is + tw + pad * 2.6, h = 14 * u, x0 = p.x - w / 2;
+    c.beginPath(); c.roundRect ? c.roundRect(x0, y - h / 2, w, h, 3 * u) : c.rect(x0, y - h / 2, w, h);
     c.fillStyle = wk ? '#e8591a' : l > 0 ? ink : 'rgba(251,252,252,.9)'; c.fill();
     if (l === 0 && !wk) { c.strokeStyle = ink; c.lineWidth = 1 * u; c.setLineDash([3 * u, 2 * u]); c.stroke(); c.setLineDash([]); }
-    c.fillStyle = wk ? '#fff' : l > 0 ? '#fff' : ink; c.fillText(txt, p.x, y + 0.5 * u);
+    const fg = wk ? '#fff' : l > 0 ? '#fff' : ink; c.fillStyle = fg; c.fillText(txt, x0 + pad * 1.6 + is + tw / 2, y + 0.5 * u);
+    const pp = pic2d(FPIC[p.id]); if (pp) { c.save(); c.translate(x0 + pad, y - is / 2); c.scale(is / 24, is / 24); c.strokeStyle = fg; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(pp); c.restore(); }
   });
   // 索道：始点に番号と状態（緑=稼働 / 赤=故障・停止 / 橙=工事 / 琥珀=老朽）
   const nL = Math.min(S.lifts.length, LSLOT.length);
@@ -5389,7 +5465,7 @@ const FACTAB = ORDER.filter(id => id !== 'rental');
 function buildFac() {
   $('facs').innerHTML = FACTAB.map(id => {
     const F = FAC[id];
-    return `<div class="card fac" id="fac-${id}"><div class="bd" aria-hidden="true">${F.k}</div>
+    return `<div class="card fac" id="fac-${id}"><div class="bd" aria-hidden="true">${pic(FPIC[id], 22)}</div>
       <div class="nm"><span>${F.name}</span><span class="lvn" data-r="lvn"></span><span class="pips" data-r="pips"></span></div>
       <div class="ef" data-r="ef"></div>
       <button class="btn primary buy" type="button" data-build="${id}" data-r="buy"></button>${id === 'course' ? '<button class="btn small alt" type="button" data-build="course" data-r="alt">おまかせで増設</button>' : ''}
@@ -5736,7 +5812,7 @@ function summerBoard(n) {
   const own = GREENS.filter(g => S.green && S.green[g.id]);
   let h = `<div class="bcol"><span></span><span>夏の事業</span><span>状況</span><span>前日</span></div>`;
   h += own.length ? own.map(g => { const shut = S.gopen[g.id] === false, idle = g.event && m !== 7, st = shut ? ['stop', '休業'] : f0.ty ? ['bad', '台風で中止'] : idle ? ['stop', '8月の週末'] : ['run', '営業中'], v = Math.round((gr[g.id] || 0) / g.unit);
-    return `<div class="brow"><span class="lno gr" aria-hidden="true">夏</span><span class="bn">${esc(g.name)}</span><span class="bst ${st[0]}"><i aria-hidden="true"></i>${st[1]}</span><span class="bw">${v ? `<b class="num">${nf(v)}</b> 人` : '—'}</span></div>`; }).join('')
+    return `<div class="brow"><span class="lno gr" aria-hidden="true">${pic(PIC[g.id] ? g.id : 'mtn', 15, 2)}</span><span class="bn">${esc(g.name)}</span><span class="bst ${st[0]}"><i aria-hidden="true"></i>${st[1]}</span><span class="bw">${v ? `<b class="num">${nf(v)}</b> 人` : '—'}</span></div>`; }).join('')
     : `<div class="brow none"><span></span><span class="bn">まだありません<small>経営 › 夏の事業で始められます</small></span><span></span><span></span></div>`;
   h += `<div class="bcol"><span></span><span>リフト</span><span>状況</span><span>築</span></div>`;
   h += S.lifts.map(l => { const [k, t] = l.cons ? ['stop', '工事中'] : liftState(l, 0); return `<div class="brow"><span class="lno num">${l.id}</span><span class="bn">${esc(LIFT_TYPES[l.type].name)}</span><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span><span class="bw"><b class="num">${l.age | 0}</b> 年</span></div>`; }).join('');
@@ -5790,15 +5866,16 @@ function renderDecide() {
   setHTML(el, it.length ? it.map(x => `<article class="dc"><div class="dtg ${x.tc}">${esc(x.tag)}</div><div class="dtt">${esc(x.title)}</div>${x.body ? `<p>${esc(x.body)}</p>` : ''}${x.b ? `<div class="da"><button class="btn small${x.pri ? ' primary' : ''}" type="button" data-dec="${x.a}" ${x.dis ? 'disabled' : ''}>${esc(x.b)}</button></div>` : ''}</article>`).join('')
     : `<p class="dc-none">いま急いで決めることはありません。予報を見ながら進めましょう。</p>`);
 }
-$('decide').addEventListener('click', e => {
+function decClick(e) {
   const bt = e.target.closest('button[data-dec]'); if (!bt || bt.disabled || !S) return; const [k, v] = bt.dataset.dec.split(':');
-  if (k === 'tab') { tab = v; syncTabs(); renderTab(); return; }
+  if (k === 'tab') { tab = v; syncTabs(); renderTab(); if (bxOn()) bxWin(true); return; }
   if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（設備 › 索道で戻せます）'); }
   else if (k === 'gun') { setCfg(S, 'gun', +v); toast(+v ? '造雪機を動かします' : '造雪機を止めます'); }
   else if (k === 'renew') toast(renewLift(S, +v).msg || '資金が足りません');
   else if (k === 'loan') toast(loan(S, 1000).msg);
-  renderAll(); save();
-});
+  renderAll(); save(); bxNews();
+}
+$('decide').addEventListener('click', decClick);
 // 営業：料金を動かすと、あすの見込みが「この画面を開いたとき」からどれだけ変わるかを出す
 function renderBizPeek() {
   const el = $('bizPeek'); if (!el || !S) return; const p = peekDay(S); el.hidden = !p; if (!p) return;
@@ -6090,7 +6167,11 @@ function setSheet(s) { if (!SHEETS.includes(s)) return; if (!sheetMobile()) { $(
 })();
 
 /* ================= 入力 ================= */
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; syncTabs(); renderTab(); if (ciOn()) { ciHead(); const pn = $('panel'); if (pn) pn.scrollTop = 0; } else if (sheetState() === 'peek') setSheet('half'); }));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { const same = (TGROUP[tab] || tab) === b.dataset.tab, app = $('app');
+  if (bxOn() && same && !winClosed) { bxWin(false); return; }
+  if (ciOn() && same && app.classList.contains('open') && !app.classList.contains('item')) { ciClose(); return; }
+  tab = b.dataset.tab; syncTabs(); renderTab(); if (bxOn()) bxWin(true);
+  if (ciOn()) { if (!app.classList.contains('open') || app.classList.contains('item')) ciOpen('menu'); ciHead(); const pn = $('panel'); if (pn) pn.scrollTop = 0; } else if (sheetState() === 'peek') setSheet('half'); }));
 document.addEventListener('click', e => { if (e.target.closest('button, .tabs button')) sfx('tap'); }, true);
 $('menuBtn').addEventListener('click', () => { if (S) showMenu(false); });
 $('startBtn').addEventListener('click', () => { sfx('start'); startSeason(S); renderAll(); save(); setPlaying(true); });
@@ -6247,11 +6328,11 @@ const CI_MQ = window.matchMedia('(max-width: 599px)');
 function ciOn() { return CI_MQ.matches; }
 function ciApply() { const app = $('app'); if (!app) return; const on = ciOn(); app.classList.toggle('ci', on); if (!on) app.classList.remove('open', 'item'); fit(); }
 function ciHead() {
-  if (!S) return; const h = ITEM, inItem = h && $('app').classList.contains('item'); let t = S.name, sub = `${LOCS[S.loc] ? LOCS[S.loc].area : ''}　第 ${S.season} 期`, mk = '雪'; { const tb = document.querySelector(`.tabs button[data-tab="${TGROUP[tab] || tab}"]`); if (tb && !inItem) { t = tb.textContent.trim(); sub = S.name; } }
+  if (!S) return; const h = ITEM, inItem = h && $('app').classList.contains('item'); let t = S.name, sub = `${LOCS[S.loc] ? LOCS[S.loc].area : ''}　第 ${S.season} 期`, mk = pic('mtn', 20); { const tb = document.querySelector(`.tabs button[data-tab="${TGROUP[tab] || tab}"]`); if (tb && !inItem) { t = (tb.querySelector('.tl') || tb).textContent.trim(); sub = S.name; const ic = tb.querySelector('.ic'); if (ic) mk = ic.innerHTML; } }
   if (inItem && h.t === 'lift') { const l = S.lifts.find(x => x.id === h.id); if (l) { const M = lmk(l); t = liftName(S, l); sub = `${M.mk} ${M.model}`; mk = String(l.id); } }
-  else if (inItem && h.t === 'fac') { const F = FAC[h.id]; t = F.name; sub = `${F.names[lvOf(S, h.id)]}　Lv${lvOf(S, h.id)}`; mk = F.k || '施'; }
+  else if (inItem && h.t === 'fac') { const F = FAC[h.id]; t = F.name; sub = `${F.names[lvOf(S, h.id)]}　Lv${lvOf(S, h.id)}`; mk = pic(FPIC[h.id], 20); }
   else if (inItem && h.t === 'course') { const c = courseOf(S, h.i); t = `第 ${h.i + 1}コース`; sub = GN[c.g]; mk = String(h.i + 1); }
-  $('ciHT').textContent = t; $('ciHS').textContent = sub; $('ciHM').textContent = mk;
+  $('ciHT').textContent = t; $('ciHS').textContent = sub; $('ciHM').innerHTML = mk;
   $('ciVis').hidden = !inItem; requestAnimationFrame(() => { const hd = $('ciHead'); if (hd) document.documentElement.style.setProperty('--ci-h', hd.offsetHeight + 'px'); });
 }
 // 詳細の上に、情景のその場所を切り抜いて見せる（地図をその場所へ寄せてから写す）
@@ -6316,9 +6397,11 @@ function renderItemBox() {
   const el = $('itemBox'); if (!el) return; const html = ITEM && S ? itemHTML(ITEM) : '';
   if (!html) { ITEM = null; el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false; setHTML(el, `<div class="bh"><h3>選んだもの</h3><span class="sp"></span><button class="btn small" type="button" data-act="it-close">閉じる</button></div><div class="itm-b">${html}</div>`);
+  if (bxOn()) bxPlace();
 }
 function showItem(h) {
   if (ciOn()) { ciOpen('item', h); return; }
+  if (bxOn()) { ITEM = h; renderItemBox(); return; }
   if (DASH_MQ.matches) { ITEM = h; if (tab !== 'ops') { tab = 'ops'; syncTabs(); renderTab(); } renderItemBox(); const pn = $('panel'); if (pn) pn.scrollTop = 0; return; }
   const html = itemHTML(h); if (!html) return; ITEM = h;
   sheet.innerHTML = html + `<button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`; openModal();
@@ -6327,7 +6410,7 @@ function showItem(h) {
 function itAct(a, b, inBox) {
   const id = +b.dataset.id, l = S.lifts.find(x => x.id === id);
   if (a === 'it-close') { ITEM = null; renderItemBox(); if (ciOn()) ciClose(); return; }
-  if (a === 'it-tab') { ITEM = null; renderItemBox(); if (!inBox) closeModal(); tab = b.dataset.tab; syncTabs(); renderTab(); if (ciOn()) ciOpen('menu'); return; }
+  if (a === 'it-tab') { ITEM = null; renderItemBox(); if (!inBox) closeModal(); tab = b.dataset.tab; syncTabs(); renderTab(); if (ciOn()) ciOpen('menu'); if (bxOn()) bxWin(true); return; }
   if (a === 'it-toggle' && l) setLift(S, id, { on: !l.on });
   else if (a === 'it-spd' && l) { setLift(S, id, { spd: +b.dataset.v }); V65.waits = {}; }
   else if (a === 'it-renew') toast(renewLift(S, id).msg);
@@ -6343,6 +6426,41 @@ $('ciNews').addEventListener('click', () => { if (!S) return; tab = 'ops'; syncT
 $('ciX').addEventListener('click', () => { const app = $('app'); if (app.classList.contains('item') && 0) return; ciClose(); });
 CI_MQ.addEventListener ? CI_MQ.addEventListener('change', ciApply) : CI_MQ.addListener(ciApply); ciApply();
 $('itemBox').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || !S) return; itAct(b.dataset.act, b, true); });
+/* ===== v72 道具箱（KG1 G24）：PC は情景を全面に、道具の窓と選んだものの窓を情景の上に浮かせる ===== */
+const BX_MQ = window.matchMedia('(min-width: 1100px)');
+function bxOn() { return BX_MQ.matches && !ciOn(); }
+let winClosed = false; try { winClosed = localStorage.getItem('gelande-win') === '0'; } catch (e) { }
+const IB_HOME = $('itemBox').parentNode;
+function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
+function bxWin(open) { if (open != null) { winClosed = !open; try { localStorage.setItem('gelande-win', open ? '1' : '0'); } catch (e) { } } $('app').classList.toggle('wclosed', bxOn() && winClosed); bxHead(); }
+function bxApply() {
+  const on = bxOn(), ib = $('itemBox'), sw = document.querySelector('.scene-wrap'); $('app').classList.toggle('bx', on);
+  if (on && ib.parentNode !== sw) sw.appendChild(ib); else if (!on && ib.parentNode !== IB_HOME) IB_HOME.insertBefore(ib, IB_HOME.firstChild);
+  ib.style.left = ib.style.top = ''; bxWin(); bxNews(); bxPlace(); fit();
+}
+// 選んだものの窓を、その物の横（右に入らなければ左）へ。3D の眺めのときは右上に寄せる
+function bxPlace() {
+  const ib = $('itemBox'); if (!bxOn() || !ITEM || ib.hidden) return; const sw = ib.parentNode, W0 = sw.clientWidth, H0 = sw.clientHeight, bw = ib.offsetWidth, bh = ib.offsetHeight;
+  let x = W0 - bw - 14, y = 14; const tf = cv._tf, xy = !$('app').classList.contains('g3d') && tf ? ciItemXY(ITEM) : null;
+  if (xy) { const k = cv.clientWidth / cv.width, px = (xy[0] * tf.sc + tf.ox) * k, py = (xy[1] * tf.sc + tf.oy) * k; x = px + 40 + bw < W0 - 8 ? px + 40 : px - 40 - bw; y = py - 70; }
+  x = Math.max(8, Math.min(W0 - bw - 8, x)); y = Math.max(8, Math.min(H0 - bh - 8, y)); ib.style.left = Math.round(x) + 'px'; ib.style.top = Math.round(y) + 'px';
+}
+// いま決めることを情景の右下に札で。押せるものはその場で
+function bxNews() {
+  const el = $('bxNews'); if (!el) return; const ok = bxOn() && S && (S.phase === 'season' || S.phase === 'green' || S.phase === 'pre'), it = ok ? decideItems() : [];
+  if (!it.length) { el.hidden = true; el.innerHTML = ''; return; } el.hidden = false;
+  setHTML(el, it.slice(0, 3).map(x => `<article class="bxs ${x.tc || ''}"><button type="button" class="bxs-t" data-bxo="1"><small>${esc(x.tag)}</small><b>${esc(x.title)}</b></button>${x.b ? `<button class="btn small${x.pri ? ' primary' : ''}" type="button" data-dec="${x.a}" ${x.dis ? 'disabled' : ''}>${esc(x.b)}</button>` : ''}</article>`).join('')
+    + (it.length > 3 ? `<button type="button" class="bxs-more" data-bxo="1">ほか ${it.length - 3} 件を見る</button>` : ''));
+}
+$('bxNews').addEventListener('click', e => { if (!S) return; if (e.target.closest('[data-bxo]')) { tab = 'ops'; syncTabs(); renderTab(); bxWin(true); return; } decClick(e); });
+$('wX').addEventListener('click', () => bxWin(false));
+$('itemBox').addEventListener('pointerdown', e => { if (bxOn()) e.stopPropagation(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !bxOn() || !S || modalOpen() || !$('start').hidden) return; if (ITEM) { ITEM = null; renderItemBox(); } else if (!winClosed) bxWin(false); });
+BX_MQ.addEventListener ? BX_MQ.addEventListener('change', bxApply) : BX_MQ.addListener(bxApply);
+CI_MQ.addEventListener ? CI_MQ.addEventListener('change', bxApply) : CI_MQ.addListener(bxApply);
+setInterval(bxPlace, 300);
+// スマホ：知らせの数は「現場」の道具に
+{ const ob = document.querySelector('.tabs button[data-tab="ops"]'); if (ob) ob.appendChild($('ciBdg')); }
 $('goBtn').addEventListener('click', newGame);
 $('impBtn').addEventListener('click', () => showSaveIO());
 $('bState').addEventListener('click', () => { if (!S || !(S.works || []).length) return; tab = 'fac'; syncTabs(); renderTab(); });
@@ -6356,7 +6474,7 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && S && (S.ph
 S = newState('nagano', 'ましろ高原スキー場');
 S.log = [];
 window.__dbgUI = { showOver, showAch, showSeasonEnd, state: () => S };
-buildOps(); buildParams(); buildFac(); fit(); renderAll(); showStart();
+buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
 function frame(now) {
@@ -6368,6 +6486,7 @@ function frame(now) {
   drawScene(dt, clock);
   if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }
   if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); if (ITEM && DASH_MQ.matches) renderItemBox(); }
+  if (S && bxOn() && now - (V65.bt || 0) > 1000) { V65.bt = now; bxNews(); if (ITEM) renderItemBox(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
