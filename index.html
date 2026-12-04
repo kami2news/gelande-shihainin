@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v80（2026-12-04）
+<!-- ゲレンデ支配人 v81（2026-12-04）
+  v81 来場とリフト使用率をいまの時刻で数える：来場はその時刻までに来た人数（朝に増え、昼過ぎでほぼそろう）、下に「いま ゲレンデにいる人」と見込み。
+       使用率はいまの時間帯の使われ方（朝夕は低く昼は高い。1 日の平均がきょうの使用率になるように）、下に「きょう平均」。
   v80 リフト待ちを絵でも：運行状況の「待ち○分」と同じだけ、乗り場の列で待ってから乗る（乗車時間との比で、乗っている時間から待つ時間を決める）。
        列はロープで仕切った折り返し（ふもとは 1 列 18 人）。上りのチェアには、絵の人が乗っていない席にも混み具合に応じて客を描く。
   v79 経営を整理：「今季・伸ばす・会社」の 3 つに雑多に入っていたものを、目標・広げる・研究・人と商品・会社・市場 の 6 つに分ける。
@@ -5189,12 +5191,25 @@ function renderHUD() {
   { const cap = isSummer() ? 0 : liftCap(S, false), r = l && l.open && cap > 0 ? l.V / cap : null;
     $('mLift').textContent = r == null ? '—' : Math.round(r * 100) + ' %'; $('mLift').classList.toggle('neg', r != null && r >= 0.98);
     $('mLiftD').textContent = cap ? '輸送力 ' + nf(Math.round(cap)) + ' 人' : '—'; }
+  liveHUD();
   const msg = $('sceneMsg');
   if (S.phase === 'pre') { msg.hidden = false; msg.textContent = '開業準備中 ・ 設備を整えて 12/1に開幕'; }
   else if (l && !l.open) { msg.hidden = false; msg.textContent = '積雪が足りず休業中'; }
   else msg.hidden = true;
 }
 
+/* v81 来場とリフト使用率をいまの時刻で数える（1 日の結果はその日の朝に決まっているので、時刻に合わせて見せ方だけを変える） */
+const ARRIVE = [[7.5, 0], [8.5, 0.25], [10, 0.7], [12, 0.88], [13, 0.96], [16, 1]];   // その時刻までに来た割合（朝に集中、昼に半日券）
+function arrivedFrac(h) { if (h == null || h < 5) return 1; if (h <= ARRIVE[0][0]) return 0; for (let i = 1; i < ARRIVE.length; i++) if (h < ARRIVE[i][0]) { const [a, fa] = ARRIVE[i - 1], [b, fb] = ARRIVE[i]; return fa + (fb - fa) * (h - a) / (b - a); } return 1; }
+const PROF_AVG = (() => { let t = 0, n = 0; for (let h = 8.5; h < 16.5; h += 0.25) { t += visProf(h, false); n++; } return t / n; })();   // 営業時間の平均の混み方
+function liveHUD() {
+  if (!S || !S.last || !S.last.open || S.phase !== 'season') return; const l = S.last, h = SCN.hv; if (h == null) return;
+  const lights = S.lv.lights > 0, arr = Math.round(l.V * arrivedFrac(h)), prof = visProf(h, lights), on = Math.min(arr, Math.round(l.V * prof * 0.92));
+  $('mVis').textContent = nf(arr) + ' 人'; $('mVisD').innerHTML = `いま ${nf(on)} 人${VS}見込み ${nf(l.V)}`;
+  const cap = liftCap(S, false); if (!cap) return; const avg = l.V / cap, now = avg * prof / PROF_AVG;
+  $('mLift').textContent = Math.round(Math.min(now, 1) * 100) + ' %'; $('mLift').classList.toggle('neg', now >= 0.98);
+  $('mLiftD').textContent = `きょう平均 ${Math.round(Math.min(avg, 1) * 100)} %`;
+}
 function renderControls() {
   const pre = S.phase === 'pre', ses = S.phase === 'season' || S.phase === 'green';
   $('startBtn').hidden = !pre; $('playGroup').hidden = !ses;
@@ -6571,6 +6586,7 @@ function frame(now) {
   drawScene(dt, clock);
   if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }
   if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); if (ITEM && DASH_MQ.matches) renderItemBox(); }
+  if (S && now - (V65.ht || 0) > 300) { V65.ht = now; liveHUD(); }
   if (S && bxOn() && now - (V65.bt || 0) > 1000) { V65.bt = now; bxNews(); if (ITEM) renderItemBox(); }
   requestAnimationFrame(frame);
 }
