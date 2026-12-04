@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v66（2026-12-04）
+<!-- ゲレンデ支配人 v67（2026-12-04）
+  v67 索道会社と搬器：実在の各社（日本ケーブル・安全索道・太平索道・ドッペルマイヤー・ライトナー・ポマ）の特徴を名前を変えて写した。
+       吊り金具（「く」の字／「（」形）、支柱（鋼板方錐形）、原動所（2 コラム形・かまぼこ形）、デタッチャブルの駅、ゴンドラ（オメガ・卵形・背中合わせ）を作り分け、
+       保守網・中古移設・直結駆動などの違いを数値に反映。旧版のメーカー番号は自動で移し替える。
   v66 索道とコースづくり：固定循環式リフトの原動所を山麓へ。コースは切り開き（積雪 60 cm で開く）→ 整地（30 cm）→ 造雪配管（20 cm）の 3 段階で育て、
        特色（ファミリー・こぶ・パーク・非圧雪）を選べる。設備 › コースを新設。3D は整地したコースの地形を均し、圧雪車のレーン跡を描く。切り開きは根株と藪が残る。
   v65 UI 再設計：情景を主役に、判断は「いま決めること」から。PC は墨色の上の帯（日付と時刻・山頂と山麓の気温・資金・来場・リフト使用率・評判・時間の操作）、
@@ -271,6 +274,10 @@ input[type=range] { width: 100%; height: 28px; margin: 4px 0 0; }
 .mkseg button{display:flex;flex-direction:column;gap:1px;line-height:1.25;padding:6px 8px;height:auto;text-align:center}
 .mkseg button small{font-size:10px;font-weight:400;opacity:.8}
 .seg.wide.mkseg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.seg.wide.mkseg.n4{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seg.wide.mkseg.n4 button:nth-child(odd){border-left:0}
+.seg.wide.mkseg.n4 button:nth-child(n+3){border-top:1px solid var(--rule)}
+.mkseg button{word-break:keep-all;overflow-wrap:anywhere}
 .pref{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.1em;margin:6px 0 -2px}
 [hidden]{display:none!important}
 
@@ -1093,6 +1100,7 @@ input[type=range] { accent-color: var(--ink); }
 .bw b { font-family: var(--f-num); font-size: 16px; font-weight: 600; }
 .bsf { font-size: 12px; color: var(--muted); }
 /* v66 コース開発 */
+.mkf { margin: 2px 0 6px; font-size: 12px; }
 .crs { padding: 14px 16px; }
 .crs-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .crs-h .cg { justify-self: auto; }
@@ -1590,7 +1598,7 @@ const LIFT_TYPES = {
   pair:    { name: 'ペアリフト', maker: 'レイトナ・アルペ', model: 'DPL-700 固定循環式', mnote: 'イタリア系。固定循環式ペアの定番機種',         seats: '2名乗り', hourly: 1200, len: 700,  drop: 140, ride: 7, cost: 1500, up: 18, wind: 0.7, desc: '標準的な 2 人乗りリフト。' },
   quad:    { name: '高速クワッド', maker: 'ダブルマイヤー', model: 'DX-4 スピード', mnote: 'オーストリア系の最大手。デタッチャブル高速クワッド',       seats: '4名乗り', hourly: 2400, len: 1100, drop: 260, ride: 5, cost: 3200, up: 32, wind: 0.75, desc: '4 人乗りの高速リフト。1 本で大きく輸送力が伸びる。' },
   six:     { name: '6 人乗りフード付き', maker: 'ダブルマイヤー', model: 'Dライン 6B（フード付）', mnote: '同社の上位ライン。ベンチヒーター付きも選べる',  seats: '6名乗り', hourly: 3000, len: 1400, drop: 320, ride: 5, cost: 5200, up: 45, wind: 0.9, desc: '風防フード付きの高速リフト。吹雪でも比較的動く。' },
-  gondola: { name: 'ゴンドラ', maker: 'ガラベッタ・ケーブルカー', model: 'OMEGA-V 8 人用', mnote: 'スイス系。日立造雪との共同納入実績が多い',           seats: '8名乗り', hourly: 2000, len: 2200, drop: 480, ride: 9, cost: 7500, up: 60, wind: 1.0, desc: '屋根付きの箱形。悪天候でも止まりにくく、評判が上がりやすい。' },
+  gondola: { name: 'ゴンドラ', maker: 'ガラベッタ・ケーブルカー', model: 'OMEGA-V 8 人用', mnote: 'スイス系。いまはダブルマイヤーの一員',           seats: '8名乗り', hourly: 2000, len: 2200, drop: 480, ride: 9, cost: 7500, up: 60, wind: 1.0, desc: '屋根付きの箱形。悪天候でも止まりにくく、評判が上がりやすい。' },
   gondola10: { name: '10 人乗りゴンドラ', seats: '10名乗り', hourly: 4000, len: 3000, drop: 650, ride: 8, cost: 12000, up: 90, wind: 1.0, desc: '大型の高速ゴンドラ。1 本で山の輸送力が一変し、評判も上がりやすい。', maker: 'x', model: 'x', mnote: 'x' },
   ropeway: { name: 'ロープウェイ', seats: '100名乗り', hourly: 1500, len: 3800, drop: 900, ride: 12, cost: 16000, up: 115, wind: 1.0, desc: '大型の往復式。輸送力は控えめだが、山頂までの特別感で評判が大きく上がる。', maker: 'x', model: 'x', mnote: 'x' }
 };
@@ -1640,39 +1648,62 @@ const LIFT_MAKERS = {
     { mk: 'ニッポンケーボー', model: 'TB-S 国産仕様', share: 30, cm: 1.1, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.1, note: '雪質に合わせた国産仕様。故障が少ない。' },
     { mk: 'ポムマ・リフト', model: 'TB-E 省電力型', share: 45, cm: 1.2, um: 0.8, bm: 1.0, cap: 0.95, sat: 0, note: '新型モーターで電気代を抑える。少し割高。' }
   ],
+  // v67 実在の索道会社の特徴を、名前を少し変えて写した（出典は README と下のメモ）。
+  //  ニッポンケーボー ← 日本ケーブル：1953 年創業。1980 年代に国内首位。1977 年からダブルマイヤー（ドッペルマイヤー）と提携し、同社の全機種を国内で扱う。
+  //    ゴンドラ搬器は CWB（CWA）の「オメガ」が多い。いす搬器は 1980 年代後半から「モデル E」。旧形の吊り金具は「く」の字。
+  //    デタッチャブルとゴンドラの支柱は長く「鋼板方錐形」（角すい形の鋼板）が標準。支柱の腕の付け根が逆台形。機械は「2 コラム形」の機械カバー。
+  //    1984 年に 4 人乗りデタッチャブルを試し、国内の 4 人乗り認可の道を開いた。1991 年に 166 人乗りの交走式（当時世界最大）。
+  //  安善索道 ← 安全索道：1915 年創業、鉱山の貨物索道から。1980 年代まで国内首位、いまは 2 位。1972 年からポムマ（ポマ）と提携し、
+  //    国内初の単線自動循環式ゴンドラ（1973）、初の 6 人乗りゴンドラ（1982）、初の 3 人乗りデタッチャブル（1983）。提携は 2000 年代に終わったとみられる。
+  //    ゴンドラはポムマ標準の卵形 4 人乗り「テレキャビン」や背中合わせ 6 人乗り（車体は国内の車両会社に委託）。吊り金具はゆるい「（」形。
+  //    固定循環の原動所は「かまぼこ形」の機械室。支柱の腕は下端が一直線。標準のいす搬器は 20 年以上ほとんど変わらない。フード付きは座板が 1 人ずつ。
+  //  泰平索道 ← 太平索道：貨物索道から。デタッチャブルの握索機はミュラー社、のちシュテーデリ社と提携。1997 年以降は新設がなく、倒産したとみられ部品の手配が難しい。
+  //    → 新品は買えないので「中古移設」だけ。安いが古く、部品待ちが長い。
+  //  レイトナ・アルペ ← ライトナー：イタリア。国内は 1990 年から樫谷商会（樫山）が代理。駅舎は工業デザイナーの曲面の覆い。減速機のない直結駆動（ダイレクトドライブ）。
+  //  ポムマ ← ポマ：フランス。T/J バーの元祖。国内は安善索道と提携、2014 年から樫谷商会が代理。
+  //  v: 見た目（hang 吊り金具 k=く字/arc=（形/bar=まっすぐ、tw 支柱 tube=鋼管/pyr=鋼板方錐形、arm 腕 trap=逆台形/flat=一直線、
+  //     fx 固定循環の原動所 2col/kama/cover/old、dt デタッチャブル駅 uni/dline/poma/pinin、cab ゴンドラ omega/dline/b2b/egg/sym、hood フード full/half/split）
   pair: [
-    { mk: 'レイトナ・アルペ', model: 'DPL-700 固定循環', share: 35, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: '伊系の定番ペア。標準品。' },
-    { mk: 'ニッポンケーボー', model: 'DP-70 国産', share: 40, cm: 1.08, um: 0.95, bm: 0.85, cap: 1.0, sat: 0.1, note: '国内サービス網が厚く、修理が早い。' },
-    { mk: '長白索道', model: 'CB-2 輸入廉価版', share: 3, cm: 0.7, um: 1.15, bm: 2.0, cap: 0.95, sat: -0.4, note: '格安の海外製。壊れやすく部品も遅い。' }
+    { mk: 'ニッポンケーボー', model: 'モデル E ペア 固定循環', share: 55, cm: 1.05, um: 0.95, bm: 0.85, cap: 1.0, sat: 0.1, note: '国内最大手。修理網が厚く部品も早い。', feat: '搬器はモデル E、吊り金具は「く」の字。原動は 2 コラム形の機械カバー', v: { hang: 'k', tw: 'tube', arm: 'trap', fx: '2col' } },
+    { mk: '安善索道', model: '標準ペア 固定循環', share: 35, cm: 1.0, um: 1.0, bm: 0.9, cap: 1.0, sat: 0, note: '老舗の 2 番手。標準搬器は長く同じ形で、部品の互換が利く。', feat: '吊り金具はゆるい「（」形。原動所はかまぼこ形の機械室、支柱の腕は下端が一直線', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'kama' } },
+    { mk: 'レイトナ・アルペ', model: 'LPA 固定循環（代理店経由）', share: 4, sv: 12, cm: 1.12, um: 0.92, bm: 0.85, cap: 1.0, sat: 0.25, note: '伊系。見た目と乗り心地は良いが、国内は代理店経由で部品が遅め。', feat: 'まっすぐな吊り金具と曲面の機械カバー', v: { hang: 'bar', tw: 'tube', arm: 'flat', fx: 'cover' } },
+    { mk: '泰平索道', model: '中古移設（築 26 年）', share: 1, cm: 0.45, um: 1.15, bm: 1.5, cap: 0.95, sat: -0.3, used: 26, defunct: 1, note: 'よそで廃止されたリフトを移設する。新設の半値以下だが、メーカーがなく部品待ちが長い。', feat: '古い形の搬器と、4 本脚の簡素な原動所', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'old' } }
   ],
   quad: [
-    { mk: 'ダブルマイヤー', model: 'DX-4 スピード', share: 45, cm: 1.15, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.5, note: '墺系の最大手。高価だが信頼性が高い。' },
-    { mk: 'レイトナ・アルペ', model: 'LX-4 デタッチャブル', share: 30, cm: 1.0, um: 1.0, bm: 0.9, cap: 1.0, sat: 0.2, note: '価格と性能のバランス型。' },
-    { mk: '日立造雪', model: 'HQ-4 国産高速', share: 15, cm: 1.05, um: 0.92, bm: 0.8, cap: 1.0, sat: 0.2, note: '国産。寒冷地仕様で吹雪の日も安定。' }
+    { mk: 'ダブルマイヤー', model: 'D ライン 4（ニッポンケーボー施工）', share: 25, sv: 55, cm: 1.15, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.5, note: '墺系の最大手。国内はニッポンケーボーが施工と保守を受け持つ。高価だが信頼性が高い。', feat: '角張ったガラス張りの駅と、まっすぐな吊り金具', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline' } },
+    { mk: 'ニッポンケーボー', model: '高速クワッド モデル E', share: 55, cm: 1.0, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.2, note: '国産の標準機。国内初の 4 人乗りデタッチャブルを試した会社。', feat: '支柱は鋼板方錐形、駅は丸みのある覆い。吊り金具は「く」の字', v: { hang: 'k', tw: 'pyr', arm: 'trap', dt: 'uni' } },
+    { mk: '安善索道', model: 'SD-4（ポムマ式握索機）', share: 30, cm: 0.95, um: 1.0, bm: 0.9, cap: 1.0, sat: 0.05, note: '国内初の 3 人乗りデタッチャブルを作った老舗。搬器は長くモデルチェンジしていない。', feat: '低く長い機械カバーの駅と「（」形の吊り金具', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma' } },
+    { mk: 'レイトナ・アルペ', model: 'LPA デタッチャブル 直結駆動', share: 4, sv: 12, cm: 1.08, um: 0.85, bm: 0.8, cap: 1.0, sat: 0.3, note: '減速機のない直結駆動で静か。電気代と油の手入れが少ない。部品は代理店経由。', feat: '流線形の駅舎（工業デザイナーの覆い）', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin' } }
   ],
   six: [
-    { mk: 'ダブルマイヤー', model: 'Dライン 6B フード付', share: 45, cm: 1.12, um: 1.0, bm: 0.65, cap: 1.0, sat: 0.6, note: 'シートヒーター標準。乗り心地で評判が上がる。' },
-    { mk: 'レイトナ・アルペ', model: 'Evo 6 バブル', share: 30, cm: 1.0, um: 1.0, bm: 0.9, cap: 1.0, sat: 0.3, note: '標準的な 6 人乗り。' },
-    { mk: '日立造雪', model: 'HS-6 国産', share: 12, cm: 0.97, um: 0.92, bm: 0.85, cap: 0.97, sat: 0.2, note: '少し控えめだが維持費が安い。' }
+    { mk: 'ダブルマイヤー', model: 'D ライン 6 フード・シートヒーター', share: 25, sv: 55, cm: 1.12, um: 1.0, bm: 0.65, cap: 1.0, sat: 0.6, note: 'シートヒーター標準。乗り心地で評判が上がる。', feat: '色付きの全面フード、角張ったガラス張りの駅', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline', hood: 'full' } },
+    { mk: 'ニッポンケーボー', model: 'モデル E フード付き', share: 55, cm: 0.98, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.35, note: '国産の標準機。フードは後付けもできる設計。', feat: 'フードの下半分が不透明、背中の下側はフードなしで布のカーテン。支柱は鋼板方錐形', v: { hang: 'k', tw: 'pyr', arm: 'trap', dt: 'uni', hood: 'half' } },
+    { mk: '安善索道', model: 'フード付き 6（1 人ずつの座板）', share: 30, cm: 0.95, um: 1.0, bm: 0.9, cap: 0.97, sat: 0.3, note: 'フード付きは独自の設計で、座板が 1 人ずつ分かれる。', feat: '座板が 1 人ずつ分かれたフード付き搬器、低く長い駅', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma', hood: 'split' } },
+    { mk: 'レイトナ・アルペ', model: 'Evo 6 バブル 直結駆動', share: 4, sv: 12, cm: 1.02, um: 0.88, bm: 0.85, cap: 1.0, sat: 0.4, note: '静かな直結駆動と透明なバブル。部品は代理店経由。', feat: '透明なバブルと流線形の駅舎', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin', hood: 'full' } }
   ],
   gondola10: [
-    { mk: 'ダブルマイヤー', model: 'Dライン 10MGD', share: 45, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.0, note: '10 人乗りの大型ゴンドラ。静かで速い。' },
-    { mk: 'ガラベッタ・ケーブルカー', model: 'OMEGA-V 10 人用', share: 40, cm: 1.12, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.0, note: '瑞系の 10 人乗り。乗り心地が良い。' },
-    { mk: '日立造雪', model: 'HG-10 国産', share: 18, cm: 0.95, um: 0.92, bm: 0.95, cap: 0.98, sat: 0.5, note: '国産で割安。' }
+    { mk: 'ダブルマイヤー', model: 'D ライン 10MGD', share: 25, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.0, note: '10 人乗りの大型ゴンドラ。静かで速い。', feat: '窓の大きい角形の新型キャビン', v: { tw: 'tube', cab: 'dline' } },
+    { mk: 'ニッポンケーボー', model: 'CWB オメガ 10', share: 55, cm: 1.02, um: 0.95, bm: 0.7, cap: 1.0, sat: 0.9, note: '国内標準。キャビンは CWB（瑞系）のオメガ。', feat: 'オメガ形キャビン、鋼板方錐形の支柱', v: { tw: 'pyr', cab: 'omega' } },
+    { mk: 'レイトナ・アルペ', model: 'シンフォニー 10', share: 4, sv: 12, cm: 1.08, um: 0.88, bm: 0.75, cap: 1.0, sat: 1.1, note: '工業デザイナーの丸い全面ガラス。部品は代理店経由。', feat: '丸みのある全面ガラスのキャビン', v: { tw: 'tube', cab: 'sym' } }
   ],
   ropeway: [
-    { mk: 'ガラベッタ・ケーブルカー', model: 'ジグバック 100', share: 40, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.5, note: '瑞系の大型ロープウェイ。山頂展望が人気。' },
-    { mk: '日立造雪', model: 'ロープウェイ HR-100', share: 20, cm: 0.95, um: 0.93, bm: 0.9, cap: 1.0, sat: 1.0, note: '国産の大型往復式。' }
+    { mk: 'ガラベッタ・ケーブルカー', model: 'ジグバック 100', share: 20, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.5, note: '瑞系の大型ロープウェイ（いまはダブルマイヤーの一員）。山頂展望が人気。', feat: '大きな窓の 100 人乗り', v: {} },
+    { mk: '安善索道', model: '交走式 100（大スパン）', share: 35, cm: 0.95, um: 0.95, bm: 0.85, cap: 1.0, sat: 1.2, note: '戦前から旅客索道を作る老舗。世界最長スパンの実績がある。支柱を減らせる。', feat: '支柱の少ない大スパン', v: {} },
+    { mk: 'ニッポンケーボー', model: '交走式 166（大型搬器）', seats: '166名乗り', share: 55, cm: 1.25, um: 1.05, bm: 0.7, cap: 1.3, sat: 1.8, note: '世界最大級の 166 人乗り搬器。輸送力と特別感が大きい。', feat: '166 人乗りの大型搬器', v: {} }
   ],
   gondola: [
-    { mk: 'ガラベッタ・ケーブルカー', model: 'OMEGA-V 8 人用', share: 40, cm: 1.12, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.8, note: '瑞系。静かで揺れにくく、高評価。' },
-    { mk: 'ダブルマイヤー', model: 'Dライン 8G', share: 40, cm: 1.08, um: 1.0, bm: 0.65, cap: 1.0, sat: 0.6, note: '大手の標準ゴンドラ。実績が豊富。' },
-    { mk: '日立造雪', model: 'HG-8 国産', share: 18, cm: 0.95, um: 0.92, bm: 1.0, cap: 0.98, sat: 0.3, note: '国産で割安。海外勢より少し壊れやすい。' }
+    { mk: 'ニッポンケーボー', model: 'CWB オメガ 8', share: 55, cm: 1.05, um: 0.95, bm: 0.7, cap: 1.0, sat: 0.7, note: '国内で最も多い形。キャビンは CWB（瑞系）のオメガ。', feat: 'オメガ形キャビン、鋼板方錐形の支柱', v: { tw: 'pyr', cab: 'omega' } },
+    { mk: 'ダブルマイヤー', model: 'D ライン 8G', share: 25, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.8, note: '大手の新型。国内はニッポンケーボーが施工と保守。', feat: '窓の大きい角形の新型キャビン', v: { tw: 'tube', cab: 'dline' } },
+    { mk: '安善索道', model: 'ポムマ式 6 人乗り（背中合わせ）', seats: '6名乗り', share: 30, cm: 0.85, um: 0.95, bm: 0.85, cap: 0.85, sat: 0.45, note: '国内初の 6 人乗りゴンドラを作った老舗。背中合わせに座る。', feat: '背の高い背中合わせ 6 人乗りキャビン', v: { tw: 'tube', cab: 'b2b' } },
+    { mk: '安善索道', model: 'テレキャビン 卵形 4 人乗り', seats: '4名乗り', share: 30, cm: 0.62, um: 0.9, bm: 0.85, cap: 0.6, sat: 0.25, note: '国内初の単線自動循環式ゴンドラと同じ形。安いが輸送力は小さい。', feat: '小さな卵形の 4 人乗りキャビン', v: { tw: 'tube', cab: 'egg' } }
   ]
 };
+// v67 旧版のメーカー番号を新しい並びへ（旧：pair レイトナ/ニッポン/長白、quad・six ダブル/レイトナ/日立、gondola ガラベッタ/ダブル/日立、gondola10 ダブル/ガラベッタ/日立、ropeway ガラベッタ/日立）
+const MK_OLD = { pair: [2, 0, 3], quad: [0, 3, 1], six: [0, 3, 1], gondola: [0, 1, 2], gondola10: [0, 1, 1], ropeway: [0, 1] };
+function migrateMk(s) { (s.lifts || []).forEach(l => { if (l.mv) return; const m = MK_OLD[l.type]; if (m) l.mk = m[(l.mk | 0)] ?? 0; l.mv = 1; }); }
 function lmk(l) { return LIFT_MAKERS[l.type][(l.mk | 0) < LIFT_MAKERS[l.type].length ? (l.mk | 0) : 0]; }
 function liftCost(type, mk) { const M = LIFT_MAKERS[type][mk | 0]; return Math.round(LIFT_TYPES[type].cost * M.cm); }
-function partsF(l) { return clamp(1.25 - lmk(l).share / 100, 0.75, 1.2); } // 部品の手配しやすさ（小さいほど早く安い）
+function partsF(l) { const M = lmk(l); return M.defunct ? 1.4 : clamp(1.25 - (M.sv || M.share) / 100, 0.75, 1.2); } // 部品の手配しやすさ（小さいほど早く安い）
 
 /* ---------- レンタル用品のブランド ----------
    uc: 仕入れ単価の倍率 / dur: 消耗の倍率 / sat: 満足度(品目の利用割合を掛けて加算)
@@ -1994,7 +2025,7 @@ function newState(loc, name, mode, diff) {
   const s = {
     v: 2, name, loc, season: 1, startYear: 2026, phase: 'pre', day: 0,
     money: L.money, debt: 0, rep: 35, lv: {}, depth: L.snow0, fresh: 0,
-    cfg: defaultCfg(), rental: defaultRental(), lifts: [{ id: 1, type: 'pair', on: true, spd: 1, down: 0, age: (DIFF[diff] || DIFF.normal).age }], nextLift: 2,
+    cfg: defaultCfg(), rental: defaultRental(), lifts: [{ id: 1, type: 'pair', mv: 1, on: true, spd: 1, down: 0, age: (DIFF[diff] || DIFF.normal).age }], nextLift: 2,
     forecast: [], mods: [], cool: {}, log: [], hist: [], last: null, history: [], result: null,
     pendingEvent: null, evCool: 0, anom: 0,
     stats: { visitors: 0, revenue: 0, cost: 0, best: 0, bestDay: '', closed: 0, capex: 0, loan: 0, m0: L.money, m0v: 2 },
@@ -2005,7 +2036,7 @@ function newState(loc, name, mode, diff) {
   if (s.diff === 'easy') s.cfg.auto = 1; // やさしいは 1 日券の値付けをおまかせで始める
   if (s.mode === 'rescue') {
     s.money = Math.round(L.money * 0.45 * dfOf(s).money); s.debt = 7000; s.rep = 22;
-    s.lifts = [{ id: 1, type: 'pair', on: true, spd: 1, down: 0, age: 24 }, { id: 2, type: 'rope', on: true, spd: 1, down: 0, age: 30 }]; s.nextLift = 3;
+    s.lifts = [{ id: 1, type: 'pair', mv: 1, on: true, spd: 1, down: 0, age: 24 }, { id: 2, type: 'rope', mv: 1, on: true, spd: 1, down: 0, age: 30 }]; s.nextLift = 3;
   }
   ORDER.forEach(id => { s.lv[id] = FAC[id].start; });
   s.stats.m0 = s.money; newClimate(s);
@@ -2392,7 +2423,7 @@ function buildLift(s, type, mk, geo, lenF) {
   if (s.lifts.length >= liftMax(s)) return { ok: false, msg: `この山の索道は最大${liftMax(s)} 本までです` };
   if (s.money < T.cost) return { ok: false, msg: '資金が足りません' };
   s.money -= T.cost; s.stats.capex += T.cost; const rk = applyRisk(s, T.cost);
-  const l = { id: s.nextLift++, type, mk, on: true, spd: 1, down: 0 }; if (geo) l.geo = geo; s.lifts.push(l);
+  const l = { id: s.nextLift++, type, mk, mv: 1, on: true, spd: 1, down: 0 }; if (geo) l.geo = geo; const UM = LIFT_MAKERS[type][mk]; if (UM.used) l.age = UM.used; s.lifts.push(l);
   if (!offSeason(s)) { const d = (LDAYS[type] || 6) + Math.round((LDAYS[type] || 6) * rk.pct / 100 * 1.2); l.down = d; l.cons = true; ensureMgmt(s); addWork(s, { k: 'lift', id: l.id, days: d, total: d, cost: T.cost, label: liftName(s, l) }); log(s, `${liftName(s, l)}（${lmk(l).mk} ${lmk(l).model}）の建設を開始（${nf(T.cost)} 万円・${d} 日）。`, 'build'); return { ok: true, msg: `${liftName(s, l)}の工事を始めました（${d} 日）` }; }
   log(s, `${liftName(s, l)}（${lmk(l).mk} ${lmk(l).model}）を新設（${nf(T.cost)} 万円）。`, 'build');
   return { ok: true, msg: `${liftName(s, l)}を新設しました${rk.extra ? `（工事費 +${rk.pct}%超過）` : ''}` };
@@ -2767,7 +2798,7 @@ Object.keys(FAC).forEach(id => { if (Array.isArray(FAC[id].cost)) FAC[id].cost =
 Object.keys(LIFT_TYPES).forEach(k => { LIFT_TYPES[k].cost = Math.round(LIFT_TYPES[k].cost * CAPEX.lift); });
 function ensureMgmt(s) {
   const dc = defaultCfg(); if (s.cfg) Object.keys(dc).forEach(k => { if (s.cfg[k] == null) s.cfg[k] = dc[k]; });
-  if (s.lv) cdevInit(s);
+  if (s.lv) cdevInit(s); migrateMk(s);
   if (!s.diff) s.diff = 'normal';
   if (s.rp == null) s.rp = s.season > 1 ? 3 : 3;
   if (!s.tech) s.tech = {};
@@ -3312,7 +3343,7 @@ const SCENARIOS = [
       { label: '借入残高 2,000 万円以下', ok: s => s.debt <= 2000, now: s => nf(Math.round(s.debt)) + ' 万円' },
       { label: '築 10 年以内のリフト 1 本以上', ok: s => nNew(s, 10) >= 1, now: s => nNew(s, 10) + ' 本' },
       { label: '評判 55以上', ok: s => s.rep >= 55, now: s => Math.round(s.rep) }
-    ], setup: s => { s.debt = 3000; s.lifts = [{ id: 1, type: 'pair', on: true, spd: 1, down: 0, age: 29 }, { id: 2, type: 'rope', on: true, spd: 1, down: 0, age: 33 }]; s.nextLift = 3; } },
+    ], setup: s => { s.debt = 3000; s.lifts = [{ id: 1, type: 'pair', mv: 1, on: true, spd: 1, down: 0, age: 29 }, { id: 2, type: 'rope', mv: 1, on: true, spd: 1, down: 0, age: 33 }]; s.nextLift = 3; } },
   { id: 'night', name: '仕事帰りのナイター', loc: 'hk_sapporo', seasons: 3, mon: 1, rep: 40,
     desc: '市街地から車で 30 分。休日は混むが、平日の昼はがら空き。ナイター営業と平日の仕事帰り客で、通年の黒字をつくる。',
     climate: [[0.2, 0.95], [0, 1], [0.1, 1]], dem: [0.92, 1.0, 1.06],
@@ -4291,14 +4322,14 @@ function backdrop(c, o) {
 }
 /* ===== 搬器（型式とメーカーで見分けがつくように描き分ける） ===== */
 const BUB = [];
-const LIVERY = { 'ダブルマイヤー': ['#3a4047', '#c8102e', '#eef0f2'], 'レイトナ・アルペ': ['#59636c', '#e0b400', '#f3f2ec'], 'ガラベッタ・ケーブルカー': ['#47515b', '#d7261e', '#f5f5f3'], 'ニッポンケーボー': ['#2d5b88', '#2d6fb0', '#e9eff5'], '日立造雪': ['#25354a', '#f07c1f', '#eef1f4'], '長白索道': ['#6a6d3c', '#d4ad38', '#efeee2'], 'ポムマ・リフト': ['#3d4b57', '#1f8fd6', '#eef2f5'], '北辰索道': ['#4b4f55', '#4a9a5a', '#eceee8'] };
-function livery(ls) { const m = lmk(ls).mk, v = LIVERY[m] || ['#4a5866', '#2b82c6', '#eef1f4']; return { frame: v[0], acc: v[1], body: v[2], accD: RGBS(MIXC(RGB(v[1]), [0, 0, 0], 0.32)), accL: RGBS(MIXC(RGB(v[1]), [255, 255, 255], 0.25)) }; }
+const LIVERY = { '安善索道': ['#4f5a56', '#2f8a5a', '#eef1ec'], '泰平索道': ['#5d544a', '#b5652a', '#ece6dc'], 'ダブルマイヤー': ['#3a4047', '#c8102e', '#eef0f2'], 'レイトナ・アルペ': ['#59636c', '#e0b400', '#f3f2ec'], 'ガラベッタ・ケーブルカー': ['#47515b', '#d7261e', '#f5f5f3'], 'ニッポンケーボー': ['#2d5b88', '#2d6fb0', '#e9eff5'], '日立造雪': ['#25354a', '#f07c1f', '#eef1f4'], '長白索道': ['#6a6d3c', '#d4ad38', '#efeee2'], 'ポムマ・リフト': ['#3d4b57', '#1f8fd6', '#eef2f5'], '北辰索道': ['#4b4f55', '#4a9a5a', '#eceee8'] };
+function livery(ls) { const M = lmk(ls), m = M.mk, v = LIVERY[m] || ['#4a5866', '#2b82c6', '#eef1f4']; return { V: M.v || {}, frame: v[0], acc: v[1], body: v[2], accD: RGBS(MIXC(RGB(v[1]), [0, 0, 0], 0.32)), accL: RGBS(MIXC(RGB(v[1]), [255, 255, 255], 0.25)) }; }
 // いす：固定循環（細い枠・板張り）と、デタッチャブル（大きな握索機・クッション・足のせ）
 function drawChair(c, x, y, hx, SEAT, det, L, snow, k) {
   const w = SEAT * 1.9 + 0.8, L0 = hx - w / 2, R0 = hx + w / 2; c.lineCap = 'round';
   if (det) { c.fillStyle = '#2a3036'; c.fillRect(x - 1.3, y - 0.7, 2.6, 1.3); c.fillStyle = '#8e979f'; c.beginPath(); c.arc(x - 0.7, y - 0.05, 0.38, 0, 7); c.arc(x + 0.7, y - 0.05, 0.38, 0, 7); c.fill(); c.fillStyle = L.acc; c.fillRect(x - 1.3, y + 0.45, 2.6, 0.3); }
   else { c.fillStyle = '#2a3036'; c.fillRect(x - 0.6, y - 0.45, 1.2, 0.9); }
-  c.strokeStyle = L.frame; c.lineWidth = det ? 0.55 : 0.38; c.beginPath(); c.moveTo(x, y + 0.4); c.bezierCurveTo(x, y + 0.9, hx, y + 0.5, hx, y + (det ? 0.9 : 1.2)); c.stroke();
+  c.strokeStyle = L.frame; c.lineWidth = det ? 0.55 : 0.38; c.beginPath(); c.moveTo(x, y + 0.4); { const hg = (L.V || {}).hang, ey = y + (det ? 0.9 : 1.2); if (hg === 'k') { c.lineTo(x + (hx - x) * 0.35 - 0.5, y + 0.75); c.lineTo(hx, ey); } else if (hg === 'arc') c.quadraticCurveTo((x + hx) / 2 - 0.9, y + 0.7, hx, ey); else c.bezierCurveTo(x, y + 0.9, hx, y + 0.5, hx, ey); } c.stroke();
   if (det) {
     c.fillStyle = L.accD; c.beginPath(); c.roundRect ? c.roundRect(L0, y + 0.85, w, 2.25, 0.5) : c.rect(L0, y + 0.85, w, 2.25); c.fill();
     c.fillStyle = L.acc; for (let z = 0; z < SEAT; z++) { const sx = L0 + 0.4 + z * 1.9; c.beginPath(); c.roundRect ? c.roundRect(sx + 0.1, y + 1.0, 1.7, 1.95, 0.4) : c.rect(sx + 0.1, y + 1.0, 1.7, 1.95); c.fill(); }
@@ -5011,11 +5042,11 @@ const newMk = {};
 function ptxt(m, base, inv) { const d = Math.round((m - 1) * 100); return d === 0 ? '標準' : (d > 0 ? '+' : '') + d + '%'; }
 function mkStats(M) {
   const rel = M.bm <= 0.7 ? '非常に高い' : M.bm <= 0.9 ? '高い' : M.bm <= 1.1 ? '標準' : M.bm <= 1.5 ? '低い' : '低い（壊れやすい）';
-  const pf = clamp(1.25 - M.share / 100, 0.75, 1.2), part = pf <= 0.85 ? '早く安い' : pf <= 1.0 ? '標準的' : '遅く高い';
-  return `シェア ${M.share}%${VS}建設費 ${ptxt(M.cm)}${VS}維持費 ${ptxt(M.um)}${VS}信頼性 ${rel}${VS}修理 ${part}`;
+  const pf = M.defunct ? 1.4 : clamp(1.25 - (M.sv || M.share) / 100, 0.75, 1.2), part = pf <= 0.85 ? '早く安い' : pf <= 1.0 ? '標準的' : '遅く高い';
+  return `シェア ${M.share}%${M.sv ? `（保守網 ${M.sv}%）` : ''}${VS}建設費 ${ptxt(M.cm)}${VS}維持費 ${ptxt(M.um)}${VS}信頼性 ${rel}${VS}修理 ${part}`;
 }
 const kv = a => `<dl class="kv">${a.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-const liftFacts = (T, M, hr, up, nom) => kv([['定員', T.seats.replace('乗り', '')], ['全長', nf(T.len) + ' m'], ['標高差', T.drop + ' m'], ['乗車', '約' + T.ride + ' 分']]) + kv([['毎時', nf(Math.round(T.hourly * M.cap)) + ' 人'], ['1 日の輸送力', nf(nom) + ' 人'], ['吹雪の日', Math.round(T.wind * 100) + '%'], ['維持費', up.toFixed(1) + ' 万円/日']]);
+const liftFacts = (T, M, hr, up, nom) => kv([['定員', (M.seats || T.seats).replace('乗り', '')], ['全長', nf(T.len) + ' m'], ['標高差', T.drop + ' m'], ['乗車', '約' + T.ride + ' 分']]) + kv([['毎時', nf(Math.round(T.hourly * M.cap)) + ' 人'], ['1 日の輸送力', nf(nom) + ' 人'], ['吹雪の日', Math.round(T.wind * 100) + '%'], ['維持費', up.toFixed(1) + ' 万円/日']]);
 function liftSpec(l) {
   const T = LIFT_TYPES[l.type], hr = S.cfg.hours;
   return { line1: `${T.seats}${VS}全長 ${nf(T.len)} m${VS}標高差 ${T.drop} m${VS}乗車 約${T.ride} 分`, nominal: T.hourly * lmk(l).cap * hr * SPD[l.spd].cap / RIDES };
@@ -5030,6 +5061,7 @@ function renderLifts() {
     const back = -Math.round(liftCost(l.type, l.mk) * dfOf(S).rem), M = lmk(l);
     return `<div class="card lift"><div class="lift-h"><b>${esc(liftName(S, l))}</b><span class="st ${cls}">${stateTxt}</span></div>
       <div class="spec mk">${M.mk} ${M.model}${VS}築${l.age | 0} 年${(l.age | 0) > 10 ? `<b class="agew"> 老朽化（故障×${liftAgeF(l).toFixed(2)}）</b>` : ''}</div>
+      ${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
       <div class="spec adv">${mkStats(M)}</div>
       ${liftFacts(T, M, hr, liftUp(S, l), sp.nominal)}
       <p class="hint">${T.desc}${M.note}</p>
@@ -5044,8 +5076,9 @@ function renderLifts() {
   $('liftNew').innerHTML = LIFT_ORDER.map(k => {
     const T = LIFT_TYPES[k], full = S.lifts.length >= liftMax(S), A = LIFT_MAKERS[k], mi = Math.min(newMk[k] | 0, A.length - 1), M = A[mi], cost = liftCost(k, mi), locked = !!(LIFT_REQ[k] && !techOn(S, LIFT_REQ[k]));
     return `<div class="card lift"><div class="lift-h"><b>${T.name}</b><span class="num">${nf(cost)} 万円</span></div>
-      <div class="seg wide mkseg adv" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-mkp="${k}" data-v="${n}" aria-pressed="${n === mi}">${x.mk}<small>${x.model}</small></button>`).join('')}</div>
-      <div class="spec mk">${M.mk} ${M.model}</div>
+      <div class="seg wide mkseg adv${A.length >= 4 ? ' n4' : ''}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-mkp="${k}" data-v="${n}" aria-pressed="${n === mi}">${x.mk}<small>${x.model}</small></button>`).join('')}</div>
+      <div class="spec mk">${M.mk} ${M.model}${M.used ? `${VS}<b class="agew">中古・築 ${M.used} 年</b>` : ''}</div>
+      ${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
       <div class="spec adv">${mkStats(M)}</div>
       ${liftFacts(T, M, hr, T.up * M.um, T.hourly * M.cap * hr / RIDES)}
       <p class="hint">${T.desc}${M.note}</p>
@@ -6797,19 +6830,32 @@ function cableFn(d) {
   return { len, dir, perp, NT, tw, sep, pos: (t, sd) => new THREE.Vector3(d.A[0] + dx * t + perp[0] * sd * sep, cy(t), d.A[1] + dz * t + perp[1] * sd * sep) };
 }
 function mergeColored(list) { return mergeGeometries(list.map(([g, hex]) => paint(g.toNonIndexed(), hex))); }
+// v67 メーカーごとの搬器：吊り金具（「く」の字／「（」形／まっすぐ）、フード（下半分不透明／1 人ずつの座板）、キャビンの形（オメガ／新型角形／背中合わせ／卵形／丸い全面ガラス）
 function carrierGeo(ty, L) {
-  const fr = parseInt(L.frame.slice(1), 16), ac = parseInt(L.acc.slice(1), 16), bd = parseInt(L.body.slice(1), 16), parts = [];
+  const fr = parseInt(L.frame.slice(1), 16), ac = parseInt(L.acc.slice(1), 16), bd = parseInt(L.body.slice(1), 16), parts = [], V = L.V || {};
   const B = (w, h, d, x, y, z, hex, rx = 0) => parts.push([new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z), hex]);
+  const SEG = (a, b, r, hex) => { const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), dv = vb.clone().sub(va), len = dv.length(), g = new THREE.CylinderGeometry(r, r, len, 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize())); g.translate((va.x + vb.x) / 2, (va.y + vb.y) / 2, (va.z + vb.z) / 2); parts.push([g, hex]); };
+  const HANG = (r, y1) => { const hg = V.hang || 'bar';
+    if (hg === 'k') { SEG([0, -0.1, -0.2], [0, -1.6, -0.95], r, fr); SEG([0, -1.6, -0.95], [0, y1, -0.35], r, fr); parts.push([new THREE.SphereGeometry(r * 1.4, 6, 4).translate(0, -1.6, -0.95), fr]); }
+    else if (hg === 'arc') { let pv = [0, -0.1, -0.2]; for (let k = 1; k <= 6; k++) { const t = k / 6, nx = [0, -0.1 + (y1 + 0.1) * t, -0.2 - 0.62 * Math.sin(t * Math.PI) - 0.15 * t]; SEG(pv, nx, r, fr); pv = nx; } }
+    else parts.push([new THREE.CylinderGeometry(r, r, -y1, 6).translate(0, y1 / 2, -0.2), fr]); };
   if (ty === 'pair' || ty === 'quad' || ty === 'six') {
     const n = ty === 'pair' ? 2 : ty === 'quad' ? 4 : 6, w = n * 0.82 + 0.4, det = ty !== 'pair';
-    B(det ? 0.7 : 0.4, det ? 0.55 : 0.35, det ? 1.1 : 0.6, 0, 0, 0, 0x2a3036); parts.push([new THREE.CylinderGeometry(det ? 0.07 : 0.05, det ? 0.07 : 0.05, 3.7, 6).translate(0, -1.95, -0.2), fr]);
+    B(det ? 0.7 : 0.4, det ? 0.55 : 0.35, det ? 1.1 : 0.6, 0, 0, 0, 0x2a3036); HANG(det ? 0.07 : 0.05, -3.8);
     B(w + 0.2, 0.1, 0.1, 0, -3.75, -0.35, fr); B(0.08, 1.5, 0.08, -w / 2 - 0.1, -3.2, -0.35, fr); B(0.08, 1.5, 0.08, w / 2 + 0.1, -3.2, -0.35, fr);
     B(w, det ? 0.22 : 0.12, 0.85, 0, -3.85, 0.05, det ? ac : 0x8a7258); B(w, det ? 1.1 : 0.6, det ? 0.18 : 0.06, 0, det ? -3.15 : -3.3, -0.42, det ? ac : fr, -0.18);
+    if (ty === 'six' && V.hood === 'half') parts.push([new THREE.SphereGeometry(1, 20, 5, 0, Math.PI * 2, Math.PI * 0.27, Math.PI * 0.23).scale(2.92, 2.22, 1.62).translate(0, -3.9, 0.15), ac]); // 下半分が不透明なフード
+    if (V.hood === 'split') for (let z = 1; z < n; z++) B(0.06, 0.5, 0.75, -w / 2 + z * (w / n), -3.6, 0.05, fr); // 座板を 1 人ずつ分ける仕切り
     if (det) { B(w - 0.2, 0.06, 0.06, 0, -2.75, 0.75, fr); B(0.06, 1.8, 0.06, -w / 2 + 0.5, -3.6, 0.85, fr); B(0.06, 1.8, 0.06, w / 2 - 0.5, -3.6, 0.85, fr); B(w - 0.8, 0.08, 0.3, 0, -4.5, 0.9, fr); }
   } else if (ty === 'gondola' || ty === 'gondola10') {
-    const big = ty === 'gondola10', cw = big ? 2.9 : 2.3, ch = big ? 2.5 : 2.1, cd = big ? 2.4 : 1.9;
+    const big = ty === 'gondola10', cab = V.cab || 'omega', cw = (big ? 2.9 : 2.3) * (cab === 'b2b' ? 0.82 : cab === 'dline' ? 1.04 : 1), ch = (big ? 2.5 : 2.1) * (cab === 'b2b' ? 1.18 : cab === 'dline' ? 1.06 : 1), cd = (big ? 2.4 : 1.9) * (cab === 'b2b' ? 0.88 : 1);
     B(0.8, 0.6, 1.3, 0, 0, 0, 0x2a3036); parts.push([new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6).translate(0, -1.3, 0), fr]);
-    B(cw, 0.25, cd, 0, -2.55, 0, fr); B(cw, ch, cd, 0, -2.7 - ch / 2, 0, big ? bd : ac); B(cw * 0.98, 0.35, cd * 1.01, 0, -2.7 - ch + 0.3, 0, big ? ac : RC(ac));
+    if (cab === 'egg') { // 卵形 4 人乗り：丸い車体に横長の窓の帯
+      parts.push([new THREE.SphereGeometry(1, 18, 12).scale(1.0, 1.18, 0.95).translate(0, -3.75, 0), ac], [new THREE.CylinderGeometry(0.55, 0.7, 0.3, 12).translate(0, -2.55, 0), fr]); }
+    else if (cab === 'sym') { // 丸い全面ガラス：角を落とした車体、屋根と床だけ色
+      parts.push([new THREE.CylinderGeometry(1, 1, 1, 16).scale(cw / 2, 0.45, cd / 2).translate(0, -2.75, 0), bd], [new THREE.CylinderGeometry(1, 1, 1, 16).scale(cw / 2, 0.5, cd / 2).translate(0, -2.7 - ch + 0.25, 0), ac]); }
+    else { B(cw, 0.25, cd, 0, -2.55, 0, fr); B(cw, ch, cd, 0, -2.7 - ch / 2, 0, big || cab === 'dline' ? bd : ac); B(cw * 0.98, 0.35, cd * 1.01, 0, -2.7 - ch + 0.3, 0, big || cab === 'dline' ? ac : RC(ac));
+      if (cab === 'b2b') B(cw * 1.01, 0.12, cd * 1.02, 0, -2.7 - ch * 0.5, 0, RC(ac)); }
     if (big) { B(0.9, 0.3, 0.9, 0, -2.4, 0, 0xc9d0d6); [0, 1, 2, 3].forEach(k => B(0.06, 1.6, 0.06, cw / 2 + 0.06, -3.3 - ch * 0.2, -0.6 + k * 0.4, [0xe63946, 0x2b82c6, 0xffd23f, 0x2a9d63][k])); }
   } else if (ty === 'ropeway') {
     B(5, 0.8, 1.2, 0, 0.2, 0, 0x30373e); parts.push([new THREE.CylinderGeometry(0.15, 0.15, 6, 6).translate(-1.4, -3, 0), fr], [new THREE.CylinderGeometry(0.15, 0.15, 6, 6).translate(1.4, -3, 0), fr]);
@@ -6820,6 +6866,18 @@ function carrierGeo(ty, L) {
   return parts.length ? mergeColored(parts) : null;
 }
 const RC = hex => { const c = new THREE.Color(hex).multiplyScalar(0.62); return c.getHex(); };
+// v67 固定循環式の停留場の頭部をメーカーの形で作る（原動は山麓、山頂は折り返し）
+//  2col：2 本の柱の上に箱形の機械カバー（油圧緊張）／kama：前後 2 本脚の上にかまぼこ形の機械室／cover：1 本柱に曲面の覆い
+function fixedHead(g, fx, cf, ph, L2, top) {
+  const body = R.termMat || (R.termMat = new THREE.MeshStandardMaterial({ color: 0xe9edf0, roughness: 0.55, metalness: 0.15 })), acc = new THREE.MeshStandardMaterial({ color: L2.acc, roughness: 0.5 }), add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+  if (fx === '2col') { if (!top) { add(new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 1.6, 1.7, 3.6), body), 0, ph + 1.35, 0); add(new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 1.65, 0.35, 3.65), acc), 0, ph + 0.7, 0);
+      const cyl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.6, 8), R.steel), 0, ph - 0.6, -2.2); cyl.rotation.x = Math.PI / 2; } // 油圧の緊張シリンダー
+    else { const pf = add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 2.6), R.dark), 0, ph + 0.05, 0); } }
+  else if (fx === 'kama') { const r = cf.sep + 0.7, len = top ? 3.6 : 5.6, k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 18, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), top ? R.dark : body); add(k, 0, ph + 0.25, 0);
+    if (!top) { const bd = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.03, r + 0.03, 0.5, 18, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), acc); add(bd, 0, ph + 0.25, len / 2 - 0.6); const dr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.3), R.dark); add(dr, r * 0.55, ph + 0.95, -len / 2 - 0.01).rotation.y = Math.PI; } }
+  else if (fx === 'cover') { const c = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(cf.sep + 1.3, top ? 1.1 : 1.7, top ? 2.4 : 3.4), body); add(c, 0, ph + 0.35, 0);
+    const bd = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 32).scale(cf.sep + 1.32, 3.42, 1), acc); bd.rotation.x = Math.PI / 2; add(bd, 0, ph + 0.5, 0); }
+}
 function buildLifts() {
   disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.stations = {}; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
   const glass = new THREE.MeshStandardMaterial({ color: 0x5f86a3, roughness: 0.08, metalness: 0.3, emissive: 0xffd28a, emissiveIntensity: 0 }); R.glass = glass;
@@ -6834,8 +6892,11 @@ function buildLifts() {
     // 支柱
     cf.tw.forEach((tw, k) => { if (k === 0 || k === cf.NT) return; const h = tw.top - tw.g;
       if (ty === 'ropeway') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 4, 1, true), new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.5, metalness: 0.6, wireframe: true })); m.position.set(tw.x, tw.g + h / 2, tw.z); m.rotation.y = ang + Math.PI / 4; lg.add(m); const m2 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 4), new THREE.MeshStandardMaterial({ color: 0x6d767e, transparent: true, opacity: 0.25 })); m2.position.copy(m.position); m2.rotation.y = m.rotation.y; lg.add(m2); }
+      else if ((d.L.V || {}).tw === 'pyr') { // 鋼板方錐形：角すい形に絞った鋼板の支柱
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.95, h, 4), R.steel); pole.position.set(tw.x, tw.g + h / 2, tw.z); pole.rotation.y = ang + Math.PI / 4; pole.castShadow = true; lg.add(pole); }
       else { const pole = new THREE.Mesh(new THREE.CylinderGeometry(ty === 'rope' ? 0.08 : 0.3, ty === 'rope' ? 0.1 : 0.55, h, 10), R.steel); pole.position.set(tw.x, tw.g + h / 2, tw.z); pole.castShadow = true; lg.add(pole); }
       const arm = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 1.4, 0.45, 0.5), R.steel); arm.position.set(tw.x, tw.top + 0.3, tw.z); arm.rotation.y = ang; arm.castShadow = true; lg.add(arm);
+      if ((d.L.V || {}).arm === 'trap' && ty !== 'rope') { const tp = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.45, 0.9, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.4), R.steel); tp.position.set(tw.x, tw.top - 0.35, tw.z); tp.rotation.y = ang; tp.castShadow = true; lg.add(tp); } // 腕の付け根が逆台形
       if (ty !== 'ropeway' && ty !== 'rope') { const tg = new THREE.Group(); tg.position.set(tw.x, tw.top, tw.z); tg.rotation.y = ang; lg.add(tg);
         // 滑車の列（左右）・腕の筋交い・点検はしご・基礎
         [-1, 1].forEach(sd => { const bx = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 2.6), R.dark); bx.position.set(sd * cf.sep, -0.15, 0); tg.add(bx); for (let w = 0; w < 4; w++) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 12), R.steel); wh.rotation.z = Math.PI / 2; wh.position.set(sd * cf.sep, -0.32, -0.95 + w * 0.63); tg.add(wh); }
@@ -6871,16 +6932,32 @@ function buildLifts() {
         if (!top) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(10, 10 * 112 / 512), new THREE.MeshStandardMaterial({ map: signTex(LIFT_SIGN[ty] || 'ゴンドラ'), emissive: 0xffffff, emissiveMap: signTex(LIFT_SIGN[ty] || 'ゴンドラ'), emissiveIntensity: 0 })); sg.position.set(0, hh - 2.4, open * dd / 2 + 0.45); if (open < 0) sg.rotation.y = Math.PI; g.add(sg); (R.liftSigns = R.liftSigns || []).push(sg.material); } }
       else if (det) { const deck = new THREE.Mesh(new THREE.BoxGeometry(12, 1.2, 20), new THREE.MeshStandardMaterial({ color: 0xa8adb2, roughness: 0.9 })); deck.position.set(0, 0.6, top ? -5 : 5); g.add(deck);
         [-4, 4].forEach(x => [-6, 6].forEach(z => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6.5, 0.8), R.steel); l.position.set(x, 3.25, z); g.add(l); }));
-        const hood = new THREE.Mesh(new THREE.CapsuleGeometry(4.2, 16, 6, 16), new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.35, metalness: 0.1 })); hood.rotation.x = Math.PI / 2; hood.scale.set(1.15, 1, 0.55); hood.position.set(0, 7.7, 0); g.add(hood);
-        const band = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.7, 24.2), accM); band.position.set(0, 6.6, 0); g.add(band); }
+        const dt = (d.L.V || {}).dt || 'uni', wht = new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.35, metalness: 0.1 });
+        if (dt === 'dline') { // 角張った箱にガラスの帯と光る線（新型）
+          const hb = new THREE.Mesh(new THREE.BoxGeometry(10.6, 3.6, 25), new THREE.MeshStandardMaterial({ color: 0x3a4148, roughness: 0.4, metalness: 0.3 })); hb.position.set(0, 8.2, 0); g.add(hb);
+          [-1, 1].forEach(sx => { const gs = new THREE.Mesh(new THREE.PlaneGeometry(23, 1.6), R.stGlass || R.glass); gs.position.set(sx * 5.31, 8.0, 0); gs.rotation.y = sx * Math.PI / 2; g.add(gs); });
+          const led = new THREE.Mesh(new THREE.BoxGeometry(10.7, 0.18, 25.1), new THREE.MeshStandardMaterial({ color: d.L.acc, emissive: d.L.acc, emissiveIntensity: 0.6 })); led.position.set(0, 6.5, 0); g.add(led);
+          const rf = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.35, 25.6), R.dark); rf.position.set(0, 10.1, 0); g.add(rf); }
+        else if (dt === 'poma') { // 低く長い機械カバー、両端を斜めに落とす
+          const sh = new THREE.Shape([[-13.5, 0], [13.5, 0], [11.5, 2.8], [-11.5, 2.8]].map(v => new THREE.Vector2(v[0], v[1]))), eg = new THREE.ExtrudeGeometry(sh, { depth: 9.6, bevelEnabled: false }); eg.translate(0, 0, -4.8); eg.rotateY(Math.PI / 2);
+          const hb = new THREE.Mesh(eg, wht); hb.position.set(0, 6.4, 0); g.add(hb); const band = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.6, 27), accM); band.position.set(0, 6.6, 0); g.add(band); }
+        else if (dt === 'pinin') { // 流線形の覆い（工業デザイナーの曲面）
+          const hb = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(5.6, 3.4, 13.8), wht); hb.position.set(0, 6.4, 0); g.add(hb);
+          const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.18, 6, 48).scale(5.62, 13.82, 1), accM); band.rotation.x = Math.PI / 2; band.position.set(0, 6.5, 0); g.add(band); }
+        else { const hood = new THREE.Mesh(new THREE.CapsuleGeometry(4.2, 16, 6, 16), wht); hood.rotation.x = Math.PI / 2; hood.scale.set(1.15, 1, 0.55); hood.position.set(0, 7.7, 0); g.add(hood);
+          const band = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.7, 24.2), accM); band.position.set(0, 6.6, 0); g.add(band); } }
       else { const ph = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : 6.5, small = ty === 'rope';
         // 鋼のやぐら（4 本脚＋筋交い）、大車輪、モーター室（山頂側）または緊張装置（山麓側）
-        const lw = small ? 0.6 : 1.8; [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const lg2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, ph, 0.35), R.steel); lg2.position.set(sx * lw, ph / 2, sz * lw); g.add(lg2); }));
-        if (!small) [-1, 1].forEach(sx => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.15, Math.hypot(ph * 0.8, lw * 2), 0.15), R.steel); br.position.set(sx * lw, ph * 0.45, 0); br.rotation.x = Math.atan2(lw * 2, ph * 0.8); g.add(br); });
+        const lw = small ? 0.6 : 1.8, fx = small ? '' : (d.L.V || {}).fx || '';
+        if (fx === '2col') [-1, 1].forEach(sz => { const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, ph, 0.9), R.steel); c2.position.set(0, ph / 2, sz * 1.3); g.add(c2); }); // 2 コラム形：2 本の柱で大車輪を支える
+        else if (fx === 'kama') [-1, 1].forEach(sz => { const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, ph, 1.6), R.steel); c2.position.set(0, ph / 2, sz * 2.2); c2.rotation.x = sz * 0.08; g.add(c2); }); // かまぼこ形：前後 2 本脚
+        else if (fx === 'cover') { const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, ph, 12), R.steel); c2.position.set(0, ph / 2, 0); g.add(c2); }
+        else [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const lg2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, ph, 0.35), R.steel); lg2.position.set(sx * lw, ph / 2, sz * lw); g.add(lg2); }));
+        if (!small && (!fx || fx === 'old')) [-1, 1].forEach(sx => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.15, Math.hypot(ph * 0.8, lw * 2), 0.15), R.steel); br.position.set(sx * lw, ph * 0.45, 0); br.rotation.x = Math.atan2(lw * 2, ph * 0.8); g.add(br); });
         const cap = new THREE.Mesh(new THREE.BoxGeometry(lw * 2 + 0.8, 0.5, lw * 2 + 0.8), R.dark); cap.position.y = ph; g.add(cap);
         const wheel = new THREE.Mesh(new THREE.TorusGeometry(cf.sep, small ? 0.12 : 0.22, 8, 32), R.dark); wheel.rotation.x = Math.PI / 2; wheel.position.y = ph + 0.3; g.add(wheel);
         for (let k = 0; k < 6; k++) { const sp2 = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2, 0.12, 0.12), R.steel); sp2.rotation.y = k * Math.PI / 6; sp2.position.y = ph + 0.3; g.add(sp2); }
-        if (!small) { const L2 = d.L; if (!top) { R.lowSt = g; // 山麓の原動所（原動・緊張）：白い外装に会社の色の帯、片流れの屋根。大車輪の後ろに置き、横に緊張用のおもり
+        if (!small) { const L2 = d.L; if (fx && fx !== 'old') { if (!top) R.lowSt = g; fixedHead(g, fx, cf, ph, L2, top); } else if (!top) { R.lowSt = g; // 山麓の原動所（原動・緊張）：白い外装に会社の色の帯、片流れの屋根。大車輪の後ろに置き、横に緊張用のおもり
             const body = R.termMat || (R.termMat = new THREE.MeshStandardMaterial({ color: 0xe9edf0, roughness: 0.55, metalness: 0.15 })), zc = -cf.sep - 2.4, mh = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.6, 5.2), body); mh.position.set(0, ph + 1.9, zc); g.add(mh);
             const band = new THREE.Mesh(new THREE.BoxGeometry(6.25, 0.5, 5.25), new THREE.MeshStandardMaterial({ color: L2.acc, roughness: 0.5 })); band.position.set(0, ph + 0.75, zc); g.add(band);
             const mr = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.3, 6.0), R.roofMat || R.dark); mr.position.set(0, ph + 3.95, zc); mr.rotation.x = -0.12; g.add(mr);
@@ -6902,8 +6979,10 @@ function buildLifts() {
     (ty === 'ropeway' ? [-1.15, -0.85, 0.85, 1.15] : [-1, 1]).forEach(sd => { const pts = []; for (let k = 0; k <= 160; k++) pts.push(cf.pos(k / 160, sd)); lg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, ty === 'ropeway' ? 0.14 : 0.08, 5, false), tubeMat)); });
     // 搬器
     const geo = carrierGeo(ty, d.L); if (!geo) return; const N = G.liftN(d.l, ty), n = N * 2, im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(im);
-    let gl = null; if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const big = ty === 'gondola10', W2 = ty === 'ropeway' ? 8.5 : big ? 2.95 : 2.35, H2 = ty === 'ropeway' ? 1.6 : big ? 1.5 : 0.9, D2 = ty === 'ropeway' ? 4.1 : big ? 2.45 : 1.95, y2 = ty === 'ropeway' ? -7.9 : big ? -3.7 : -3.3; gl = new THREE.InstancedMesh(new THREE.BoxGeometry(W2, H2, D2).translate(0, y2, 0), glass, n); gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(gl); }
-    let bub = null; if (ty === 'six') { bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(2.9, 2.2, 1.6).translate(0, -3.9, 0.15), new THREE.MeshStandardMaterial({ color: 0xff9640, transparent: true, opacity: 0.38, roughness: 0.05, metalness: 0.1, depthWrite: false }), n); bub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(bub); }
+    const V = d.L.V || {}; let gl = null; if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const big = ty === 'gondola10', cab = ty === 'ropeway' ? 'rw' : V.cab || 'omega', k = cab === 'b2b' ? [0.82, 1.18, 0.88] : cab === 'dline' ? [1.04, 1.06, 1] : [1, 1, 1], W2 = ty === 'ropeway' ? 8.5 : (big ? 2.95 : 2.35) * k[0], H2 = ty === 'ropeway' ? 1.6 : (big ? 1.5 : 0.9) * (cab === 'dline' ? 1.45 : cab === 'b2b' ? 1.4 : 1), D2 = ty === 'ropeway' ? 4.1 : (big ? 2.45 : 1.95) * k[2], y2 = ty === 'ropeway' ? -7.9 : (big ? -3.7 : -3.3) - (cab === 'b2b' ? 0.25 : 0);
+      const gg = cab === 'egg' ? new THREE.SphereGeometry(1.02, 18, 6, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.22).scale(1.0, 1.18, 0.95).translate(0, -3.75, 0) : cab === 'sym' ? new THREE.CylinderGeometry(1, 1, 1, 16).scale(W2 / 2 + 0.03, (big ? 2.5 : 2.1) - 0.95, D2 / 2 + 0.03).translate(0, -2.7 - ((big ? 2.5 : 2.1)) / 2, 0) : new THREE.BoxGeometry(W2, H2, D2).translate(0, y2, 0);
+      gl = new THREE.InstancedMesh(gg, glass, n); gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(gl); }
+    let bub = null; if (ty === 'six') { const hd = V.hood || 'full', col = hd === 'half' ? 0x8f9aa4 : hd === 'split' ? 0x5aa0d8 : V.dt === 'pinin' ? 0x9cc9e6 : 0xff9640; bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, hd === 'half' ? Math.PI * 0.27 : Math.PI / 2).scale(2.9, 2.2, 1.6).translate(0, -3.9, 0.15), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: hd === 'half' ? 0.45 : 0.38, roughness: 0.05, metalness: 0.1, depthWrite: false }), n); bub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(bub); }
     R.carriers.push({ d, im, gl, bub, N, ang });
   });
   // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第 3 エリア以降、第 4 エリアで反対側にも）
