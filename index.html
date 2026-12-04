@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v81（2026-12-04）
+<!-- ゲレンデ支配人 v82（2026-12-04）
+  v82 一時停止から再開すると時刻がその日の朝（7:00 など）に戻り、昼の人が一斉に帰り始めていた不具合を直す（できごと・日報のあとの再開も同じだった）。
+       一時停止中とできごとの窓を開いている間は、人・リフト・飾りの動きも止める（前は止めても人が動き続けていた）。
   v81 来場とリフト使用率をいまの時刻で数える：来場はその時刻までに来た人数（朝に増え、昼過ぎでほぼそろう）、下に「いま ゲレンデにいる人」と見込み。
        使用率はいまの時間帯の使われ方（朝夕は低く昼は高い。1 日の平均がきょうの使用率になるように）、下に「きょう平均」。
   v80 リフト待ちを絵でも：運行状況の「待ち○分」と同じだけ、乗り場の列で待ってから乗る（乗車時間との比で、乗っている時間から待つ時間を決める）。
@@ -4053,19 +4055,19 @@ const VS = '<i class="vs"></i>';
    ×10・×20（30 秒・15 秒）…… 7:00〜19:00（ナイターがあれば 22:30 まで）。夜は暗転して翌朝へ
    ×30・×60（10 秒・5 秒）…… 7:30〜17:30 の営業時間。夜は暗転して翌朝へ
    速さを切り替えても、その日の時刻と進み具合はそのまま。 */
-let animK = 1, g3on = false, TA = 0, dayF = 0.2, dwKey = null, dwW = 'fine', dwPrev = 'fine';
+let animK = 1, g3on = false, TA = 0, dayF = 0.2, dayFresh = true, dwKey = null, dwW = 'fine', dwPrev = 'fine';
 let cutMode = false, cutT = 0, cutLbl = false;
 function dayWin() { const st = STEP[speed]; if (st >= 60000) return [6.5, 30.5]; const lit = S && S.lv && S.lv.lights > 0 && S.phase === 'season'; return st >= 15000 ? [7, lit ? 22.5 : 19] : [7.5, 17.5]; }
 function slowHour() {
   cutMode = false; if (!S) return null;
   const key = S.last ? S.season + '|' + S.last.label : S.phase, w0 = curWeather(), [h0, h1] = dayWin();
-  if (key !== dwKey) { const first = dwKey === null; dwPrev = first ? w0 : dwW; dwKey = key; dwW = w0; if (!playing) dayF = clamp((10.5 - h0) / (h1 - h0), 0, 0.99);
+  if (key !== dwKey) { const first = dwKey === null; dwPrev = first ? w0 : dwW; dwKey = key; dwW = w0; if (!playing) { dayF = clamp((10.5 - h0) / (h1 - h0), 0, 0.99); dayFresh = true; }   // まだ動かしていない日は 10:30 の景色を見せ、再生したら朝から
     if (!first && h1 < 29 && !reduceMotion && S.phase === 'season') { cutT = 0.6; cutLbl = true; } }   // 夜を省くときは暗転して翌朝の日付を見せる
-  if (playing && !modalOpen()) dayF = clamp(acc / STEP[speed], 0, 0.9999);
+  if (playing && !modalOpen()) { dayF = clamp(acc / STEP[speed], 0, 0.9999); dayFresh = false; }
   return (h0 + dayF * (h1 - h0)) % 24;
 }
 // 速さを変えた直後：見えている時刻がなるべく変わらないように、その日の進み具合を合わせる
-function keepHour(hv) { if (hv == null) return; const [h0, h1] = dayWin(); let h = hv < h0 - 2 ? hv + 24 : hv; dayF = clamp((h - h0) / (h1 - h0), 0, 0.9999); acc = dayF * STEP[speed]; }
+function keepHour(hv) { if (hv == null || dayFresh) return; const [h0, h1] = dayWin(); let h = hv < h0 - 2 ? hv + 24 : hv; dayF = clamp((h - h0) / (h1 - h0), 0, 0.9999); acc = dayF * STEP[speed]; }
 window.__setDayF = v => { dayF = v; acc = v * STEP[speed]; }; window.__cutT = () => cutT; window.__dbgSk = () => JSON.stringify(skiers.reduce((a, s) => (a[s.st] = (a[s.st] || 0) + 1, a), {}));
 function hourPh(h) { const hh = h < 5.5 ? h + 24 : h; return hh <= 18 ? (hh - 5.5) / 12.5 * 0.62 : 0.62 + (hh - 18) / 11.5 * 0.38; }
 const smoothS = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -4638,9 +4640,9 @@ function glow(c, x, y, r, a, sy) { const g = c.createRadialGradient(x, y, 0, x, 
 function drawScene(dt, T) {
   if (!S) return; syncTerrain();
   // v78 動きの速さ（×5 を基準に ×1 は半分、×20 は 1.75 倍、×60 は 3 倍）。滑り・歩き・列・リフト・飾りの動きはみな同じ倍率で
-  animK = ({ 300: 1, 60: 2, 30: 2.6, 15: 3.5, 10: 4.5, 5: 6 })[speed] || 2; const dtA = dt * animK; TA += dtA;
+  animK = ({ 300: 1, 60: 2, 30: 2.6, 15: 3.5, 10: 4.5, 5: 6 })[speed] || 2; const live = S && (S.phase === 'season' || S.phase === 'green') && (!playing || modalOpen()) ? 0 : 1, dtA = dt * animK * live; TA += dtA;   // v82 止めている間は動きも止める
   // 人とリフトの動き：3D は実寸に近いので、滑走が 1 本 30 秒前後・リフトが 1 分前後になる速さに落とす（2D も 1 本 5 秒ほどに落とす）。速さを上げると少し速く
-  const dtM = g3on ? dt * 0.21 * (animK / 2) : dtA * 0.4;
+  const dtM = g3on ? dt * 0.21 * (animK / 2) * live : dtA * 0.4;
   const c = zoomOn ? cx2 : cx, el = zoomOn ? cv2 : cv;
   // スマホのゲーム画面：上の指標と下の操作ボタンに山やベースが隠れないよう、その分だけ余白をとる
   const kd = el.width / Math.max(1, el.clientWidth), hudT = !zoomOn ? Math.min(HUD.t * kd, el.height * 0.4) : 0, hudB = !zoomOn ? Math.min(HUD.b * kd, el.height * 0.2) : 0;
@@ -6187,7 +6189,8 @@ function advance() {
   else if (st === 'end') { playing = false; if (S.phase === 'gend') showGreenEnd(); else showSeasonEnd(); renderControls(); }
   else if (st === 'over') { playing = false; showOver(); renderControls(); }
 }
-function setPlaying(v) { if (v && V65.hold && S && S.phase === 'season' && !modalOpen()) advance(); playing = v && (S.phase === 'season' || S.phase === 'green') && !modalOpen(); acc = 0; renderControls(); }
+// v82 再開しても時刻を戻さない（前は acc を 0 にしていたので、その日の始まりに戻っていた）。日報のあと翌日へ進んだときだけ朝から
+function setPlaying(v) { let nd = false; if (v && V65.hold && S && S.phase === 'season' && !modalOpen()) { advance(); nd = true; } playing = v && (S.phase === 'season' || S.phase === 'green') && !modalOpen(); acc = nd || dayFresh ? 0 : clamp(dayF, 0, 0.9999) * STEP[speed]; renderControls(); }
 
 function newGame() {
   const nm = $('inName').value.trim() || 'ましろ高原スキー場';
