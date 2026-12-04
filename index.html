@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v68（2026-12-04）
+<!-- ゲレンデ支配人 v69（2026-12-04）
+  v69 故障の種類（握索機・減速機・制御盤・索輪・脱索検知・索の張り替え）を型式・年式・天気・直結駆動で変え、直る日数に部品の要否と保守網を反映（メーカーのない中古は部品探しで長引く）。
+       3D で選んだものの足もとに光る輪と印。夏の 3D に山頂テラス・キャンプ場・MTB の走路と自転車・夏フェスのステージ。
   v68 現場の見やすさ：情景のリフト・建物・コースを押すと、PC は右の「現場」の先頭に詳細（運転速度・更新・増強・コースの段階）を出す。
        リフトの線を運行状況の色（緑・橙・赤・灰・黄の破線）で塗り、3D は乗り場に運行表示灯。夏は運行状況が夏の事業・夏山運行・コースの段階に切り替わる。
   v67 索道会社と搬器：実在の各社（日本ケーブル・安全索道・太平索道・ドッペルマイヤー・ライトナー・ポマ）の特徴を名前を変えて写した。
@@ -1691,13 +1693,13 @@ const LIFT_MAKERS = {
     { mk: 'ダブルマイヤー', model: 'D ライン 4（ニッポンケーボー施工）', share: 25, sv: 55, cm: 1.15, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.5, note: '墺系の最大手。国内はニッポンケーボーが施工と保守を受け持つ。高価だが信頼性が高い。', feat: '角張ったガラス張りの駅と、まっすぐな吊り金具', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline' } },
     { mk: 'ニッポンケーボー', model: '高速クワッド モデル E', share: 55, cm: 1.0, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.2, note: '国産の標準機。国内初の 4 人乗りデタッチャブルを試した会社。', feat: '支柱は鋼板方錐形、駅は丸みのある覆い。吊り金具は「く」の字', v: { hang: 'k', tw: 'pyr', arm: 'trap', dt: 'uni' } },
     { mk: '安善索道', model: 'SD-4（ポムマ式握索機）', share: 30, cm: 0.95, um: 1.0, bm: 0.9, cap: 1.0, sat: 0.05, note: '国内初の 3 人乗りデタッチャブルを作った老舗。搬器は長くモデルチェンジしていない。', feat: '低く長い機械カバーの駅と「（」形の吊り金具', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma' } },
-    { mk: 'レイトナ・アルペ', model: 'LPA デタッチャブル 直結駆動', share: 4, sv: 12, cm: 1.08, um: 0.85, bm: 0.8, cap: 1.0, sat: 0.3, note: '減速機のない直結駆動で静か。電気代と油の手入れが少ない。部品は代理店経由。', feat: '流線形の駅舎（工業デザイナーの覆い）', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin' } }
+    { mk: 'レイトナ・アルペ', model: 'LPA デタッチャブル 直結駆動', dd: 1, share: 4, sv: 12, cm: 1.08, um: 0.85, bm: 0.8, cap: 1.0, sat: 0.3, note: '減速機のない直結駆動で静か。電気代と油の手入れが少ない。部品は代理店経由。', feat: '流線形の駅舎（工業デザイナーの覆い）', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin' } }
   ],
   six: [
     { mk: 'ダブルマイヤー', model: 'D ライン 6 フード・シートヒーター', share: 25, sv: 55, cm: 1.12, um: 1.0, bm: 0.65, cap: 1.0, sat: 0.6, note: 'シートヒーター標準。乗り心地で評判が上がる。', feat: '色付きの全面フード、角張ったガラス張りの駅', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline', hood: 'full' } },
     { mk: 'ニッポンケーボー', model: 'モデル E フード付き', share: 55, cm: 0.98, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.35, note: '国産の標準機。フードは後付けもできる設計。', feat: 'フードの下半分が不透明、背中の下側はフードなしで布のカーテン。支柱は鋼板方錐形', v: { hang: 'k', tw: 'pyr', arm: 'trap', dt: 'uni', hood: 'half' } },
     { mk: '安善索道', model: 'フード付き 6（1 人ずつの座板）', share: 30, cm: 0.95, um: 1.0, bm: 0.9, cap: 0.97, sat: 0.3, note: 'フード付きは独自の設計で、座板が 1 人ずつ分かれる。', feat: '座板が 1 人ずつ分かれたフード付き搬器、低く長い駅', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma', hood: 'split' } },
-    { mk: 'レイトナ・アルペ', model: 'Evo 6 バブル 直結駆動', share: 4, sv: 12, cm: 1.02, um: 0.88, bm: 0.85, cap: 1.0, sat: 0.4, note: '静かな直結駆動と透明なバブル。部品は代理店経由。', feat: '透明なバブルと流線形の駅舎', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin', hood: 'full' } }
+    { mk: 'レイトナ・アルペ', model: 'Evo 6 バブル 直結駆動', dd: 1, share: 4, sv: 12, cm: 1.02, um: 0.88, bm: 0.85, cap: 1.0, sat: 0.4, note: '静かな直結駆動と透明なバブル。部品は代理店経由。', feat: '透明なバブルと流線形の駅舎', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin', hood: 'full' } }
   ],
   gondola10: [
     { mk: 'ダブルマイヤー', model: 'D ライン 10MGD', share: 25, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.0, note: '10 人乗りの大型ゴンドラ。静かで速い。', feat: '窓の大きい角形の新型キャビン', v: { tw: 'tube', cab: 'dline' } },
@@ -1719,6 +1721,19 @@ const LIFT_MAKERS = {
 // v67 旧版のメーカー番号を新しい並びへ（旧：pair レイトナ/ニッポン/長白、quad・six ダブル/レイトナ/日立、gondola ガラベッタ/ダブル/日立、gondola10 ダブル/ガラベッタ/日立、ropeway ガラベッタ/日立）
 const MK_OLD = { pair: [2, 0, 3], quad: [0, 3, 1], six: [0, 3, 1], gondola: [0, 1, 2], gondola10: [0, 1, 1], ropeway: [0, 1] };
 function migrateMk(s) { (s.lifts || []).forEach(l => { if (l.mv) return; const m = MK_OLD[l.type]; if (m) l.mk = m[(l.mk | 0)] ?? 0; l.mv = 1; }); }
+// v69 故障の種類：起きやすさは型式（デタッチャブルか）・年式・天気・直結駆動かで変わり、直る日数は部品の要否と保守網で変わる（ゲーム上の前提）
+const FAULTS = [
+  { k: 'grip', n: '握索機の点検で異常', d: [2, 4], c: 1.0, parts: true, w: (l, M, wx) => (DETACH.includes(l.type) ? 1.2 : 0.6) * (1 + (l.age | 0) / 30) },
+  { k: 'gear', n: '減速機の異音・油漏れ', d: [3, 6], c: 1.6, parts: true, w: (l, M) => (M.dd ? 0 : 1) * (1 + (l.age | 0) / 20) },
+  { k: 'ctrl', n: '制御盤・センサーの誤作動', d: [1, 3], c: 0.6, parts: true, w: (l, M, wx) => 0.8 * (wx === 'blizzard' ? 1.6 : 1) },
+  { k: 'sheave', n: '索輪のゴムと軸受の摩耗', d: [2, 4], c: 0.8, parts: true, w: l => 0.9 * (1 + (l.age | 0) / 25) },
+  { k: 'derail', n: '強風で脱索検知が働いて停止', d: [1, 1], c: 0.3, parts: false, w: (l, M, wx) => wx === 'blizzard' ? 1.4 : 0.25 },
+  { k: 'rope', n: '索の素線切れで張り替え', d: [5, 8], c: 3.0, parts: true, w: l => 0.12 * (1 + (l.age | 0) / 30) }
+];
+const DETACH = ['quad', 'six', 'gondola', 'gondola10'];
+function faultW(l, wx) { const M = lmk(l); return FAULTS.map(f => [f, Math.max(0, f.w(l, M, wx))]); }
+function pickFault(l, wx) { const ws = faultW(l, wx), tot = ws.reduce((a, x) => a + x[1], 0); let r = R() * tot; for (const [f, w] of ws) { if ((r -= w) <= 0) return f; } return ws[0][0]; }
+function faultTop(l) { return faultW(l, 'fine').sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0].n.replace(/の.*$|で.*$/, '')).join('・'); }
 function lmk(l) { return LIFT_MAKERS[l.type][(l.mk | 0) < LIFT_MAKERS[l.type].length ? (l.mk | 0) : 0]; }
 function liftCost(type, mk) { const M = LIFT_MAKERS[type][mk | 0]; return Math.round(LIFT_TYPES[type].cost * M.cm); }
 function partsF(l) { const M = lmk(l); return M.defunct ? 1.4 : clamp(1.25 - (M.sv || M.share) / 100, 0.75, 1.2); } // 部品の手配しやすさ（小さいほど早く安い）
@@ -2140,7 +2155,7 @@ function simulateDay(s) {
   let other = 0; const broke = [];
   if (open) s.lifts.forEach(l => {
     if (!l.on || l.down > 0) return;
-    if (R() < staffFx(s, 'eng') * SPD[l.spd].brk * lmk(l).bm * dfOf(s).brk * liftAgeF(l) * (techOn(s, 'maint') ? 0.75 : 1) * (techOn(s, 'auto') ? 0.7 : 1) * (w === 'blizzard' ? 1.5 : 1)) { const pf = partsF(l); l.down = Math.max(2, Math.round((3 + Math.floor(R() * 3)) * pf)); const rc = (30 + LIFT_TYPES[l.type].cost * 0.02) * pf; other += rc; broke.push(liftName(s, l) + `（修理費${Math.round(rc)} 万円、${l.down} 日間停止）`); }
+    if (R() < staffFx(s, 'eng') * SPD[l.spd].brk * lmk(l).bm * dfOf(s).brk * liftAgeF(l) * (techOn(s, 'maint') ? 0.75 : 1) * (techOn(s, 'auto') ? 0.7 : 1) * (w === 'blizzard' ? 1.5 : 1)) { const F = pickFault(l, w), pf = F.parts ? partsF(l) : 1, M = lmk(l), extra = F.parts && M.defunct ? 2 + Math.floor(R() * 3) : 0; l.down = Math.max(1, Math.round((F.d[0] + Math.floor(R() * (F.d[1] - F.d[0] + 1))) * pf) + extra); l.lastF = F.k; const rc = (30 + LIFT_TYPES[l.type].cost * 0.02) * pf * F.c; other += rc; broke.push(`${liftName(s, l)}：${F.n}（修理費${Math.round(rc)} 万円、${l.down} 日間停止${extra ? '、メーカーがなく部品探しに時間がかかる' : ''}）`); }
   });
 
   // 需要
@@ -5218,7 +5233,7 @@ function todoItems() {
   if (S.phase === 'pre') { const sb = scnBrief(S); if (sb) out.push({ t: sb, b: '', a: '' }); out.push({ t: `今季の見通し：${climateText(S)}。${S.mkt && S.mkt.t ? ' ' + mktText(S) : ''}${(S.trends || []).length ? ' 続いている流れ：' + trendText(S) + '。' : ''}`, b: (S.trends || []).length ? '市況を見る' : '', a: (S.trends || []).length ? 'tab:mgmt' : '' }); }
   if (ses && Math.abs(S.buzz || 0) >= 0.35) out.push({ t: S.buzz < 0 ? `SNSで悪い噂が広がっています（客足 −${Math.round(-S.buzz * 15)}%）。行列や故障を減らすと数日で収まります。` : `SNSで良い噂が広がっています（客足 +${Math.round(S.buzz * 15)}%）。混雑に備えましょう。`, b: '', a: '' });
   const sick = S.lifts.filter(l => l.down > 0 && !l.cons);
-  if (sick.length) out.push({ t: `${sick.map(l => liftName(S, l)).join('・')}が故障中です。復旧まで輸送力が下がります。`, b: '索道へ', a: 'tab:lift' });
+  if (sick.length) out.push({ t: `${sick.map(l => liftName(S, l) + (l.lastF ? `（${FAULTS.find(f => f.k === l.lastF).n}）` : '')).join('・')}が故障中です。復旧まで輸送力が下がります。`, b: '索道へ', a: 'tab:lift' });
   { const nx = S.lifts.filter(l => !l.cons && (((l.age | 0) === 19 && !l.o20) || ((l.age | 0) === 29 && !l.o30)))[0]; if (nx) out.push({ t: `${liftName(S, nx)}は来季で設置${(nx.age | 0) + 1} 年。法定の大規模改修で約${nf(Math.round(liftCost(nx.type, nx.mk) * 0.15))} 万円かかります（更新なら補助金の対象になることも）。積立金の設定がおすすめです。`, b: '索道へ', a: 'tab:lift' }); }
   const old = S.lifts.filter(l => !l.cons && (l.age | 0) >= 25).sort((a, b) => b.age - a.age)[0];
   if (old) { const c = renewCost(S, old); out.push({ t: `${liftName(S, old)}は設置から${old.age} 年。故障しやすくなっています（更新 ${nf(c)} 万円）。`, b: '更新する', a: 'renew:' + old.id, dis: S.money + (S.reserve || 0) < c }); }
@@ -6174,7 +6189,7 @@ function itemHTML(h) {
     const l = S.lifts.find(x => x.id === h.id); if (!l) return ''; const T = LIFT_TYPES[l.type], M = lmk(l), sp = liftSpec(l), w = workOf(S, 'lift', l.id), W = V65.W || {}, wt = W[l.id] || 0, [k, t] = liftState(l, wt), pf = partsF(l);
     return `<div class="eyebrow">索道 ${l.id} 番</div><h2>${esc(liftName(S, l))}</h2><div class="spec mk">${M.mk} ${M.model}${VS}築${l.age | 0} 年</div>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
       <div class="itm-st"><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span>${k === 'run' || k === 'busy' ? `<span>待ち <b class="num">${wt}</b> 分</span>` : ''}<span>${SPD[l.spd].n}運転</span></div>
-      ${kv([['毎時', nf(Math.round(T.hourly * M.cap * SPD[l.spd].cap)) + ' 人'], ['1 日の輸送力', nf(sp.nominal) + ' 人'], ['故障のしやすさ', '×' + (M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004).toFixed(2)], ['部品の手配', pf <= 0.85 ? '早い' : pf <= 1.0 ? '標準' : M.defunct ? 'メーカーなし' : '遅い']])}
+      ${kv([['毎時', nf(Math.round(T.hourly * M.cap * SPD[l.spd].cap)) + ' 人'], ['1 日の輸送力', nf(sp.nominal) + ' 人'], ['故障のしやすさ', '×' + (M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004).toFixed(2)], ['部品の手配', pf <= 0.85 ? '早い' : pf <= 1.0 ? '標準' : M.defunct ? 'メーカーなし' : '遅い']])}<p class="hint">起きやすい故障：${faultTop(l)}${l.down > 0 && !l.cons && l.lastF ? `。いまは「${FAULTS.find(f => f.k === l.lastF).n}」で停止中` : ''}</p>
       ${w ? workHTML(w) : ''}
       ${l.cons ? '' : `<div class="seg itm-spd" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-act="it-spd" data-id="${l.id}" data-v="${i}" aria-pressed="${l.spd === i}">${x.n}</button>`).join('')}</div>
       <div class="lift-c"><button class="btn small" type="button" data-act="it-toggle" data-id="${l.id}">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-act="it-renew" data-id="${l.id}" ${(l.age | 0) < 1 ? 'disabled' : ''}>更新 ${nf(renewCost(S, l))} 万円</button><button class="btn small" type="button" data-act="it-tab" data-tab="lift">索道の画面へ</button></div>`}`;
@@ -6251,7 +6266,7 @@ requestAnimationFrame(frame);
 
 /* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
 window.G3 = {
-  get S() { return S; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
+  get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
   LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
   set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
 };
@@ -6859,7 +6874,7 @@ function buildForest(st) {
       let dm = 1e9; for (let j = 1; j < q.length; j++) { const dd = segD(X, Z, q[j - 1][0], q[j - 1][1], q[j][0], q[j][1]); if (dd < dm) dm = dd; } const e = dm - c.w / 2 - 2.6;
       if (e < 0) { ok = false; break; } if (e < 14) { const wob = fbm(X * 0.08, Z * 0.08, 2) * 10; if (e + wob < 2 || rnd() > (e + wob) / 14) { ok = false; break; } edgeK = Math.min(edgeK, 0.55 + 0.45 * clamp((e + wob) / 14, 0, 1)); } }
     if (!ok) continue;
-    for (const L of lifts) if (segD(X, Z, ...L) < 10) { ok = false; break; } if (!ok) continue; if (nbrRun(X, Z, y) || nbrRun(X + 6, Z, y) || nbrRun(X - 6, Z, y)) continue;
+    for (const L of lifts) if (segD(X, Z, ...L) < 10) { ok = false; break; } if (!ok) continue; if (R.sumClear && R.sumClear.some(c => Math.hypot(X - c[0], Z - c[1]) < c[2])) continue; if (nbrRun(X, Z, y) || nbrRun(X + 6, Z, y) || nbrRun(X - 6, Z, y)) continue;
     { const patch = fbm(X * 0.006 + 40, Z * 0.006, 3), vr = patch > 0.12 ? 1 : (y > 200 && rnd() < 0.5) || patch < -0.15 ? 2 : 0, age = 0.55 + 0.5 * clamp(fbm(X * 0.02, Z * 0.02, 2) + 0.5, 0, 1); const decid = clamp(RGf.decid - (y - 120) / 420 + fbm(X * 0.004 + 21, Z * 0.004, 3) * 1.1, 0.04, 0.85), sz = (0.55 + rnd() * 0.55 + age * 0.35) * (1 - y / 700) * edgeK; const juh = RGf.juhyo > 0 && y > 150 - RGf.juhyo * 60 && rnd() < RGf.juhyo * smooth(90, 170, y) * 1.2; (!juh && rnd() < decid ? br : con).push([X, yA - 0.3, Z, juh ? sz * 1.45 : sz, rnd() * Math.PI * 2, juh ? 3 : vr, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12, rnd() < RGf.birch ? 1 : rnd() < RGf.larch / Math.max(0.05, RGf.decid) ? 2 : 0]); }
   }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
@@ -7079,6 +7094,48 @@ function buildLifts() {
 }
 const M4 = () => new THREE.Matrix4();
 let _m, _q, _v, _s, _e, _up;
+// v69 夏の事業を 3D にも：山頂テラス（ウッドデッキ・パラソル・カフェ）、オートキャンプ場（テント・車）、MTB（土の走路と走る自転車）、夏フェス（ステージ）
+function buildSummer(st) {
+  disposeGroup(R.summer); R.summer = null; R.bikes = null; if (!st.summer || !G.S || !G.S.green) { if (R.sumClear && R.sumClear.length) { R.sumClear = []; try { buildForest(st); } catch (e) { } } return; } const S = G.S, on = k => S.green[k] && S.gopen[k] !== false, grp = new THREE.Group(); R.summer = grp; R.sumPts = {}; const clr = [];
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.9 }), white = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.7 }), dark = R.dark;
+  const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; grp.add(m); return m; };
+  if (on('terrace')) { // 観光用索道の山頂駅のそば（なければ尾根の頂）
+    const d = (R.liftDefs || []).filter(x => ['gondola', 'gondola10', 'ropeway'].includes(x.ty)).sort((a, b) => gH(...a.B) - gH(...b.B)).pop(); let P = d ? [d.B[0] + 34, d.B[1] + 10] : to3(G.W / 2, G.ridgeY(G.W / 2) + 6); const y = gH(P[0], P[1]); R.sumPts.terrace = [P[0], y, P[1]];
+    add(new THREE.Mesh(new THREE.BoxGeometry(30, 1.2, 18), wood), P[0], y + 0.6, P[1]);
+    const cafe = add(new THREE.Mesh(new THREE.BoxGeometry(12, 4.5, 8), white), P[0] - 8, y + 3.4, P[1] - 4); add(new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.5, 9.5), dark), P[0] - 8, y + 5.9, P[1] - 4);
+    const gw = add(new THREE.Mesh(new THREE.PlaneGeometry(10, 2.6), R.winMat || white), P[0] - 8, y + 3.2, P[1] + 0.02); gw.castShadow = false;
+    [0xe63946, 0x2b82c6, 0xffd23f, 0x2a9d63, 0xe63946].forEach((c, k) => { const x = P[0] + 2 + (k % 3) * 5.5, z = P[1] - 3 + Math.floor(k / 3) * 7; add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 5), dark), x, y + 2.8, z); add(new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.0, 8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })), x, y + 4.5, z); add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.15, 10), white), x, y + 2.1, z); });
+    for (let k = 0; k < 6; k++) add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 18), wood), P[0] + 15 * (k < 3 ? 1 : -1), y + 1.7, P[1]).rotation.y = k < 3 ? 0 : 0; }
+  if (on('camp')) { const P0 = to3(G.W - 60, G.BASEY - 46); R.sumPts.camp = [P0[0] + 28, gH(P0[0], P0[1]), P0[1] + 13]; clr.push([P0[0] + 28, P0[1] + 13, 62]); const cols = [0xe76f51, 0x2a9d8f, 0xf4a261, 0x264653, 0xe9c46a, 0x8ab17d];
+    for (let k = 0; k < 14; k++) { const x = P0[0] + (k % 5) * 14 + (Math.floor(k / 5) % 2) * 6, z = P0[1] + Math.floor(k / 5) * 13, y = gH(x, z); const tent = add(new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.8, 4), new THREE.MeshStandardMaterial({ color: cols[k % cols.length], roughness: 0.8 })), x, y + 1.4, z); tent.rotation.y = k * 0.7;
+      if (k % 3 === 0) add(new THREE.Mesh(new THREE.BoxGeometry(2, 1.5, 4.2), new THREE.MeshStandardMaterial({ color: [0xd9dde2, 0x3a4a5a, 0xb33a3a][k % 3 ? 1 : (k / 3) % 3 | 0], roughness: 0.4, metalness: 0.4 })), x + 4.5, y + 0.8, z + 1); }
+    add(new THREE.Mesh(new THREE.BoxGeometry(8, 3, 5), wood), P0[0] - 14, gH(P0[0] - 14, P0[1]) + 1.5, P0[1]); }
+  if (on('mtb') && R.polys && R.polys.length) { const c = R.polys[Math.min(2, R.polys.length - 1)], q = c.q, n = q.length, pts = [];
+    for (let k = 0; k < n; k++) { const a = q[k], o = Math.sin(k * 0.35) * c.w * 0.32; const b = q[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, X = a[0] - dz / L * o, Z = a[1] + dx / L * o; pts.push(new THREE.Vector3(X, gH(X, Z) + 0.45, Z)); }
+    const cur = new THREE.CatmullRomCurve3(pts); add(new THREE.Mesh(new THREE.TubeGeometry(cur, 300, 1.3, 5, false), new THREE.MeshStandardMaterial({ color: 0x7a5a3c, roughness: 1 })), 0, -0.85, 0); R.sumPts.mtb = [pts[60].x, pts[60].y, pts[60].z];
+    const bike = mergeGeometries([paint(new THREE.TorusGeometry(0.45, 0.07, 6, 12).translate(-0.6, 0.45, 0).toNonIndexed(), 0x222222), paint(new THREE.TorusGeometry(0.45, 0.07, 6, 12).translate(0.6, 0.45, 0).toNonIndexed(), 0x222222), paint(new THREE.BoxGeometry(1.2, 0.1, 0.1).translate(0, 0.75, 0).toNonIndexed(), 0xd94a2a), paint(new THREE.BoxGeometry(0.35, 0.9, 0.35).translate(-0.1, 1.45, 0).toNonIndexed(), 0x2b82c6), paint(new THREE.SphereGeometry(0.22, 8, 6).translate(-0.05, 2.05, 0).toNonIndexed(), 0xf2c230)]);
+    const im = new THREE.InstancedMesh(bike, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 7); im.castShadow = true; grp.add(im); R.bikes = { im, cur, n: 7 }; }
+  if (on('fes')) { const P = to3(G.W * 0.5 + 160, G.GROUND + 40), y = gH(P[0], P[1]); R.sumPts.fes = [P[0], y, P[1]]; add(new THREE.Mesh(new THREE.BoxGeometry(22, 2, 12), dark), P[0], y + 1, P[1]); add(new THREE.Mesh(new THREE.BoxGeometry(24, 0.6, 14), white), P[0], y + 11, P[1]); [-11, 11].forEach(x => add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 0.6), dark), P[0] + x, y + 6, P[1] - 6));
+    add(new THREE.Mesh(new THREE.PlaneGeometry(18, 6), new THREE.MeshStandardMaterial({ map: signTex('SUMMER FES'), roughness: 0.6, side: THREE.DoubleSide })), P[0], y + 7, P[1] - 6.2); }
+  R.scene.add(grp);
+  const ck = JSON.stringify(clr), pk = JSON.stringify(R.sumClear || []); if (ck !== pk) { R.sumClear = clr; try { buildForest(st); } catch (e) { } } // キャンプ場の木を切る
+}
+function updSummer(now) { const b = R.bikes; if (!b) return; for (let k = 0; k < b.n; k++) { const t = ((now * 0.000018 + k / b.n) % 1), p = b.cur.getPointAt(t), p2 = b.cur.getPointAt(Math.min(1, t + 0.004)); _m2 = _m2 || new THREE.Matrix4(); const ang = Math.atan2(p2.x - p.x, p2.z - p.z) - Math.PI / 2; _m2.compose(p, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang), new THREE.Vector3(1.4, 1.4, 1.4)); b.im.setMatrixAt(k, _m2); } b.im.instanceMatrix.needsUpdate = true; }
+let _m2 = null;
+// v69 選んだもの（リフト・建物・コース）の足もとに光る輪と、上に下向きの印
+function updSel(now) {
+  const it = G.item, key = it ? it.t + ':' + (it.id != null ? it.id : it.i) : '';
+  if (key !== R.selKey) { R.selKey = key; if (R.sel) { R.scene.remove(R.sel); R.sel.traverse(o => { if (o.geometry) o.geometry.dispose(); }); R.sel = null; }
+    let P = null, rad = 8;
+    if (it && it.t === 'lift') { const d = (R.liftDefs || []).find(x => x.ls.id === it.id); if (d) { P = [d.A[0], d.A[1]]; rad = ['gondola', 'gondola10', 'ropeway'].includes(d.ty) ? 22 : 12; } }
+    else if (it && it.t === 'fac' && R.village) { let o = null; R.village.traverse(x => { if (!o && x.userData && x.userData.fac === it.id) o = x; }); if (o) { const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); P = [c.x, c.z]; rad = clamp(Math.max(sz.x, sz.z) * 0.62, 6, 40); } }
+    else if (it && it.t === 'course' && R.polys) { const c = R.polys.find(x => x.i === it.i); if (c) { const q = c.q[Math.floor(c.q.length * 0.5)]; P = [q[0], q[1]]; rad = c.w * 0.7; } }
+    if (P) { const g = new THREE.Group(), y = gH(P[0], P[1]), mat = new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(rad * 0.86, rad, 64).rotateX(-Math.PI / 2), mat); ring.position.y = 0.6; g.add(ring);
+      const pin = new THREE.Mesh(new THREE.ConeGeometry(Math.max(2, rad * 0.22), Math.max(5, rad * 0.55), 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffb020 })); pin.position.y = rad * 1.4 + 8; g.add(pin);
+      g.position.set(P[0], y, P[1]); g.userData.pin = pin; g.userData.ring = ring; g.userData.h = rad * 1.4 + 8; R.scene.add(g); R.sel = g; } }
+  if (R.sel) { const t = now / 1000, k = 1 + Math.sin(t * 3) * 0.05; R.sel.userData.ring.scale.set(k, 1, k); R.sel.userData.pin.position.y = R.sel.userData.h + Math.sin(t * 2.4) * 1.6; R.sel.userData.pin.rotation.y = t; }
+}
 function updLifts(now) {
   if (R.beacons && G.liftStatOf) for (const b of R.beacons) { const k = G.liftStatOf(b.ls); if (k !== b.k) { b.k = k; const c = (G.LSTC || {})[k] || '#7b8a94'; b.m.color.set(c); b.m.emissive.set(c); b.m.emissiveIntensity = k === 'stop' ? 0.25 : 0.9; } }
   if (!_m) { _m = new THREE.Matrix4(); _q = new THREE.Quaternion(); _v = new THREE.Vector3(); _s = new THREE.Vector3(1, 1, 1); _e = new THREE.Euler(); _up = new THREE.Vector3(0, 1, 0); }
@@ -7421,9 +7478,11 @@ function tick(now) {
   if (sigs.c !== cSig) { sigs.c = cSig; buildCourses(st); rebuildForest = true; }
   if (sigs.l !== lSig) { sigs.l = lSig; try { buildLifts(); } catch (e) { console.warn('3D: 索道の作成に失敗', e); } rebuildForest = true; }
   if (sigs.v !== vSig) { sigs.v = vSig; try { buildVillage(st); } catch (e) { console.warn('3D: ふもとの作成に失敗', e); } }
+  const gSig = st.summer ? ['terrace', 'camp', 'mtb', 'view', 'fes'].filter(k => S.green && S.green[k] && S.gopen[k] !== false).join(',') + '|' + sigs.l + '|' + sigs.c : '';
+  if (sigs.g !== gSig) { sigs.g = gSig; try { buildSummer(st); } catch (e) { console.warn('3D: 夏の事業の作成に失敗', e); } }
   if (rebuildForest) try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); }
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
-  updLifts(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
+  updLifts(now); updSel(now); updSummer(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const g = R.flakes.geometry, a = g.attributes.position.array, t = R.controls.target; for (let i = 0; i < a.length; i += 3) { let y = a[i + 1] - dt * (R.fall + (i % 5)); a[i] += (Math.sin(now * 0.0005 + i) * 1.5 + R.wind) * dt; if (y < 0) y += 300; if (a[i] > 350) a[i] -= 700; a[i + 1] = y; } g.attributes.position.needsUpdate = true; R.flakes.position.set(t.x, t.y - 80, t.z); }
   if (R.train) { R.train.position.x += dt * 140; if (R.train.position.x > 1900) R.train.position.x = -1900 - Math.random() * 3000; }
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
