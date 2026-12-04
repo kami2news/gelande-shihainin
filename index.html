@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v82（2026-12-04）
+<!-- ゲレンデ支配人 v83（2026-12-05）
+  v83 滑る人がいなくなる不具合：×20・×60 では 1 日が 15 秒・5 秒しかなく、駐車場から歩いて来るうちに 1 日が終わっていた。
+       来た人・帰る人の 4 分の 3 はふもとの建物（センターハウス・レンタル等）から出入りするように。帰る人を選ぶとき、列に並んでいる人・乗っている人は選ばない。前の日に帰り始めた人は翌朝に残さない。歩く速さを上げる（帰る人はさらに速く）。
   v82 一時停止から再開すると時刻がその日の朝（7:00 など）に戻り、昼の人が一斉に帰り始めていた不具合を直す（できごと・日報のあとの再開も同じだった）。
        一時停止中とできごとの窓を開いている間は、人・リフト・飾りの動きも止める（前は止めても人が動き続けていた）。
   v81 来場とリフト使用率をいまの時刻で数える：来場はその時刻までに来た人数（朝に増え、昼過ぎでほぼそろう）、下に「いま ゲレンデにいる人」と見込み。
@@ -4154,10 +4156,13 @@ function drawQueueRopes(c, l, n) { if (!atBase(l) || n < 4) return; const dir = 
   c.strokeStyle = 'rgba(214,52,52,.85)'; c.lineWidth = 0.35; c.fillStyle = '#4a5560';
   for (let r = 0; r <= rows; r++) { const y = GROUND + 3 + r * QDY - QDY * 0.45, gapA = r > 0 && r < rows && r % 2 === 1, gapB = r > 0 && r < rows && r % 2 === 0, x1 = gapA ? xa + dir * 3 : xa, x2 = gapB ? xb - dir * 3 : xb; c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); for (let x = x1; dir < 0 ? x >= x2 - 0.1 : x <= x2 + 0.1; x += dir * 6) c.fillRect(x - 0.2, y - 1.2, 0.4, 1.4); } }
 function restSpots() { const a = []; if (S.lv.restaurant > 0) a.push({ x: 308, y: BASEY + 35, hide: false }); if (S.lv.lodge > 0) a.push({ x: 400, y: BASEY + 34, hide: true }); if (lvOf(S, 'shop') > 0) a.push({ x: 580, y: BASEY + 34, hide: true }); if (lvOf(S, 'onsen') > 0) a.push({ x: 660, y: BASEY + 34, hide: true }); if (S.lv.rental > 0) a.push({ x: 500, y: BASEY + 35, hide: false }); return a; }
+// v83 帰る人：4 分の 3 は近くの建物（着替え・食事）へ入って消え、残りは駐車場へ
+function leaveWp(s, x) { const rs = restSpots(); if (rs.length && Math.random() < 0.75) { rs.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x)); const r = rs[Math.floor(Math.random() * Math.min(2, rs.length))]; return [[x, s.lane], [r.x + (Math.random() - 0.5) * 6, r.y - 2]]; } return [[x, s.lane], [150, s.lane + 8]]; }
 function spawnSkier(initial) {
   const s = newSkier(); s.sp = 0.07 + Math.random() * 0.05; s.fall = 0; s.lane = GROUND + 6 + Math.random() * 15; s.qwait = 0; s.fd = 1;
   if (initial) { s.st = 'glide'; s.t = Math.random() * 0.95; const p = pathOf(s.c); const q = posOn(p, s.t); s.x = q[0]; s.y = q[1]; }
-  else { s.st = 'walk'; s.x = 40 + Math.random() * 210; s.y = GROUND + 16 + Math.random() * 40; s.wp = null; s.nx = 'q'; s.needPlan = 'arrive'; }
+  else { const rs = restSpots(), r0 = rs.length && Math.random() < 0.75 ? rs[Math.floor(Math.random() * rs.length)] : null;   // v83 着替えて建物から出てくる人が多い（駐車場から歩くと 1 日が終わってしまう）
+    s.st = 'walk'; s.x = r0 ? r0.x + (Math.random() - 0.5) * 10 : 40 + Math.random() * 210; s.y = r0 ? r0.y - 3 - Math.random() * 5 : GROUND + 16 + Math.random() * 40; s.wp = null; s.nx = 'q'; s.needPlan = 'arrive'; }
   return s;
 }
 function pickLift(ctx, fromX, fromY) {
@@ -4180,7 +4185,7 @@ function planCourse(s, top) {
 }
 function planExit(s, ctx) {
   const p = pathOf(s.c), e = p[p.length - 1], from = [e[0], e[1]]; s.x = e[0]; s.y = e[1]; s.fd = 1;
-  if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = [[e[0], s.lane], [150, s.lane + 8]]; s.wi = 0; return; }
+  if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = leaveWp(s, e[0]); s.wi = 0; return; }
   if (e[1] < GROUND - 8) {
     // 中腹で終わるコース：近くの乗り場へ並ぶか、続きのコースへ
     let best = -1, bd = 1e9; (ctx.run || []).forEach((ok, i) => { if (!ok) return; const l = liftSlot(i), d = Math.hypot(l.x0 - e[0], l.y0 - e[1]); if (d < bd) { bd = d; best = i; } });
@@ -4331,7 +4336,7 @@ function winterSkiers(c, dt, T, ctx) {
     if (s.st === 'walk') {
       if (!s.wp) { planQueue(s, ctx, [s.x, s.y]); }
       if (s.wp) {
-        const w = s.wp[s.wi], sp = 14 * (s.kid ? 0.8 : 1) * (0.85 + (s.ph % 1) * 0.3), dx = w[0] - s.x, dy = w[1] - s.y, d = Math.hypot(dx, dy), stp = sp * dt;
+        const w = s.wp[s.wi], sp = (s.nx === 'gone' ? 32 : 20) * (s.kid ? 0.8 : 1) * (0.85 + (s.ph % 1) * 0.3), dx = w[0] - s.x, dy = w[1] - s.y, d = Math.hypot(dx, dy), stp = sp * dt;
         if (d <= stp) { s.x = w[0]; s.y = w[1]; s.wi++; if (s.wi >= s.wp.length) {
           if (s.nx === 'q') { s.st = 'q'; s.qt = T; s.qwait = 0; }
           else if (s.nx === 'glide') { s.st = 'glide'; s.t = s.t0 || 0; s.t0 = 0; s.gr = 0; }
@@ -4343,7 +4348,7 @@ function winterSkiers(c, dt, T, ctx) {
       return;
     }
     if (s.st === 'q') {
-      if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = [[s.x, s.lane], [150, s.lane + 8]]; s.wi = 0; return; }
+      if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = leaveWp(s, s.x); s.wi = 0; return; }
       const l = liftSlot(s.li), k = Math.max(0, ctx.q[s.li].indexOf(s)), sl = qSlot(l, k), dx = sl[0] - s.x, dy = sl[1] - s.y, d = Math.hypot(dx, dy), stp = 6.4 * dt;
       if (d > stp) { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; } else { s.x = sl[0]; s.y = sl[1]; s.fd = l.x1 >= l.x0 ? 1 : -1; }
       if (!ctx.run[s.li] && active) { s.qwait += dt; if (s.qwait > 9) { s.qwait = 0; const li = pickLift(ctx, s.x); if (li >= 0 && li !== s.li) { const l2 = liftSlot(li); ctx.q[s.li] = ctx.q[s.li].filter(z => z !== s); s.li = li; s.st = 'walk'; s.nx = 'q'; s.wp = [[s.x, s.lane], qSlot(l2, ctx.qn[li]++)]; s.wi = 0; } } }
@@ -4351,7 +4356,7 @@ function winterSkiers(c, dt, T, ctx) {
       { const fq = () => drawWalkFig(c, s, s.x, s.y, s.fd, T, moving); fq.y = s.y; late.push(fq); } return;
     }
     if (s.st === 'rest') {
-      s.rt -= dt; if (s.rt <= 0) { s.hid = false; if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = [[s.x, s.lane], [150, s.lane + 8]]; s.wi = 0; } else planQueue(s, ctx, [s.x, s.y]); return; }
+      s.rt -= dt; if (s.rt <= 0) { s.hid = false; if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = leaveWp(s, s.x); s.wi = 0; } else planQueue(s, ctx, [s.x, s.y]); return; }
       if (!s.hid) { const fr = () => { drawWalkFig(c, s, s.x, s.y, s.fd, T, false); if (sm && (s.ph % 2) < 1) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(s.x + s.fd * 2.4, s.y - 4.6 - ((T * 0.8 + s.ph) % 1) * 2.4, 0.6, 0, 7); c.fill(); } }; fr.y = s.y; late.push(fr); } return;
     }
     // ---- リフト乗車中 ----
@@ -4883,9 +4888,10 @@ function drawScene(dt, T) {
   const LATE = [];
   if (!summer) {
     if (!skiers.length && target > 12) { for (let k = 0, n = Math.round(target * 0.7); k < n; k++) skiers.push(spawnSkier(true)); }
+    { const dk = S.season + '|' + (S.last ? S.last.label : ''); if (V65.skDay !== dk) { V65.skDay = dk; skiers = skiers.filter(z => !z.leave); } }   // v83 前の日に帰り始めた人は、翌朝には残さない
     let live = skiers.filter(s => !s.leave).length;
     if (live < target && Math.random() < 6 * dtM) { skiers.push(spawnSkier(false)); live++; }
-    if (live > target) { for (let k = skiers.length - 1, n = live - target; k >= 0 && n > 0; k--) if (!skiers[k].leave) { skiers[k].leave = true; n--; } }
+    if (live > target) { for (let k = skiers.length - 1, n = live - target; k >= 0 && n > 0; k--) { const z = skiers[k]; if (!z.leave && z.st !== 'q' && z.st !== 'ride') { z.leave = true; n--; } } }   // v83 列や乗車中の人は帰さない
     if (skiers.length > target + 60) skiers.length = target + 60;
     winterSkiers(c, dtM, TA, { nC, active, late: LATE });
     BUB.forEach(b => drawBubble(c, b[0], b[1], b[2], true, b[3])); BUB.length = 0;
