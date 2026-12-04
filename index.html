@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v77（2026-12-04）
+<!-- ゲレンデ支配人 v78（2026-12-04）
+  v78 人とリフトの動きの速さをゲームの速さに合わせる：×1・×5 が同じ速さで、×20・×60 もほとんど変わらなかった。
+       ×5 を基準に ×1 は半分・×20 は 1.75 倍・×60 は 3 倍。歩き・列の詰め方だけ速さを打ち消していた（滑りの半分ほどの伸び）のもそろえる（2D・3D とも）。
   v77 道具を一段に（KG1 G26）：「設備」の中に索道・コース・レンタルを入れた二段の切り替えをやめ、左の道具（スマホは下の列）に
        現場・索道・コース・施設・レンタル（夏は夏の事業）・営業・経営・記録を並べる。道具の中の切り替えは一段だけ。
   v76 更新・架け替えでもメーカーを選べるように：索道の「更新・架け替え」から型式とメーカーを選ぶ窓。同じ型式・同じメーカーは今まで通りの更新（新設の 6 割）、
@@ -4313,7 +4315,7 @@ function winterSkiers(c, dt, T, ctx) {
     if (s.st === 'walk') {
       if (!s.wp) { planQueue(s, ctx, [s.x, s.y]); }
       if (s.wp) {
-        const w = s.wp[s.wi], sp = 20 / Math.sqrt(animK) * (s.kid ? 0.8 : 1) * (0.85 + (s.ph % 1) * 0.3), dx = w[0] - s.x, dy = w[1] - s.y, d = Math.hypot(dx, dy), stp = sp * dt;
+        const w = s.wp[s.wi], sp = 14 * (s.kid ? 0.8 : 1) * (0.85 + (s.ph % 1) * 0.3), dx = w[0] - s.x, dy = w[1] - s.y, d = Math.hypot(dx, dy), stp = sp * dt;
         if (d <= stp) { s.x = w[0]; s.y = w[1]; s.wi++; if (s.wi >= s.wp.length) {
           if (s.nx === 'q') { s.st = 'q'; s.qt = T; s.qwait = 0; }
           else if (s.nx === 'glide') { s.st = 'glide'; s.t = s.t0 || 0; s.t0 = 0; s.gr = 0; }
@@ -4326,7 +4328,7 @@ function winterSkiers(c, dt, T, ctx) {
     }
     if (s.st === 'q') {
       if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = [[s.x, s.lane], [150, s.lane + 8]]; s.wi = 0; return; }
-      const l = liftSlot(s.li), k = Math.max(0, ctx.q[s.li].indexOf(s)), sl = qSlot(l, k), dx = sl[0] - s.x, dy = sl[1] - s.y, d = Math.hypot(dx, dy), stp = 9 / Math.sqrt(animK) * dt;
+      const l = liftSlot(s.li), k = Math.max(0, ctx.q[s.li].indexOf(s)), sl = qSlot(l, k), dx = sl[0] - s.x, dy = sl[1] - s.y, d = Math.hypot(dx, dy), stp = 6.4 * dt;
       if (d > stp) { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; } else { s.x = sl[0]; s.y = sl[1]; s.fd = l.x1 >= l.x0 ? 1 : -1; }
       if (!ctx.run[s.li] && active) { s.qwait += dt; if (s.qwait > 9) { s.qwait = 0; const li = pickLift(ctx, s.x); if (li >= 0 && li !== s.li) { const l2 = liftSlot(li); ctx.q[s.li] = ctx.q[s.li].filter(z => z !== s); s.li = li; s.st = 'walk'; s.nx = 'q'; s.wp = [[s.x, s.lane], qSlot(l2, ctx.qn[li]++)]; s.wi = 0; } } }
       const moving = d > stp * 1.5;
@@ -4621,9 +4623,10 @@ function drawTowCarrier(c, x, y, ty, L, dirI, snow) {
 function glow(c, x, y, r, a, sy) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,230,150,' + a + ')'); g.addColorStop(0.45, 'rgba(255,220,130,' + (a * 0.45) + ')'); g.addColorStop(1, 'rgba(255,210,120,0)'); c.save(); c.translate(x, y); c.scale(1, sy || 1); c.translate(-x, -y); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); }
 function drawScene(dt, T) {
   if (!S) return; syncTerrain();
-  animK = STEP[speed] >= 30000 ? 2 * Math.max(1, 60 / (STEP[speed] / 1000)) : ({ 15: 3, 10: 3.5, 5: 4.5 })[speed] || 3; const dtA = dt * animK; TA += dtA;
+  // v78 動きの速さ（×5 を基準に ×1 は半分、×20 は 1.75 倍、×60 は 3 倍）。滑り・歩き・列・リフト・飾りの動きはみな同じ倍率で
+  animK = ({ 300: 1, 60: 2, 30: 2.6, 15: 3.5, 10: 4.5, 5: 6 })[speed] || 2; const dtA = dt * animK; TA += dtA;
   // 人とリフトの動き：3D は実寸に近いので、滑走が 1 本 30 秒前後・リフトが 1 分前後になる速さに落とす（2D も 1 本 5 秒ほどに落とす）。速さを上げると少し速く
-  const dtM = g3on ? dt * 0.21 * Math.sqrt(animK / 2) : dtA * 0.4;
+  const dtM = g3on ? dt * 0.21 * (animK / 2) : dtA * 0.4;
   const c = zoomOn ? cx2 : cx, el = zoomOn ? cv2 : cv;
   // スマホのゲーム画面：上の指標と下の操作ボタンに山やベースが隠れないよう、その分だけ余白をとる
   const kd = el.width / Math.max(1, el.clientWidth), hudT = !zoomOn ? Math.min(HUD.t * kd, el.height * 0.4) : 0, hudB = !zoomOn ? Math.min(HUD.b * kd, el.height * 0.2) : 0;
