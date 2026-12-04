@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v65（2026-12-04）
+<!-- ゲレンデ支配人 v66（2026-12-04）
+  v66 索道とコースづくり：固定循環式リフトの原動所を山麓へ。コースは切り開き（積雪 60 cm で開く）→ 整地（30 cm）→ 造雪配管（20 cm）の 3 段階で育て、
+       特色（ファミリー・こぶ・パーク・非圧雪）を選べる。設備 › コースを新設。3D は整地したコースの地形を均し、圧雪車のレーン跡を描く。切り開きは根株と藪が残る。
   v65 UI 再設計：情景を主役に、判断は「いま決めること」から。PC は墨色の上の帯（日付と時刻・山頂と山麓の気温・資金・来場・リフト使用率・評判・時間の操作）、
        左に 5 つの入口（現場・営業・設備・経営・記録）、右に縁へ付けたパネル。運行状況（リフト番号と運行中・混雑・故障、コースの難易度と雪面）、
        営業の「あすの見込み」、朝の日報（×1・×5）を足した。速さは ×1・×5・×20・×60 の 4 段。経営は今季・伸ばす・会社の 3 つ、収支は記録へ。
@@ -1079,7 +1081,7 @@ input[type=range] { accent-color: var(--ink); }
 
 /* 運行状況（リフト番号・状況・待ち／コースの難易度・雪面） */
 #board { padding: 0 20px; }
-.bcol, .brow { display: grid; grid-template-columns: 30px minmax(0, 1fr) 76px 52px; align-items: center; column-gap: 6px; }
+.bcol, .brow { display: grid; grid-template-columns: 30px minmax(0, 1fr) 88px 62px; align-items: center; column-gap: 6px; }
 .bcol { font-size: 11px; color: var(--muted); padding: 10px 0 4px; border-bottom: 1px solid var(--line); }
 .bcol span:last-child, .brow .bw { text-align: right; }
 .brow { min-height: 40px; border-bottom: 1px solid var(--line); font-size: 13px; }
@@ -1090,6 +1092,28 @@ input[type=range] { accent-color: var(--ink); }
 .bst.run { color: var(--good); } .bst.busy { color: var(--sig); } .bst.bad { color: var(--bad); }
 .bw b { font-family: var(--f-num); font-size: 16px; font-weight: 600; }
 .bsf { font-size: 12px; color: var(--muted); }
+/* v66 コース開発 */
+.crs { padding: 14px 16px; }
+.crs-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.crs-h .cg { justify-self: auto; }
+.crs-h .sp { flex: 1; }
+.crs-st { font-size: 12px; font-weight: 700; padding: 2px 8px; border: 1px solid currentColor; }
+.crs-st.ok { color: var(--good); } .crs-st.ng { color: var(--bad); }
+.csteps { display: flex; gap: 4px; margin: 10px 0 6px; }
+.cstep { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 6px 8px; border: 1px solid var(--line); background: var(--surface2); }
+.cstep i { font-style: normal; font-family: var(--f-num); font-weight: 700; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); font-size: 11px; flex: none; }
+.cstep.on { color: var(--ink); border-color: var(--ink); background: var(--surface); }
+.cstep.on i { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.crs .spec { font-size: 13px; margin: 4px 0; }
+.crs-a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.crs-a .hint { margin: 0; }
+.crs-f { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 10px; }
+.crs-f .lb { font-size: 12px; color: var(--muted); }
+.crs-f .seg.wide { grid-template-columns: repeat(5, 1fr); margin: 0; }
+.crs-f .seg button { padding: 2px 2px; font-size: 11.5px; white-space: nowrap; min-height: 42px; line-height: 1.25; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.crs-f .seg button small { font-size: 10px; font-family: var(--f-num); opacity: .75; font-weight: 500; }
+.crs-f .seg button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 420px) { .cstep { font-size: 11px; padding: 5px 6px; } }
 .cg { width: 11px; height: 11px; justify-self: center; display: inline-block; }
 .cg.g { border-radius: 50%; background: var(--cat-1); } .cg.r { background: var(--cat-2); } .cg.k { background: var(--cat-3); transform: rotate(45deg) scale(.85); }
 .fcbox .fc { padding: 10px 20px 20px; }
@@ -1344,6 +1368,12 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
       <section class="pane" id="tab-gr" role="tabpanel">
         <div class="card" id="grSum"></div>
         <div class="stack" id="grList"></div>
+      </section>
+
+      <section class="pane" id="tab-crs" role="tabpanel">
+        <div id="workCrs"></div>
+        <p class="hint" id="crsHint"></p>
+        <div class="stack" id="crsList"></div>
       </section>
 
       <section class="pane" id="tab-fac" role="tabpanel">
@@ -2052,8 +2082,10 @@ function simulateDay(s) {
 
   const gq = FAC.groomer.val[s.lv.groomer] + (s.lv.groomer > 0 ? GROOM[c.groom].q : 0) + (s.lv.groomer > 0 ? staffFx(s, 'groom') : 0);
   const dScore = s.depth < 20 ? 0 : s.depth < 60 ? (s.depth - 20) / 40 * 18 : 18 + Math.min(1, (s.depth - 60) / 140) * 8;
-  const Q = clamp(20 + gq + dScore + 12 * s.fresh - (temp > 0 ? temp * 3 : 0), 0, 100);
-  const open = s.depth >= 20;
+  const cds = cdevStats(s), open = cds.open > 0;  // v66：コースごとに開けられる積雪が違う。1 本も開けなければ休業
+  // 切り開きだけのコースはでこぼこで雪質が落ちる。非圧雪のコースは新雪の日は上がり、ふだんは下がる
+  const cdQ = cds.open ? -10 * cds.rough / cds.open + (s.fresh ? 4 : -2) * cds.f.powder / cds.open : 0;
+  const Q = clamp(20 + gq + dScore + 12 * s.fresh - (temp > 0 ? temp * 3 : 0) + cdQ, 0, 100);
 
   // 索道の故障
   let other = 0; const broke = [];
@@ -2071,7 +2103,7 @@ function simulateDay(s) {
   const carpets = s.lifts.filter(l => l.type === 'carpet').length, carpetF = 1 + Math.min(2, carpets) * 0.03;
   const wkdF = info.tag === '平日' && knobOK(s, 'wkd') ? 1 - (c.wkd | 0) / 100 : 1; // 平日割引：平日の 1 日券を値引きして平日の客足を増やす（平日は休みを取りにくいので効きは控えめ）
   const D0 = ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
-    FAC.course.val[s.lv.course] * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
+    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
   const MKT = 7000 * L.demand * (1 + 0.3 * locp(L, 'inb')) * expF(s, 'mkt') * (techOn(s, 'pass2') ? (s.exp ? 1.3 : 1.15) : 1); // 地域の市場規模。大きくなるほど伸びが鈍る（エリア拡張・共通券で広がる）
   const pz = s.pass && s.pass.sold ? s.pass : null;
   const Db = D0 / Math.sqrt(1 + (D0 / MKT) * (D0 / MKT));
@@ -2141,6 +2173,7 @@ function simulateDay(s) {
   s.lifts.forEach(l => { upk += liftUp(s, l); });
   upk += s.lv.groomer * GROOM[c.groom].fuel * (techOn(s, 'powder') ? 0.8 : 1);
   upk = Math.max(0, upk) * ECON.UPK * dfOf(s).upk * trendK(s, 'upk') * (techOn(s, 'eco') ? 0.93 : 1); if (!open) upk *= 0.4;
+  upk += open ? cds.f.park * CFEAT.park.upk : 0;  // パークの毎日の整備
   upk += assetBase(s) * dfOf(s).ptax / seasonLength(s); // 償却資産税・資産保険（資産の 0〜1.4%/年、難易度で変わる）
   const power = (running ? gl * 4 * (gMax ? 1.6 : 1) : 0) * modMul(s, 'power') * trendK(s, 'power') * (techOn(s, 'gun') ? 0.8 : 1);
   const ad = open ? c.ad * 0.3 : 0; // 広告宣伝費（実際は売上の 2〜4%程度）
@@ -2159,7 +2192,7 @@ function simulateDay(s) {
   let sat = 45 + (moraleOf(s) - 60) / 12 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
     clamp((5500 - c.price) / 500 * 1.2, -10, 8) + modSum(s, 'sat') +
     STAFF[c.staff].sat + (c.hours - 7) * 0.8 + kd * 4 - c.park / 1000 * 1.2 + clamp((100 - c.food) / 10 * 0.8, -4, 3) +
-    MAINT[rs.maint].sat + rentSat(s) + liftSat(s) - Math.min(12, lostF * 20) + (carpets ? 1.5 : 0) + clamp(nLow * 0.5 - nHigh * 0.5, -2, 2) + s.lifts.filter(l => l.type === 'gondola').length * 1.5 + (rpOn(s, 'train') ? 3 : 0) + (techOn(s, 'powder') && snowfall >= 20 ? 6 : 0);
+    MAINT[rs.maint].sat + rentSat(s) + liftSat(s) - Math.min(12, lostF * 20) + (carpets ? 1.5 : 0) + clamp(nLow * 0.5 - nHigh * 0.5, -2, 2) + s.lifts.filter(l => l.type === 'gondola').length * 1.5 + (rpOn(s, 'train') ? 3 : 0) + (techOn(s, 'powder') && snowfall >= 20 ? 6 : 0) + (cds.open ? -4 * cds.rough / cds.open : 0) + CFEAT.fam.sat * Math.min(2, cds.f.fam);
   if (ratio > 1) sat -= Math.min(35, (ratio - 1) * 45);
   if (foodServed >= foodCap - 0.5 && V > foodCap) sat -= foodCap > 0 ? Math.min(10, (V / foodCap - 1) * 10) : 6;
   sat = clamp(sat, 0, 100);
@@ -2532,12 +2565,13 @@ function tickWorks(s) {
     w.days--; if (w.days > 0) return true;
     if (w.k === 'fac') { s.lv[w.id] = Math.max(lvOf(s, w.id), w.to); log(s, `${FAC[w.id].name}「${FAC[w.id].names[w.to]}」が完成。`, 'build'); }
     else if (w.k === 'course') { s.lv.course = Math.max(lvOf(s, 'course'), w.to); log(s, `コースが完成（${w.g ? GN[w.g] : ''}）。`, 'build'); }
+    else if (w.k === 'cdev') { applyCdev(s, w.ci, w.what, w.to); log(s, `${w.label}が完成。`, 'build'); }
     return false;
   });
 }
 function finishWorks(s) {
   ensureMgmt(s);
-  s.works.forEach(w => { if (w.k === 'lift') { const l = s.lifts.find(x => x.id === w.id); if (l) { l.down = 0; l.cons = false; } } else if (w.k === 'fac') s.lv[w.id] = Math.max(lvOf(s, w.id), w.to); else if (w.k === 'course') s.lv.course = Math.max(lvOf(s, 'course'), w.to); });
+  s.works.forEach(w => { if (w.k === 'lift') { const l = s.lifts.find(x => x.id === w.id); if (l) { l.down = 0; l.cons = false; } } else if (w.k === 'fac') s.lv[w.id] = Math.max(lvOf(s, w.id), w.to); else if (w.k === 'course') s.lv.course = Math.max(lvOf(s, 'course'), w.to); else if (w.k === 'cdev') applyCdev(s, w.ci, w.what, w.to); });
   s.works = [];
 }
 function rushCost(w) { return Math.max(10, Math.round(w.cost * 0.25)); }
@@ -2566,6 +2600,52 @@ function buildCourse(s, raw) {
   log(s, `コースの工事を開始（${nf(c)} 万円・${d} 日）。`, 'build');
   return { ok: true, msg: `コースの工事を始めました（${d} 日）${rt}` };
 }
+/* --- v66 コースの整備（切り開き → 整地 → 造雪配管）と特色 ---
+   実際の造成：1 ha を超える森林の開発には都道府県知事の許可（林地開発許可）がいり、運用基準では滑走コースの幅はおおむね 50 m 以下、
+   切土は 1 ha あたりおおむね 1,000 m³ 以下（三重県・鳥取県などの林地開発許可の基準）。地形の改変は最小限にとどめ、裸地は緑化する。
+   木を切っただけのコースは根株・藪・岩が雪に埋まるまで開けられず、伐根・切土盛土・排水・緑化をした斜面は少ない雪で開けられる。
+   開けられる積雪は目安（切り開き 60 cm、整地 30 cm、造雪配管つき 20 cm）。整地は土を動かすので雪のない時期だけ。
+   費用は目安：整地 500 万円/ha（伐根・小規模な切土盛土・排水・緑化）、造雪配管 1.2 万円/m（給水・給電の配管と消火栓型の接続口）。 */
+const CST = [{ n: '切り開き', need: 60, d: '木を切って通り道を作っただけ。根株や藪が雪に埋まるまで開けられず、でこぼこで初心者には滑りにくい' }, { n: '整地', need: 30, d: '伐根・切土盛土・排水・緑化を済ませた斜面。少ない雪で開けられ、圧雪がよく効く' }];
+const CFEAT = {
+  '': { n: 'ふつう', cost: 0, d: 'ふつうの圧雪コース' },
+  fam: { n: 'ファミリー', cost: 600, d: '幅を広げ、緩い迂回路をつける。家族連れと初心者の受けが良い', aff: { family: 0.03 }, sat: 0.4 },
+  mogul: { n: 'こぶ', cost: 150, d: '一部を圧雪せずにこぶを育てる。上級者の受けが良い', aff: { core: 0.03 } },
+  park: { n: 'パーク', cost: 900, upk: 1, d: 'ジャンプ台やレールを置く。若い客の受けが良いが、毎日の整備費（1 万円/日）がかかる', aff: { youth: 0.04 } },
+  powder: { n: '非圧雪', cost: 0, d: '圧雪しない。新雪の日は上級者と海外客が喜ぶが、ふだんの雪質は下がる', aff: { core: 0.02, inb: 0.03 } }
+};
+const CFEAT_K = ['', 'fam', 'mogul', 'park', 'powder'];
+function nCourses(s) { return COURSE_N[lvOf(s, 'course')] || lvOf(s, 'course'); }
+function cdevInit(s) { if (s.cdev) return; const p = lvOf(s, 'snowgun') > 0 ? 1 : 0; s.cdev = []; for (let i = 0; i < nCourses(s); i++) s.cdev[i] = { st: 1, pipe: p, f: '' }; }
+function cdevOf(s, i) { if (!s.cdev) cdevInit(s); return s.cdev[i] || (s.cdev[i] = { st: 0, pipe: 0, f: '' }); }
+function courseNeed(s, i) { const d = cdevOf(s, i); return d.pipe && lvOf(s, 'snowgun') > 0 && d.st > 0 ? 20 : CST[d.st].need; }
+function courseOpen(s, i) { return s.depth >= courseNeed(s, i); }
+// コースの長さ（m）：画面の 1 単位をおよそ 3 m とみる（標準のコースで 700〜800 m）
+function courseLenM(s, i) { if (i >= 5) return 750; const c = courseOf(s, i); let L = c.len; if (!L) { L = 0; const p = c.pts; for (let k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); } return Math.round(L * 3 / 10) * 10; }
+function courseWidthM(s, i) { const d = cdevOf(s, i); return d.f === 'fam' ? 50 : courseOf(s, i).g === 'k' ? 30 : 40; }
+function gradeCost(s, i) { return Math.max(300, Math.round(courseLenM(s, i) * courseWidthM(s, i) / 10000 * 500 / 10) * 10); }
+function pipeCost(s, i) { return Math.round(courseLenM(s, i) * 1.2 / 10) * 10; }
+function cdevStats(s) { const n = nCourses(s); let open = 0, rough = 0, graded = 0; const f = { fam: 0, mogul: 0, park: 0, powder: 0 };
+  for (let i = 0; i < n; i++) { const d = cdevOf(s, i), o = courseOpen(s, i); if (o) { open++; if (d.st === 0) rough++; } if (d.st > 0) graded++; if (d.f && o) f[d.f]++; }
+  return { n, open, rough, graded, f }; }
+function devCourse(s, i, what, v) {
+  ensureMgmt(s); const n = nCourses(s); if (i < 0 || i >= n) return { ok: false, msg: 'コースが見つかりません' };
+  const d = cdevOf(s, i), key = 'c' + i; if (workOf(s, 'cdev', key)) return { ok: false, msg: 'このコースは工事中です' };
+  const snowy = s.phase === 'season';
+  let cost = 0, days = 0, label = '', to = null;
+  if (what === 'grade') { if (d.st >= 1) return { ok: false, msg: 'すでに整地済みです' }; if (snowy) return { ok: false, msg: '整地は土を動かすので、雪のない時期（夏・シーズン前）にしかできません' }; cost = gradeCost(s, i); days = 12; label = '整地'; }
+  else if (what === 'pipe') { if (d.pipe) return { ok: false, msg: 'すでに配管があります' }; if (d.st < 1) return { ok: false, msg: '先に整地が必要です' }; if (lvOf(s, 'snowgun') < 1) return { ok: false, msg: '造雪機がありません' }; if (snowy) return { ok: false, msg: '配管の埋設は雪のない時期にしかできません' }; cost = pipeCost(s, i); days = 6; label = '造雪配管'; }
+  else if (what === 'feat') { if (!(v in CFEAT) || d.f === v) return { ok: false, msg: '変更はありません' }; if (v && d.st < 1 && v !== 'powder') return { ok: false, msg: '先に整地が必要です' }; cost = CFEAT[v].cost; days = cost ? 4 : 0; label = CFEAT[v].n; to = v; }
+  else return { ok: false, msg: '' };
+  if (s.money < cost) return { ok: false, msg: '資金が足りません' };
+  s.money -= cost; s.stats.capex += cost;
+  const nm = `コース ${i + 1}`;
+  if (offSeason(s) || !days) { applyCdev(s, i, what, to); log(s, `${nm}：${label}${cost ? `（${nf(cost)} 万円）` : ''}。`, 'build'); return { ok: true, msg: `${nm}を「${label}」にしました` }; }
+  addWork(s, { k: 'cdev', id: key, ci: i, what, to, days, total: days, cost, label: `${nm} ${label}` });
+  log(s, `${nm}の${label}を始めた（${nf(cost)} 万円・${days} 日）。`, 'build');
+  return { ok: true, msg: `${nm}の${label}を始めました（${days} 日）` };
+}
+function applyCdev(s, i, what, to) { const d = cdevOf(s, i); if (what === 'grade') d.st = 1; else if (what === 'pipe') d.pipe = 1; else if (what === 'feat') d.f = to || ''; }
 function removeCourse(s, i) {
   const n = lvOf(s, 'course'); if (n <= 1) return { ok: false, msg: 'コースは最低 1 本必要です' };
   if (workOf(s, 'course', 'course')) return { ok: false, msg: '工事中は撤去できません' };
@@ -2573,7 +2653,8 @@ function removeCourse(s, i) {
   const back = Math.round(FAC.course.cost[n - 1] * 0.4);
   const arr = []; for (let k = 0; k < 5; k++) arr.push(courseOf(s, k)); arr.splice(i, 1); while (arr.length < 5) { const k = arr.length; arr.push({ pts: DEF_PATHS[k], g: DEF_COURSES[k].g, def: true }); }
   s.courses = arr.map(c => (c.def ? null : c));
-  s.lv.course = n - 1; s.money += back; log(s, `コースを 1 本閉鎖（払戻 ${nf(back)} 万円）。`, 'build');
+  if (s.cdev) s.cdev.splice(i, 1);
+  s.lv.course = n - 1; s.money += back; log(s, `コースを 1 本閉鎖（払戻 ${nf(back)} 万円）。`, 'build');
   return { ok: true, msg: `コースを閉鎖しました（払戻 ${nf(back)} 万円）` };
 }
 
@@ -2686,6 +2767,7 @@ Object.keys(FAC).forEach(id => { if (Array.isArray(FAC[id].cost)) FAC[id].cost =
 Object.keys(LIFT_TYPES).forEach(k => { LIFT_TYPES[k].cost = Math.round(LIFT_TYPES[k].cost * CAPEX.lift); });
 function ensureMgmt(s) {
   const dc = defaultCfg(); if (s.cfg) Object.keys(dc).forEach(k => { if (s.cfg[k] == null) s.cfg[k] = dc[k]; });
+  if (s.lv) cdevInit(s);
   if (!s.diff) s.diff = 'normal';
   if (s.rp == null) s.rp = s.season > 1 ? 3 : 3;
   if (!s.tech) s.tech = {};
@@ -2757,6 +2839,7 @@ function segMix(s) {
     core: 0.9 + 0.025 * lv('course') + 0.02 * lv('groomer') + 0.01 * lv('snowgun') + 0.015 * Math.min(4, fast) + 0.002 * (s.rep - 30) + cgC,
     inb: 0.9 + 0.02 * lv('lodge') + 0.02 * lv('onsen') + 0.015 * lv('shop') + 0.01 * lv('restaurant') + (techOn(s, 'lang') ? 0.1 : 0) + 0.002 * (s.rep - 30)
   };
+  { const cs = cdevStats(s); ['fam', 'mogul', 'park', 'powder'].forEach(f => { const k = Math.min(2, cs.f[f]); if (k) Object.entries(CFEAT[f].aff).forEach(([g, v]) => { aff[g] += v * k; }); }); }  // v66 コースの特色
   Object.keys(aff).forEach(k => { aff[k] = clamp(aff[k], 0.8, 1.35); });
   const mult = clamp(SEGS.reduce((a, g) => a + sh[g.id] * aff[g.id], 0), 0.85, 1.3);
   return { sh, aff, mult };
@@ -4079,8 +4162,23 @@ function drawCloud(c, x, y, s, kind) {
 }
 // ゲレンデのコース帯（森を切り開いた帯＋縁の木）をキャッシュ
 const CLK = { key: '', cv: null };
+// v66 コースの段階と特色を 2D の帯に描く：切り開いただけ（根株・藪・まだらな雪）、こぶ、パーク、造雪配管
+function courseMarks(g, p, lw, d, o, rr) {
+  if (!d) return; const n = p.length, at = (t, off) => { const f = t * (n - 1), j = Math.min(n - 2, Math.floor(f)), u = f - j, a = p[j], b = p[j + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [a[0] + dx * u - dy / L * off, a[1] + dy * u + dx / L * off]; };
+  if (d.st < 1) { const show = o.summer ? 1 : clamp((95 - (o.dep || 0)) / 75, 0, 1);
+    for (let k = 0; k < 130; k++) { const q = at(rr(), (rr() - 0.5) * lw * 0.95); g.fillStyle = o.summer ? 'rgba(70,100,50,.28)' : `rgba(${110 + rr() * 30 | 0},${128 + rr() * 30 | 0},${145 + rr() * 25 | 0},${(0.16 + rr() * 0.18).toFixed(2)})`; g.beginPath(); g.ellipse(q[0], q[1], 1.2 + rr() * 2.4, 0.8 + rr() * 1.2, rr() * 3, 0, 7); g.fill(); }
+    for (let k = 0; k < 22 * show; k++) { const q = at(0.03 + rr() * 0.94, (rr() - 0.5) * lw * 0.8); g.fillStyle = 'rgba(70,92,74,.55)'; g.beginPath(); g.ellipse(q[0], q[1] - 0.6, 1.6 + rr(), 1 + rr() * 0.6, 0, 0, 7); g.fill(); }
+    if (show > 0.05) for (let k = 0; k < 40 * show; k++) { const q = at(0.03 + rr() * 0.94, (rr() - 0.5) * lw * 0.85); g.fillStyle = rr() < 0.5 ? 'rgba(80,62,48,.85)' : 'rgba(62,84,58,.8)'; g.fillRect(q[0] - 0.5, q[1] - 0.8, 1, 1.1); }
+    return; }
+  if (o.summer) return;
+  if (d.f === 'mogul') for (let t = 0.3; t < 0.72; t += 0.018) for (let k = -1; k <= 1; k++) { const q = at(t, k * lw * 0.28 + ((t * 100 | 0) % 2 ? lw * 0.14 : 0)); g.fillStyle = 'rgba(110,140,170,.32)'; g.beginPath(); g.ellipse(q[0] + 0.4, q[1] + 0.3, 1.1, 0.7, 0, 0, 7); g.fill(); }
+  if (d.f === 'park') { [0.42, 0.5, 0.58].forEach((t, k) => { const q = at(t, (k - 1) * lw * 0.25); g.fillStyle = 'rgba(90,120,150,.55)'; g.beginPath(); g.moveTo(q[0] - 1.8, q[1] + 1); g.lineTo(q[0] + 1.8, q[1] + 1); g.lineTo(q[0], q[1] - 1.4); g.fill(); });
+    const a = at(0.64, 0), b = at(0.68, 0); g.strokeStyle = '#7d8790'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  if (d.f === 'powder') for (let k = 0; k < 4; k++) { g.strokeStyle = 'rgba(120,145,170,.35)'; g.lineWidth = 0.5; g.beginPath(); for (let t = 0; t <= 1; t += 0.02) { const q = at(t, Math.sin(t * 40 + k * 2) * lw * 0.18 + (k - 1.5) * lw * 0.2); t ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); }
+  if (d.pipe) for (let t = 0.05; t < 0.97; t += 0.09) { const q = at(t, lw / 2 + 1.2); g.fillStyle = '#c8382e'; g.fillRect(q[0] - 0.5, q[1] - 1.6, 1, 1.6); }
+}
 function courseLayer(c, o) {
-  const s = o.sc > 4.2 ? 3.5 : o.sc > 2.6 ? 2.5 : 1.5, paths = o.paths, sig = paths.map(p => p.length + ':' + p[0][0].toFixed(1) + ',' + p[p.length - 1][1].toFixed(1) + ',' + p[(p.length >> 1)][0].toFixed(1)).join(';'), key = [BDK.key, Math.round(o.op * 20), o.summer ? 1 : 0, sig, s].join('|');
+  const s = o.sc > 4.2 ? 3.5 : o.sc > 2.6 ? 2.5 : 1.5, paths = o.paths, sig = paths.map(p => p.length + ':' + p[0][0].toFixed(1) + ',' + p[p.length - 1][1].toFixed(1) + ',' + p[(p.length >> 1)][0].toFixed(1)).join(';'), key = [BDK.key, Math.round(o.op * 20), o.summer ? 1 : 0, sig, s, (o.cd || []).map(d => d.st + '' + d.pipe + d.f).join(','), o.dep == null ? '' : Math.round(o.dep / 25)].join('|');
   if (CLK.key !== key) {
     try {
       const cv = CLK.cv || (CLK.cv = document.createElement('canvas')); cv.width = Math.round((W + 2 * PAD) * s); cv.height = Math.round(300 * s); const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, PAD * s, 0);
@@ -4090,7 +4188,8 @@ function courseLayer(c, o) {
         line(p, 0.8, 0.6); g.strokeStyle = o.summer ? 'rgba(20,50,20,.22)' : 'rgba(30,60,80,.24)'; g.lineWidth = lw + 5; g.stroke(); line(p, 0.4, 0.3); g.strokeStyle = o.summer ? 'rgba(20,50,20,.14)' : 'rgba(40,70,95,.18)'; g.lineWidth = lw + 2; g.stroke();
         line(p, 0, 0); g.strokeStyle = o.summer ? `rgba(150,196,112,${(o.op * 0.9).toFixed(2)})` : `rgba(246,250,253,${o.op.toFixed(2)})`; g.lineWidth = lw; g.stroke();
         line(p, lw * 0.22, 0); g.strokeStyle = o.summer ? 'rgba(40,90,40,.12)' : 'rgba(110,145,180,.16)'; g.lineWidth = lw * 0.45; g.stroke();
-        line(p, -lw * 0.2, -0.2); g.strokeStyle = o.summer ? 'rgba(220,240,170,.10)' : 'rgba(255,255,255,.3)'; g.lineWidth = lw * 0.35; g.stroke(); });
+        line(p, -lw * 0.2, -0.2); g.strokeStyle = o.summer ? 'rgba(220,240,170,.10)' : 'rgba(255,255,255,.3)'; g.lineWidth = lw * 0.35; g.stroke();
+        courseMarks(g, p, lw, (o.cd || [])[i], o, rndSeed(331 + i * 17)); });
       // 縁の木：帯にかぶせて「森を切り開いた」見え方に
       const tr = rndSeed(7771), list = [];
       paths.forEach((p, i) => { const lw = o.lws[i];
@@ -4335,13 +4434,13 @@ function drawScene(dt, T) {
   const dayWear = hv == null ? 0.3 : cutMode ? clamp((hv - 8) / 9, 0, 1) : hhh >= 29.3 || hhh < 8 ? 0 : hhh < closeH ? clamp((hhh - 8) / (closeH - 8), 0, 1) : 1;
   const wearC = ci => gN === 0 ? 1 : nightOn ? (Math.floor(ci / gN) < jp ? 0 : Math.floor(ci / gN) === jp ? 1 - gTT : 1) : dayWear;
   c.lineJoin = 'round'; c.lineCap = 'round';
-  const CPs = [], CLW = []; for (let i = 0; i < nC; i++) { CPs.push(pathOf(i)); CLW.push(gradeOf(i) === 'k' ? 8 : 10); }
-  const clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc });
+  const CPs = [], CLW = []; for (let i = 0; i < nC; i++) { CPs.push(pathOf(i)); CLW.push(cdevOf(S, i).f === 'fam' ? 13 : gradeOf(i) === 'k' ? 8 : 10); }
+  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null });
   for (let i = 0; i < nC; i++) {
     const p = CPs[i], lw = CLW[i];
     c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
     if (!clOK) { c.strokeStyle = 'rgba(40,70,90,.30)'; c.lineWidth = lw + 3; c.stroke(); c.strokeStyle = summer ? `rgba(160,205,120,${op.toFixed(2)})` : `rgba(255,255,255,${op.toFixed(2)})`; c.lineWidth = lw; c.stroke(); }
-    if (S.lv.groomer > 0 && !summer && depth >= 20) { c.strokeStyle = `rgba(190,210,228,${(0.15 + 0.5 * (1 - wearC(i))).toFixed(2)})`; c.lineWidth = 0.7; [-2.6, 0, 2.6].forEach(o => { c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0] + o, q[1]) : c.moveTo(q[0] + o, q[1])); c.stroke(); }); }
+    if (S.lv.groomer > 0 && !summer && depth >= 20 && CDV[i].st >= 1 && CDV[i].f !== 'powder') { c.strokeStyle = `rgba(190,210,228,${(0.15 + 0.5 * (1 - wearC(i))).toFixed(2)})`; c.lineWidth = 0.7; [-2.6, 0, 2.6].forEach(o => { c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0] + o, q[1]) : c.moveTo(q[0] + o, q[1])); c.stroke(); }); }
   }
   for (let i = 0; i < nC; i++) {
     const q = pathOf(i)[0], gc = gradeOf(i) === 'g' ? '#2a9d63' : gradeOf(i) === 'r' ? '#d33a3a' : '#14202a';
@@ -5399,10 +5498,10 @@ function applySubs() {
   bar.innerHTML = items.map(x => `<button type="button" role="tab" data-st="${x[0]}" aria-selected="${subSel[tab] === x[0]}">${x[1]}</button>`).join('');
   pane.querySelectorAll('[data-sub]').forEach(el => el.classList.toggle('sub-off', el.dataset.sub !== subSel[tab]));
 }
-const FNAV = [['fac', '設備'], ['lift', '索道'], ['rent', 'レンタル', 'w'], ['gr', '夏の事業', 's']];
+const FNAV = [['fac', '設備'], ['crs', 'コース'], ['lift', '索道'], ['rent', 'レンタル', 'w'], ['gr', '夏の事業', 's']];
 function buildFnav(sm) {
   const items = FNAV.filter(x => !x[2] || (x[2] === 's') === sm), html = items.map(x => `<button type="button" data-tab="${x[0]}" aria-selected="${tab === x[0]}">${x[1]}</button>`).join('');
-  ['fac', 'lift', 'rent', 'gr'].forEach(k => {
+  ['fac', 'crs', 'lift', 'rent', 'gr'].forEach(k => {
     const pane = $('tab-' + k); if (!pane) return; let n = pane.querySelector(':scope > .fnav');
     if (!n) { n = document.createElement('div'); n.className = 'fnav'; n.setAttribute('role', 'group'); n.setAttribute('aria-label', '施設の分類'); pane.insertBefore(n, pane.firstChild);
       n.addEventListener('click', e => { const bt = e.target.closest('button[data-tab]'); if (!bt) return; tab = bt.dataset.tab; syncTabs(); renderTab(); }); }
@@ -5425,10 +5524,41 @@ function renderTab0() {
   V65.lastTab = tab;
   if (tab === 'ops') { updateOps(); renderBoard(); renderDecide(); }
   else if (tab === 'biz') { updateOps(); renderBizPeek(); }
+  else if (tab === 'crs') renderCrs();
   else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr();
   else if (tab === 'mgmt') { renderMgmt(); updateOps(); }
   else { renderFin(); renderLog(); renderNippoBox(); }
 }
+// v66 コース：段階（切り開き → 整地 → 造雪配管）と特色を 1 本ずつ育てる
+function renderCrs() {
+  const el = $('crsList'); if (!el || !S) return; ensureMgmt(S);
+  const n = nCourses(S), snowy = S.phase === 'season', gun = lvOf(S, 'snowgun') > 0;
+  $('crsHint').innerHTML = `コースは「切り開き」→「整地」→「造雪配管」の順に育てます。段階が上がるほど少ない雪で開けられ、滑りやすくなります。整地と配管は土を動かすので、雪のない時期（夏・シーズン前）だけ工事できます。いまの積雪 <b class="num">${Math.round(S.depth)}</b> cm。`;
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const c = courseOf(S, i), d = cdevOf(S, i), need = courseNeed(S, i), op = courseOpen(S, i), w = workOf(S, 'cdev', 'c' + i), g = c.g || 'g';
+    const steps = [['切り開き', true], ['整地', d.st >= 1], ['造雪配管', !!d.pipe]].map(([t, on], k) => `<span class="cstep${on ? ' on' : ''}"><i>${k + 1}</i>${t}</span>`).join('');
+    let act = '';
+    if (!w) {
+      if (d.st < 1) act += `<button class="btn small primary" type="button" data-cdev="grade:${i}" ${snowy || S.money < gradeCost(S, i) ? 'disabled' : ''}>整地する ${nf(gradeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '12 日'}</button>`;
+      else if (!d.pipe) act += `<button class="btn small primary" type="button" data-cdev="pipe:${i}" ${snowy || !gun || S.money < pipeCost(S, i) ? 'disabled' : ''}>造雪配管を埋める ${nf(pipeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '6 日'}</button>`;
+      if (snowy && (d.st < 1 || (!d.pipe && gun))) act += `<span class="hint">雪が消えたら工事できます</span>`;
+      else if (!gun && d.st >= 1 && !d.pipe) act += `<span class="hint">造雪機があると配管を埋められます</span>`;
+    }
+    const feats = CFEAT_K.map(k => `<button type="button" data-cdev="feat:${i}:${k}" aria-pressed="${d.f === k}" ${w || (k && k !== 'powder' && d.st < 1) ? 'disabled' : ''}>${CFEAT[k].n}${CFEAT[k].cost && d.f !== k ? `<small>${nf(CFEAT[k].cost)} 万円</small>` : ''}</button>`).join('');
+    h += `<div class="card crs"><div class="crs-h"><span class="cg ${g}" aria-label="${GN[g]}"></span><b>コース ${i + 1}</b><span class="muted small">${GN[g]}・約 ${nf(courseLenM(S, i))} m・幅 ${courseWidthM(S, i)} m</span><span class="sp"></span><span class="crs-st ${op ? 'ok' : 'ng'}">${op ? '滑走可' : '閉鎖'}</span></div>
+      <div class="csteps">${steps}</div>
+      <div class="spec">開けられる積雪 <b class="num">${need}</b> cm${d.st < 1 ? '（根株や藪が埋まるまで開けない）' : d.pipe && gun ? '（造雪で先に雪を置ける）' : ''}</div>
+      ${w ? workHTML(w) : act ? `<div class="crs-a">${act}</div>` : ''}
+      <div class="crs-f"><span class="lb">特色</span><div class="seg wide" role="group" aria-label="コース ${i + 1} の特色">${feats}</div></div>
+      <p class="hint">${esc(CFEAT[d.f].d)}</p></div>`;
+  }
+  el.innerHTML = h;
+}
+$('crsList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cdev]'); if (!b || b.disabled || !S) return; const [w, i, v] = b.dataset.cdev.split(':');
+  const r = devCourse(S, +i, w, v || ''); sfx(r.ok ? 'build' : 'bad'); if (r.msg) toast(r.msg); renderAll(); save();
+});
 function renderAll() {
   syncTerrain(); placeDash(); renderHUD(); renderControls(); renderTab(); }
 
@@ -5471,9 +5601,9 @@ function renderBoard() {
   h += S.lifts.map(l => { const w = W[l.id] || 0, [k, t] = liftState(l, w), sp = l.spd !== 1 && !l.cons ? `<small>${SPD[l.spd].n}運転</small>` : '';
     return `<div class="brow"><span class="lno num" aria-label="${l.id} 番">${l.id}</span><span class="bn">${esc(LIFT_TYPES[l.type].name)}${sp}</span><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span><span class="bw">${k === 'run' || k === 'busy' ? `<b class="num">${w}</b> 分` : '—'}</span></div>`; }).join('');
   if (n) {
-    const sf = S.depth < 20 ? '積雪不足' : S.lv.groomer > 0 ? '圧雪' : '非圧雪';
-    h += `<div class="bcol"><span></span><span>コース</span><span>雪面</span><span>雪質</span></div>`;
-    for (let i = 0; i < n; i++) { const c = courseOf(S, i); h += `<div class="brow"><span class="cg ${c.g}" aria-label="${GRADE_N[c.g]}"></span><span class="bn">コース ${i + 1}<small>${GRADE_N[c.g]}</small></span><span class="bsf">${sf}</span><span class="bw">${l0 && l0.open ? `<b class="num">${Math.round(l0.Q)}</b>` : '—'}</span></div>`; }
+    h += `<div class="bcol"><span></span><span>コース</span><span>雪面</span><span>状況</span></div>`;
+    for (let i = 0; i < n; i++) { const c = courseOf(S, i), d = cdevOf(S, i), op = courseOpen(S, i), sf = !op ? `${courseNeed(S, i)} cm で開く` : d.st < 1 ? '切り開き' : d.f ? CFEAT[d.f].n : S.lv.groomer > 0 ? '圧雪' : '非圧雪';
+      h += `<div class="brow"><span class="cg ${c.g}" aria-label="${GRADE_N[c.g]}"></span><span class="bn">コース ${i + 1}<small>${GRADE_N[c.g]}</small></span><span class="bsf">${sf}</span><span class="bst ${op && S.phase === 'season' ? 'run' : 'stop'}"><i aria-hidden="true"></i>${op ? '滑走可' : '閉鎖'}</span></div>`; }
   }
   setHTML(el, h);
   const ct = clockText(); $('brdUpd').textContent = ct ? ct + ' 更新' : '';
@@ -5485,6 +5615,7 @@ function decideItems() {
     if (worst && worst[1] >= 15) { const l = worst[0], fast = l.spd < 2;
       out.push({ tag: '急ぎ', tc: 'sig', title: `${liftName(S, l)}の待ちが ${worst[1]} 分`, body: fast ? '15 分を超えると満足度が下がります。運転を速めると輸送力が 2 割増えます（電気代と故障の起きやすさも増えます）。' : 'すでに高速運転です。値上げで需要を絞るか、索道の増設を考えましょう。', b: fast ? '運転を速める' : '索道へ', a: fast ? 'fast:' + l.id : 'tab:lift', pri: true }); }
   }
+  if (offSeason(S)) { const cs = cdevStats(S); if (cs.rough > 0) out.push({ tag: 'コース', tc: 'warn', title: `整地していないコースが ${cs.rough} 本`, body: `切り開いただけのコースは根株や藪が埋まる積雪 ${CST[0].need} cm まで開けられず、滑り心地も悪くなります。雪のないいまなら整地できます（${CST[1].need} cm で開けられる）。`, b: 'コースを見る', a: 'tab:crs', pri: 1 }); }
   todoItems().forEach(x => {
     const k = (x.a || '').split(':')[0]; let tag = 'お知らせ', tc = 'mut';
     if (k === 'loan') { tag = '資金'; tc = 'sig'; } else if (k === 'renew') { tag = '設備'; tc = 'warn'; } else if (/故障/.test(x.t)) { tag = '設備'; tc = 'bad'; }
@@ -5629,6 +5760,7 @@ function showMenu(confirm) {
     <li>「現場」は情景と「いま決めること」と運行状況。「営業」で料金・営業時間・広告や施策を、「設備」で施設・索道・レンタルを、「経営」で目標・研究・契約・資金を扱います。「記録」には朝の日報・収支・グラフ・お客様の声があります。</li>
     <li>リフトが足りないと行列ができて満足度が落ち、評判が下がります。空いている日は入場料を下げて集客を。</li>
     <li>積雪が 20 cm未満になると休業。造雪機は氷点下の日だけ働きます。暖気や雨には要注意。</li>
+    <li>コースは「設備」→「コース」で育てます。切り開いただけのコースは積雪 60 cm まで開けられません。雪のない時期に整地（30 cm で開く）、造雪配管（造雪機と合わせて 20 cm）と進めましょう。特色を付けると好む客層が増えます。</li>
     <li>資金が破産ライン（ふつう：−1,500 万円）を下回ると閉鎖。苦しいときは借入も手です。難易度は開始時に選びます。</li>
     <li>冬のあとは、通年事業があれば「グリーンシーズン」（7/1〜10/31）を営業できます。</li>
     <li>研究は基本・経営の路線（どちらか 1つ）・上級の 3段。余った開発ポイントは研修やキャンペーンに使えます。3 シーズン目からは暖冬続き・近くのスキー場の開業などの市況が数年続き、最適な設定が変わります。</li>
@@ -5753,7 +5885,7 @@ function newGame() {
   $('start').hidden = true; closeModal(); renderAll(); save();
   toast('設備を整えて「開幕する」を押そう');
 }
-const TGROUP = { lift: 'fac', rent: 'fac', gr: 'fac', fin: 'log' };
+const TGROUP = { lift: 'fac', rent: 'fac', gr: 'fac', crs: 'fac', fin: 'log' };
 function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
 
 /* --- スマホのボトムシート（無段階ドラッグ＋3 か所に吸着） --- */
@@ -5950,12 +6082,12 @@ function tapAt(x, y, rad, scl) {
   if (S.lv.snowgun > 0 && GUNS.some(gx => Math.abs(x - gx) < rad && Math.abs(y - (GROUND - 6)) < rad + 4)) return showItem({ t: 'fac', id: 'snowgun' });
 }
 function workHTML(w) {
-  const name = w.k === 'lift' ? w.label : w.k === 'course' ? 'コース増設' : `${FAC[w.id].name} 増強`;
+  const name = w.k === 'lift' || w.k === 'cdev' ? w.label : w.k === 'course' ? 'コース増設' : `${FAC[w.id].name} 増強`;
   return `<div class="workrow"><span><b>${esc(name)}</b> <span class="muted small">あと${Math.max(1, w.days)} 日 / 全${w.total} 日</span></span><button class="btn small" type="button" data-rush="${w.k}:${w.id}" ${w.rushed || S.money < rushCost(w) ? 'disabled' : ''}>${w.rushed ? '急ぎ中' : `急ぐ ${nf(rushCost(w))} 万円`}</button><div class="meter"><i style="width:${clamp((1 - w.days / w.total) * 100, 4, 100).toFixed(0)}%"></i></div></div>`;
 }
 function renderWorks() {
   const ws = S.works || [], h = ws.length ? `<div class="card workbox"><b>工事中 ${ws.length} 件</b>${ws.map(workHTML).join('')}<p class="hint">完成するまで効果は出ません。「急ぐ」は費用の 25%で残り日数を半分にします。</p></div>` : '';
-  ['workFac', 'workLift'].forEach(id => { const el = $(id); if (el) el.innerHTML = h; });
+  ['workFac', 'workLift', 'workCrs'].forEach(id => { const el = $(id); if (el) el.innerHTML = h; });
 }
 function showItem(h) {
   let html = '';
@@ -6008,7 +6140,7 @@ requestAnimationFrame(frame);
 /* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
 window.G3 = {
   get S() { return S; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
-  LOCGEO, pathOf, visC, gradeOf, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
+  LOCGEO, pathOf, visC, gradeOf, cdevOf, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
   set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
 };
 window.dispatchEvent(new Event('g3-ready'));
@@ -6094,7 +6226,31 @@ const regOf = () => { const k = (G && G.S && G.S.loc) || 'nagano', RG = REG[k] |
 // 隣のスキー場のコース（志賀・白馬・蔵王・ニセコ）：横の山肌に白い帯
 function nbrRun(X, Z, y) { const RG = regOf(), ex = (G.S && G.S.exp) | 0, k = Math.max(RG.nbr || 0, [0, 0.75, 1, 1.25][ex] || 0); if (!k || Math.abs(X) < 520 || y < 25) return false; if (ex === 1 && !(RG.nbr) && X < 0) return false; const b = Math.abs(Math.sin((X + fbm(X * 0.003, Z * 0.003, 2) * 120) * 0.019)); return b < 0.06 * k + 0.01 && fbm(X * 0.002 + 5, 3, 2) > -0.1; } // 山を拡張すると隣の尾根にもコースが広がる（第 2 エリアは片側、第 3 以降は両側）
 const PEAKS0 = [[-780, -1150, 380, 700, 460], [60, -1420, 470, 900, 520], [820, -1220, 410, 680, 460], [-1400, -620, 300, 560, 600], [1420, -700, 330, 560, 600]];
-function H(X, Z) { return Hraw(X, Z) * VS; }
+function H(X, Z) { return (Hraw(X, Z) + gradeD(X, Z)) * VS; }
+// v66 コースの整地：整地したコースの帯の中は横方向の傾きをならし、縦方向のでこぼこを均した高さにする（切土・盛土）。
+// 3 m ごとの格子に「均した高さとの差」と重みを持たせ、地面の頂点を作るときに足す
+let GRD = null;
+function gradeD(X, Z) { const g = GRD; if (!g) return 0; const fx = (X - g.x0) / g.c, fz = (Z - g.z0) / g.c; if (fx < 0 || fz < 0 || fx >= g.nx - 1 || fz >= g.nz - 1) return 0;
+  const ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, d = g.d, n = g.nx, a = d[iz * n + ix], b = d[iz * n + ix + 1], c = d[(iz + 1) * n + ix], e = d[(iz + 1) * n + ix + 1];
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v; }
+function buildGrade(polys) {
+  const gp = polys.filter(c => c.st >= 1); if (!gp.length) return null; const C = 3, M = 18;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; gp.forEach(c => c.q.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }));
+  x0 -= 60; z0 -= 60; x1 += 60; z1 += 60; const nx = Math.ceil((x1 - x0) / C) + 1, nz = Math.ceil((z1 - z0) / C) + 1, tg = new Float32Array(nx * nz), wt = new Float32Array(nx * nz);
+  gp.forEach(c => { const q = c.q, n = q.length, raw = q.map(p => Hraw(p[0], p[1])), hs = raw.map((_, k) => { let a = 0, m = 0; for (let j = Math.max(0, k - 6); j <= Math.min(n - 1, k + 6); j++) { a += raw[j]; m++; } return a / m; });
+    const half = c.w / 2, reach = half + M;
+    for (let k = 0; k < n - 1; k++) { const a = q[k], b = q[k + 1], sl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / sl, tz = (b[1] - a[1]) / sl, nxv = -tz, nzv = tx, sub = Math.max(1, Math.ceil(sl / 1.5));
+      for (let u = 0; u < sub; u++) { const f = u / sub, cx = a[0] + (b[0] - a[0]) * f, cz = a[1] + (b[1] - a[1]) * f, ht = hs[k] + (hs[k + 1] - hs[k]) * f;
+        for (let o = -reach; o <= reach; o += 1.5) { const X = cx + nxv * o, Z = cz + nzv * o, ix = Math.round((X - x0) / C), iz = Math.round((Z - z0) / C); if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+          const ao = Math.abs(o), w = ao <= half ? 1 : 1 - smooth(half, reach, ao), id = iz * nx + ix; if (w > wt[id]) { wt[id] = w; tg[id] = ht; } } } } });
+  const d = new Float32Array(nx * nz); for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) { const id = iz * nx + ix; if (wt[id] > 0) { const X = x0 + ix * C, Z = z0 + iz * C, h = Hraw(X, Z); d[id] = clamp((tg[id] - h) * wt[id], -12, 12); } }
+  return { x0, z0, c: C, nx, nz, d, bb: [x0, x1, z0, z1] };
+}
+function applyGrade(polys) {
+  const old = GRD, nw = buildGrade(polys); GRD = nw; if (!R.ground) return; const bbs = [old && old.bb, nw && nw.bb].filter(Boolean); if (!bbs.length) return;
+  const pos = R.ground.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); if (bbs.some(b => x >= b[0] - 4 && x <= b[1] + 4 && z >= b[2] - 4 && z <= b[3] + 4)) pos.setY(i, H(x, z)); }
+  pos.needsUpdate = true; R.ground.geometry.computeVertexNormals();
+}
 function Hraw(X, Z) {
   const RG = regOf(), x = X / KX + 400, hm = hmax(x), t = (ZB - Z) / (ZB - ZR); let h;
   const hmR = hm * RG.hk; if (t <= 0) h = 0; else if (t <= 1) h = hmR * Math.pow(t, RG.prof); else h = hmR * (1 - 0.5 * smooth(0, 0.6, t - 1));
@@ -6463,30 +6619,75 @@ function colorTerrain(st) {
 
 /* ---------- コース（森を切り開いた圧雪の帯） ---------- */
 function corduroy() { const t = pisteTex(); t.repeat.set(1, 1 / 7); return t; }
-function pisteTex() { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const g = cv.getContext('2d'); g.fillStyle = '#f7f9fb'; g.fillRect(0, 0, 256, 512);
-  for (let x = 0; x < 256; x += 5) { g.fillStyle = 'rgba(120,145,170,' + (0.08 + Math.random() * 0.1) + ')'; g.fillRect(x, 0, 2, 512); }
-  for (let k = 0; k < 18; k++) { const y0 = Math.random() * 512, cx = 60 + Math.random() * 136; g.fillStyle = 'rgba(160,175,190,.16)'; g.beginPath(); g.ellipse(cx, y0, 40 + Math.random() * 60, 60 + Math.random() * 120, 0, 0, 7); g.fill(); }
-  g.strokeStyle = 'rgba(110,130,150,.22)'; g.lineWidth = 1.4; for (let k = 0; k < 60; k++) { let x = Math.random() * 256, y = Math.random() * 512; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { y += 10; x += Math.sin(j * 0.9 + k) * 6; g.lineTo(x, y); } g.stroke(); }
-  for (let k = 0; k < 900; k++) { g.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.5 + ')'; g.fillRect(Math.random() * 256, Math.random() * 512, 1.5, 1.5); }
+function pisteTex() { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const g = cv.getContext('2d'); g.fillStyle = '#f6f8fa'; g.fillRect(0, 0, 256, 512);
+  // 圧雪車の通り跡：幅およそ 5 m のレーンが並び、レーンの中は細い畝（コーデュロイ）、レーンの境に浅い段
+  const lanes = 8, lw = 256 / lanes;
+  for (let l = 0; l < lanes; l++) { const x0 = l * lw, sh = (l % 2 ? 0.035 : 0) + Math.random() * 0.025; g.fillStyle = `rgba(150,170,190,${sh})`; g.fillRect(x0, 0, lw, 512);
+    for (let x = x0 + 1; x < x0 + lw - 1; x += 2.2) { g.fillStyle = 'rgba(120,145,170,.22)'; g.fillRect(x, 0, 0.9, 512); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + 1, 0, 0.7, 512); }
+    g.fillStyle = 'rgba(105,125,150,.32)'; g.fillRect(x0, 0, 1.4, 512); }
+  for (let k = 0; k < 10; k++) { const y0 = Math.random() * 512, cx = 40 + Math.random() * 176; g.fillStyle = 'rgba(170,185,200,.10)'; g.beginPath(); g.ellipse(cx, y0, 30 + Math.random() * 50, 50 + Math.random() * 90, 0, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(110,130,150,.16)'; g.lineWidth = 1.2; for (let k = 0; k < 26; k++) { let x = Math.random() * 256, y = Math.random() * 512; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { y += 10; x += Math.sin(j * 0.9 + k) * 6; g.lineTo(x, y); } g.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+// 切り開いただけのコース：圧雪されず、雪面がまだらで、藪や根株のくぼみが残る
+function roughTex() { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const g = cv.getContext('2d'); g.fillStyle = '#e9eef2'; g.fillRect(0, 0, 256, 512);
+  for (let k = 0; k < 260; k++) { const x = Math.random() * 256, y = Math.random() * 512, r = 3 + Math.random() * 14; g.fillStyle = `rgba(${120 + Math.random() * 40 | 0},${135 + Math.random() * 40 | 0},${150 + Math.random() * 30 | 0},${(0.03 + Math.random() * 0.07).toFixed(3)})`; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + Math.random() * 0.8), Math.random() * 3, 0, 7); g.fill(); }
+  for (let k = 0; k < 120; k++) { const x = Math.random() * 256, y = Math.random() * 512; g.fillStyle = 'rgba(70,75,70,.35)'; g.fillRect(x, y, 1.5 + Math.random() * 2, 1 + Math.random() * 2); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+// 非圧雪：風紋と、滑った人のシュプール
+function powderTex() { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const g = cv.getContext('2d'); g.fillStyle = '#fbfcfd'; g.fillRect(0, 0, 256, 512);
+  for (let k = 0; k < 40; k++) { const y = Math.random() * 512; g.strokeStyle = 'rgba(160,180,200,.12)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 256; x += 16) g.lineTo(x, y + Math.sin(x * 0.05 + k) * 4); g.stroke(); }
+  g.strokeStyle = 'rgba(120,140,165,.28)'; g.lineWidth = 2.2; for (let k = 0; k < 7; k++) { let x = 30 + Math.random() * 196, y = 0; g.beginPath(); g.moveTo(x, y); while (y < 512) { y += 8; x += Math.sin(y * 0.06 + k * 2) * 5; g.lineTo(x, y); } g.stroke(); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 function corduroyOld() { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fbfdff'; g.fillRect(0, 0, 64, 64); for (let x = 0; x < 64; x += 4) { g.fillStyle = 'rgba(120,150,185,.32)'; g.fillRect(x, 0, 1.5, 64); g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(x + 2, 0, 1, 64); } const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; }
-function coursePolys() { const n = G.visC(), out = []; for (let i = 0; i < n; i++) { const p = G.pathOf(i), q = []; for (let k = 0; k <= 120; k++) { const a = G.posOn(p, k / 120), b = to3(a[0], a[1]); q.push(b); } out.push({ i, q, w: G.gradeOf(i) === 'k' ? 30 : 40, g: G.gradeOf(i) }); } return out; }
+function coursePolys() { const n = G.visC(), out = []; for (let i = 0; i < n; i++) { const p = G.pathOf(i), q = [], d = G.cdevOf ? G.cdevOf(G.S, i) : { st: 1, pipe: 0, f: '' }; for (let k = 0; k <= 120; k++) { const a = G.posOn(p, k / 120), b = to3(a[0], a[1]); q.push(b); } out.push({ i, q, w: d.f === 'fam' ? 50 : G.gradeOf(i) === 'k' ? 30 : 40, g: G.gradeOf(i), st: d.st, pipe: d.pipe, f: d.f }); } return out; }
+// コースの付属物：切り開きの根株と藪（雪が浅いほど頭を出す）、造雪配管の接続口、パークのジャンプ台とレール
+function courseExtras(grp, c, st) {
+  const q = c.q, n = q.length, at = (t, o) => { const f = t * (n - 1), j = Math.min(n - 2, Math.floor(f)), u = f - j, a = q[j], b = q[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, X = a[0] + dx * u - dz / L * o, Z = a[1] + dz * u + dx / L * o; return [X, gH(X, Z), Z, Math.atan2(dx, dz)]; };
+  let sd = 31 + c.i * 17; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new THREE.Vector3(), sc = new THREE.Vector3();
+  const depth = (G.S && G.S.depth) || 0;
+  if (c.st < 1) { const show = st.summer ? 1 : clamp((95 - depth) / 75, 0, 1); if (show > 0.05) {
+      const stG = R.stumpG || (R.stumpG = mergeGeometries([paint(new THREE.CylinderGeometry(0.28, 0.36, 0.7, 6).translate(0, 0.35, 0), 0x5a4636).toNonIndexed(), paint(new THREE.ConeGeometry(0.7, 1.2, 5).translate(0.6, 0.5, 0.2), 0x4c5a40).toNonIndexed()])); R.stumpG.userData.keep = 1;
+      const N = 140, im = new THREE.InstancedMesh(stG, R.vcMat || (R.vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })), N);
+      for (let k = 0; k < N; k++) { const p = at(0.04 + r() * 0.92, (r() - 0.5) * (c.w - 4)), s2 = (1.1 + r() * 1.3) * show; mm.compose(vv.set(p[0], p[1] - 0.2, p[2]), qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), sc.set(s2, s2, s2)); im.setMatrixAt(k, mm); }
+      im.castShadow = true; grp.add(im); } }
+  if (c.f === 'mogul' && !st.summer) { // こぶ：中ほどの区間に、互い違いの列で雪の山を並べる
+    const mg = R.mogG || (R.mogG = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)); mg.userData.keep = 1; const mmat = R.mogM || (R.mogM = new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: 0.8 }));
+    let L = 0; for (let k = 1; k < n; k++) L += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]); const rows = Math.floor(L * 0.36 / 3.3), cols = Math.max(3, Math.floor((c.w - 6) / 3.8)), N = rows * cols, im = new THREE.InstancedMesh(mg, mmat, N); let m2 = 0;
+    for (let rI = 0; rI < rows; rI++) for (let cI = 0; cI < cols; cI++) { const t = 0.32 + 0.36 * (rI + 0.5) / rows, o = -c.w / 2 + 3 + (cI + (rI % 2 ? 0.5 : 0)) * (c.w - 6) / cols; if (o > c.w / 2 - 2.5) continue; const p = at(t, o), s2 = 0.8 + r() * 0.4;
+      mm.compose(vv.set(p[0], p[1] - 0.25, p[2]), qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p[3] + 0.6), sc.set(1.7 * s2, 0.75 * s2, 1.15 * s2)); im.setMatrixAt(m2++, mm); }
+    im.count = m2; im.castShadow = true; im.receiveShadow = true; grp.add(im); }
+  if (c.pipe && !st.summer) { const hy = R.hydG || (R.hydG = mergeGeometries([paint(new THREE.CylinderGeometry(0.16, 0.2, 1.3, 8).translate(0, 0.65, 0), 0x7d8790).toNonIndexed(), paint(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 8).translate(0, 1.35, 0), 0xc8382e).toNonIndexed(), paint(new THREE.BoxGeometry(0.5, 0.12, 0.12).translate(0.25, 1.0, 0), 0x55606a).toNonIndexed()])); R.hydG.userData.keep = 1;
+    const N = Math.max(4, Math.floor(n / 9)), im = new THREE.InstancedMesh(hy, R.vcMat || (R.vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })), N);
+    for (let k = 0; k < N; k++) { const p = at(0.05 + k / N * 0.9, c.w / 2 + 1.6); mm.compose(vv.set(p[0], p[1], p[2]), qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p[3]), sc.set(1, 1, 1)); im.setMatrixAt(k, mm); }
+    im.castShadow = true; grp.add(im); }
+  if (c.f === 'park' && !st.summer) { const kick = new THREE.Mesh(new THREE.BoxGeometry(6, 1.6, 8).translate(0, 0.4, 0), R.courseMat); const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 9), R.steel || new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.7, roughness: 0.3 })), leg = new THREE.BoxGeometry(0.2, 0.9, 0.2);
+    [0.42, 0.5, 0.58].forEach((t, k) => { const p = at(t, (k - 1) * 9), kk = kick.clone(); kk.position.set(p[0], p[1], p[2]); kk.rotation.set(-0.28, p[3], 0, 'YXZ'); kk.castShadow = true; grp.add(kk); });
+    const p = at(0.66, 0), rg = new THREE.Group(); rg.position.set(p[0], p[1] + 0.9, p[2]); rg.rotation.y = p[3]; rg.add(rail); [-3.5, 0, 3.5].forEach(z => { const l = new THREE.Mesh(leg, rail.material); l.position.set(0, -0.45, z); rg.add(l); }); rg.traverse(o => { o.castShadow = true; }); grp.add(rg);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.2), new THREE.MeshStandardMaterial({ map: signTex('SNOW PARK'), roughness: 0.6, side: THREE.DoubleSide })); const p2 = at(0.36, c.w / 2 + 2); fl.position.set(p2[0], p2[1] + 2.6, p2[2]); fl.rotation.y = p2[3] + Math.PI / 2; grp.add(fl); }
+}
 function buildCourses(st) {
-  disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys();
+  disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys(); applyGrade(R.polys); sigs.s = null;
   const mat = R.courseMat = new THREE.MeshStandardMaterial({ map: st.summer ? null : (R.cord || (R.cord = corduroy())), color: st.summer ? 0x7fa45e : 0xf1f4f7, roughness: st.summer ? 0.95 : 0.62, emissive: st.summer ? 0x000000 : 0x1c2228, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mk = (tex, col, rough) => { const m2 = new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: rough, emissive: 0x1c2228, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m2.map.repeat.set(1, 1 / 7); return m2; };
+  const roughM = st.summer ? R.roughS || (R.roughS = new THREE.MeshStandardMaterial({ color: 0x6f8a4e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })) : (R.roughM || (R.roughM = mk(roughTex(), 0xeef2f5, 0.9)));
+  const powM = st.summer ? mat : (R.powM || (R.powM = mk(powderTex(), 0xfbfdff, 0.75))); R.extraCourseMats = st.summer ? [] : [roughM, powM];
   const berm = new THREE.MeshStandardMaterial({ color: st.summer ? 0x5c7a40 : 0xb9c8d6, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   // 幅方向にも細かく分けて、帯の中ほどで地面が突き抜けないようにする
-  const strip = (q, o0, o1, lift, m2, uvs) => { const n = q.length, C = Math.max(2, Math.ceil(Math.abs(o1 - o0) / 3) + 1), posA = new Float32Array(n * C * 3), uv = new Float32Array(n * C * 2), idx = []; let along = 0;
+  const strip = (q, o0, o1, lift, m2, uvs, bump) => { const n = q.length, C = Math.max(2, Math.ceil(Math.abs(o1 - o0) / 3) + 1), posA = new Float32Array(n * C * 3), uv = new Float32Array(n * C * 2), idx = []; let along = 0;
     for (let k = 0; k < n; k++) { const a = q[Math.max(0, k - 1)], b = q[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; if (k) along += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]);
-      for (let j = 0; j < C; j++) { const f = j / (C - 1), o = o0 + (o1 - o0) * f, X = q[k][0] + nx * o, Z = q[k][1] + nz * o; posA.set([X, gH(X, Z) + lift, Z], (k * C + j) * 3); uv.set([f * uvs, along / 10], (k * C + j) * 2); } }
+      for (let j = 0; j < C; j++) { const f = j / (C - 1), o = o0 + (o1 - o0) * f, X = q[k][0] + nx * o, Z = q[k][1] + nz * o; posA.set([X, gH(X, Z) + lift + (bump ? bump(o, along, k / (n - 1)) : 0), Z], (k * C + j) * 3); uv.set([f * uvs, along / 10], (k * C + j) * 2); } }
     for (let k = 0; k < n - 1; k++) for (let j = 0; j < C - 1; j++) { const a = k * C + j, b2 = a + C; idx.push(a, a + 1, b2, a + 1, b2 + 1, b2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(posA, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); { const nn = g.attributes.normal; let sy = 0; for (let i = 0; i < nn.count; i++) sy += nn.getY(i); if (sy < 0) { g.setIndex(idx.map((v, i) => idx[i - (i % 3) + (2 - (i % 3))])); g.computeVertexNormals(); } } const ms = new THREE.Mesh(g, m2); ms.receiveShadow = true; return ms; };
   R.polys.forEach(c => {
     const q = c.q, n = q.length;
-    const m = strip(q, -c.w / 2, c.w / 2, 0.32, mat, 1); m.userData.course = c.i < 5 ? c.i : null; grp.add(m);
+    // こぶ：中ほどの区間に、斜面を斜めに横切る列でこぶを並べる
+    const bump = c.f === 'mogul' && !st.summer ? (o, al, t) => { const k2 = smooth(0.25, 0.35, t) * (1 - smooth(0.65, 0.75, t)); if (!k2) return 0; const a = Math.sin((al + o * 0.6) / 3.2), b = Math.sin((al - o * 0.6) / 3.2); return k2 * 1.5 * Math.max(0, a * b); } : c.st < 1 && !st.summer ? (o, al) => (fbm(al * 0.09 + c.i * 7, o * 0.12, 3) * 1.6 + Math.sin(al * 0.31 + o * 0.7) * 0.25) * (1 - smooth(c.w * 0.4, c.w * 0.5, Math.abs(o))) : null;
+    const cm = c.st < 1 ? roughM : c.f === 'powder' ? powM : mat;
+    const m = strip(q, -c.w / 2, c.w / 2, 0.32, cm, 1, bump); m.userData.course = c.i < 5 ? c.i : null; grp.add(m);
+    courseExtras(grp, c, st);
     grp.add(strip(q, -c.w / 2 - 2.2, -c.w / 2, 0.28, berm, 1), strip(q, c.w / 2, c.w / 2 + 2.2, 0.28, berm, 1));
     // コースの縁の標識ポール（オレンジ）
-    { const pg = new THREE.CylinderGeometry(0.06, 0.06, 2.2, 5).translate(0, 1.1, 0), cnt = Math.floor(n / 6) * 2, pim = new THREE.InstancedMesh(pg, R.poleMat || (R.poleMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.5 })), cnt), mm = new THREE.Matrix4(); let pi = 0;
+    if (c.st >= 1) { const pg = new THREE.CylinderGeometry(0.06, 0.06, 2.2, 5).translate(0, 1.1, 0), cnt = Math.floor(n / 6) * 2, pim = new THREE.InstancedMesh(pg, R.poleMat || (R.poleMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.5 })), cnt), mm = new THREE.Matrix4(); let pi = 0;
       for (let k = 3; k < n - 2 && pi < cnt; k += 6) { const a = q[k - 1], b = q[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; [-1, 1].forEach(sd => { const X = q[k][0] + nx * sd * (c.w / 2 + 0.8), Z = q[k][1] + nz * sd * (c.w / 2 + 0.8); mm.makeTranslation(X, gH(X, Z), Z); pim.setMatrixAt(pi++, mm); }); }
       pim.count = pi; grp.add(pim); }
     // スタート地点の難易度の標識
@@ -6679,14 +6880,16 @@ function buildLifts() {
         const cap = new THREE.Mesh(new THREE.BoxGeometry(lw * 2 + 0.8, 0.5, lw * 2 + 0.8), R.dark); cap.position.y = ph; g.add(cap);
         const wheel = new THREE.Mesh(new THREE.TorusGeometry(cf.sep, small ? 0.12 : 0.22, 8, 32), R.dark); wheel.rotation.x = Math.PI / 2; wheel.position.y = ph + 0.3; g.add(wheel);
         for (let k = 0; k < 6; k++) { const sp2 = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2, 0.12, 0.12), R.steel); sp2.rotation.y = k * Math.PI / 6; sp2.position.y = ph + 0.3; g.add(sp2); }
-        if (!small) { const L2 = d.L; if (top) { // 原動所：白い外装に会社の色の帯、片流れの屋根。降り場の横に係員の小屋
-            const body = R.termMat || (R.termMat = new THREE.MeshStandardMaterial({ color: 0xe9edf0, roughness: 0.55, metalness: 0.15 })), mh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.2, 4.4), body); mh.position.set(0, ph + 2.1, -cf.sep - 1.4); g.add(mh);
-            const band = new THREE.Mesh(new THREE.BoxGeometry(5.25, 0.45, 4.45), new THREE.MeshStandardMaterial({ color: L2.acc, roughness: 0.5 })); band.position.set(0, ph + 1.15, -cf.sep - 1.4); g.add(band);
-            const mr = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.3, 5.2), R.roofMat || R.dark); mr.position.set(0, ph + 3.9, -cf.sep - 1.4); mr.rotation.x = 0.12; g.add(mr);
-            const vent = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.1), R.dark); vent.position.set(1.4, ph + 2.4, -cf.sep - 1.4 + 2.22); g.add(vent);
+        if (!small) { const L2 = d.L; if (!top) { R.lowSt = g; // 山麓の原動所（原動・緊張）：白い外装に会社の色の帯、片流れの屋根。大車輪の後ろに置き、横に緊張用のおもり
+            const body = R.termMat || (R.termMat = new THREE.MeshStandardMaterial({ color: 0xe9edf0, roughness: 0.55, metalness: 0.15 })), zc = -cf.sep - 2.4, mh = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.6, 5.2), body); mh.position.set(0, ph + 1.9, zc); g.add(mh);
+            const band = new THREE.Mesh(new THREE.BoxGeometry(6.25, 0.5, 5.25), new THREE.MeshStandardMaterial({ color: L2.acc, roughness: 0.5 })); band.position.set(0, ph + 0.75, zc); g.add(band);
+            const mr = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.3, 6.0), R.roofMat || R.dark); mr.position.set(0, ph + 3.95, zc); mr.rotation.x = -0.12; g.add(mr);
+            const vent = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.1), R.dark); vent.position.set(1.6, ph + 2.2, zc - 2.62); g.add(vent);
+            const base = new THREE.Mesh(new THREE.BoxGeometry(4.2, ph - 0.2, 3.6), R.stoneMat || R.dark); base.position.set(0, (ph - 0.2) / 2, zc - 0.4); g.add(base);
+            const tw2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, ph + 3, 1.2), R.steel); tw2.position.set(cf.sep + 2.6, (ph + 3) / 2, zc); g.add(tw2); const wt = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.4, 1.8), R.stoneMat || R.dark); wt.position.set(cf.sep + 2.6, ph * 0.4, zc); g.add(wt); }
+          else { // 山頂の折り返し：大車輪だけ。降り場の横に係員の小屋
             const hut = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 2.4), new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.8 })); hut.position.set(cf.sep + 5, 1.2, 6); g.add(hut);
             const hr = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.35, 2.9), R.roofMat || R.dark); hr.position.set(cf.sep + 5, 2.55, 6); g.add(hr); const hw = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), R.winMat); hw.position.set(cf.sep + 5, 1.5, 7.21); g.add(hw); }
-          else { const tw2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, ph + 2, 1.4), R.steel); tw2.position.set(0, (ph + 2) / 2, -cf.sep - 1.6); g.add(tw2); const wt = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 1.8), R.stoneMat || R.dark); wt.position.set(0, ph * 0.45, -cf.sep - 1.6); g.add(wt); }
           // 乗り場／降り場のスロープとロープ柵
           const rmp = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 4, 0.6, 9), R.rampMat || (R.rampMat = new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.8 }))); rmp.position.set(0, top ? 1.0 : 0.25, top ? 5 : 4); rmp.rotation.x = top ? 0.12 : 0; g.add(rmp);
           for (let k = 0; k < 5; k++) [-1, 1].forEach(sx => { const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 5), R.poleMat || R.steel); fp.position.set(sx * (cf.sep + 2.6), 0.55, (top ? 1 : 0) + k * 2.2); g.add(fp); });
@@ -7046,7 +7249,7 @@ function tick(now) {
   const rawDt = clamp((now - last) / 1000, 0, 0.5), dt = Math.min(rawDt, 0.05); last = now; const st = G.SCN;
   // 状態が変わったところだけ作り直す
   const sSig = [st.summer ? 1 : 0, Math.round((st.autumn || 0) * 4), Math.round((st.sA || 0) * 6), G.terr, (G.S && G.S.loc) || '', (G.S && G.S.exp) | 0].join('|');
-  const cSig = [G.visC(), G.terr, G.PAD, ...Array.from({ length: G.visC() }, (_, i) => { const p = G.pathOf(i); return p[0][0].toFixed(0) + ',' + p[0][1].toFixed(0) + ',' + p[p.length - 1][0].toFixed(0); })].join('|');
+  const cSig = [G.visC(), G.terr, G.PAD, ...Array.from({ length: G.visC() }, (_, i) => { const p = G.pathOf(i); return p[0][0].toFixed(0) + ',' + p[0][1].toFixed(0) + ',' + p[p.length - 1][0].toFixed(0); }), ...Array.from({ length: G.visC() }, (_, i) => { const d = G.cdevOf ? G.cdevOf(S, i) : null; return d ? d.st + '' + d.pipe + d.f : ''; }), st.summer ? 's' : 'w', (G.cdevOf && Array.from({ length: G.visC() }, (_, i) => G.cdevOf(S, i).st).some(v => v < 1)) ? Math.round((S.depth || 0) / 25) : ''].join('|');
   const lSig = S.lifts.map((l, i) => { const g = G.liftSlot(i); return l.type + l.mk + ':' + (g ? g.x0.toFixed(0) + ',' + g.y0.toFixed(0) + ',' + g.x1.toFixed(0) + ',' + g.y1.toFixed(0) : ''); }).join('|') + G.terr + '|x' + ((S.exp) | 0);
   const vSig = ['restaurant', 'lodge', 'rental', 'shop', 'onsen', 'school', 'groomer', 'lights', 'snowgun'].map(id => G.lvOf(S, id)).join(',') + '|' + sSig + '|' + cSig + '|' + Math.round((S.depth || 0) / 5) + '|' + lSig;
   let rebuildForest = false;
