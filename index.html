@@ -1,5 +1,10 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v64（2026-12-02）
+<!-- ゲレンデ支配人 v65（2026-12-04）
+  v65 UI 再設計：情景を主役に、判断は「いま決めること」から。PC は墨色の上の帯（日付と時刻・山頂と山麓の気温・資金・来場・リフト使用率・評判・時間の操作）、
+       左に 5 つの入口（現場・営業・設備・経営・記録）、右に縁へ付けたパネル。運行状況（リフト番号と運行中・混雑・故障、コースの難易度と雪面）、
+       営業の「あすの見込み」、朝の日報（×1・×5）を足した。速さは ×1・×5・×20・×60 の 4 段。経営は今季・伸ばす・会社の 3 つ、収支は記録へ。
+       計画と進み具合は docs/開発計画進捗表.md。
+  ゲレンデ支配人 v64（2026-12-02）
   v64 KG1 へ移行（第 2・3 段）：上書きで効かなくなっていた CSS の宣言 376 個を取り除いた（見た目は 156 通りの画面で変わらないことを確認）。
        角丸・選んだ状態・主ボタン・題字を KG1 の遊びの変数に通し、<html> の data-kg1-* で見た目を差し替えられるようにした。
        シートは Tab でフォーカスを中に閉じ込め、Esc で閉じ（出来事は除く）、閉じたら元の場所へ戻す。タブは矢印キーで移動。
@@ -10,7 +15,7 @@
        文字の大きさ・操作の高さ・情景の上のバッジを KG1 の土台の基準（accessibility.md）に合わせた。
   v62 要対応・注意の色と部品の枠を KG1 に合わせた。 -->
 
-<html lang="ja" data-kg1="gelande" data-kg1-shape="soft" data-kg1-surface="ledger" data-kg1-select="ink" data-kg1-heading="rule" data-kg1-display="gothic" data-kg1-hud="glass" data-kg1-density="cozy" data-kg1-motion="calm">
+<html lang="ja" data-kg1="gelande" data-kg1-shape="sharp" data-kg1-surface="ledger" data-kg1-select="ink" data-kg1-heading="rule" data-kg1-display="gothic" data-kg1-hud="glass" data-kg1-density="cozy" data-kg1-motion="calm">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1031,6 +1036,195 @@ input[type=range] { accent-color: var(--ink); }
 .zbtn { font-size: 12px; }
 @media (pointer: coarse) { .zbtn { min-height: 36px; padding-top: 0; padding-bottom: 0; } }
 .controls .play .btn, .controls .play .seg, .controls .play .seg button { min-height: 36px; }
+/* ===== v65 UI 再設計（2026-12-04）=====
+   考え方：情景が主役、判断は「いま決めること」から。見た目はスキー場の運行状況ページに寄せ、
+   浮いた枠をやめて縁に付いた平らな面・罫線・リフト番号・難易度の印で組む。 */
+:root { --hd-bg: #0f2630; --hd-ink: #fbfcfc; --hd-mut: #93aab3; --hd-line: #2b4a57; --hd-ctl: #557887; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hd-bg: #06121a; --hd-ink: #e9f2f4; --hd-mut: #93aab3; --hd-line: #1d3a46; --hd-ctl: #3f6474; } }
+:root[data-theme="dark"] { --hd-bg: #06121a; --hd-ink: #e9f2f4; --hd-mut: #93aab3; --hd-line: #1d3a46; --hd-ctl: #3f6474; }
+
+/* 上の帯（全幅で墨色） */
+#app header { background: var(--hd-bg); color: var(--hd-ink); }
+#app header .mark { background: var(--hd-ink); color: var(--hd-bg); border-radius: 2px; }
+#app header .sub, #app header .tile .k, #app header .tile .d { color: var(--hd-mut); }
+#app header .tile .d.up { color: #6fd3a8; } #app header .tile .d.dn, #app header .tile .v.neg { color: #ff9a8c; }
+#app header .stats { border: 0; margin: 0; }
+#app header .tile { background: transparent; border: 0; border-radius: 0; }
+#app header .stars { color: #f0c560; }
+#app header #menuBtn { background: transparent; color: var(--hd-ink); border: 1px solid var(--hd-ctl); border-radius: 2px; }
+#app header .cstrip { color: var(--hd-mut); }
+.hd-when, .hd-wx { display: none; }
+.hd-wx .st2 { display: grid; grid-template-columns: auto auto auto; column-gap: 6px; row-gap: 0; align-items: baseline; font-size: 11px; color: var(--hd-mut); line-height: 1.45; }
+.hd-wx .st2 i { font-style: normal; } .hd-wx .st2 b { font-size: 15px; font-weight: 600; color: var(--hd-ink); text-align: right; }
+.hd-wx svg { flex: none; color: var(--hd-ink); }
+
+/* 右のパネルの見出しと「いま決めること」 */
+.pane > .dec, .pane > .board, .pane > .fcbox { margin: 0; }
+.bh { display: flex; align-items: baseline; gap: 8px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.bh h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+.bh .cnt { font-family: var(--f-num); font-size: 18px; color: var(--sig); font-weight: 600; }
+.bh .sp, .np-act .sp { flex: 1; }
+.bsm { font-size: 12px; color: var(--muted); }
+.bh.rule { margin: 8px 20px 0; padding: 14px 0 6px; border-bottom: 2px solid var(--ink); }
+.bh.rule h3 { font-size: 14px; }
+.dc { padding: 14px 20px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; }
+.dtg { font-size: 12px; font-weight: 700; color: var(--muted); }
+.dtg.sig { color: var(--sig); } .dtg.bad { color: var(--bad); } .dtg.warn { color: var(--warn); } .dtg.good { color: var(--good); } .dtg.acc { color: var(--accent); }
+.dtt { font-weight: 700; font-size: 15px; line-height: 1.5; }
+.dc p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+.dc .da { display: flex; gap: 10px; margin-top: 6px; }
+.dc .da .btn { min-height: 40px; padding: 0 16px; }
+.dc-none { margin: 0; padding: 16px 20px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+#tab-ops > .dec > .guide { margin: 12px 20px; }
+
+/* 運行状況（リフト番号・状況・待ち／コースの難易度・雪面） */
+#board { padding: 0 20px; }
+.bcol, .brow { display: grid; grid-template-columns: 30px minmax(0, 1fr) 76px 52px; align-items: center; column-gap: 6px; }
+.bcol { font-size: 11px; color: var(--muted); padding: 10px 0 4px; border-bottom: 1px solid var(--line); }
+.bcol span:last-child, .brow .bw { text-align: right; }
+.brow { min-height: 40px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.brow .bn small { font-size: 11px; color: var(--muted); margin-left: 6px; }
+.lno { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600; border-radius: 2px; justify-self: start; }
+.bst { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.bst i { width: 8px; height: 8px; background: currentColor; flex: none; }
+.bst.run { color: var(--good); } .bst.busy { color: var(--sig); } .bst.bad { color: var(--bad); }
+.bw b { font-family: var(--f-num); font-size: 16px; font-weight: 600; }
+.bsf { font-size: 12px; color: var(--muted); }
+.cg { width: 11px; height: 11px; justify-self: center; display: inline-block; }
+.cg.g { border-radius: 50%; background: var(--cat-1); } .cg.r { background: var(--cat-2); } .cg.k { background: var(--cat-3); transform: rotate(45deg) scale(.85); }
+.fcbox .fc { padding: 10px 20px 20px; }
+
+/* 営業：あすの見込み・ほかの料金 */
+.peek { margin: 0 0 14px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.pkh { display: flex; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 700; padding: 8px 0 2px; }
+.pkh span { font-size: 11px; font-weight: 400; color: var(--muted); }
+.pkg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pkc { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px 10px; border-left: 1px solid var(--line); min-width: 0; }
+.pkc:first-child { border-left: 0; padding-left: 0; }
+.pkl { font-size: 11px; color: var(--muted); } .pkv { font-size: 12px; white-space: nowrap; } .pkv b { font-size: 20px; font-weight: 600; }
+.pkd { font-size: 13px; font-weight: 700; color: var(--muted); } .pkd.up, .nbs.up, .np-sh.up { color: var(--good); } .pkd.dn, .nbs.dn, .np-sh.dn { color: var(--bad); }
+.peek .hint { margin: 0 0 8px; }
+details.more { border-top: 1px solid var(--line); margin-top: 6px; }
+details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 12px 0; font-weight: 700; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); align-self: center; }
+details.more[open] > summary::after { transform: rotate(-135deg); }
+details.more > summary { flex-wrap: wrap; row-gap: 2px; }
+details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font-size: 12px; }
+
+/* 朝の日報（紙面のように） */
+.sheet.wide { max-width: 920px; }
+.nippo .np-top { display: flex; align-items: baseline; gap: 12px; border-bottom: 3px solid var(--ink); padding-bottom: 8px; }
+.np-k { font-weight: 900; letter-spacing: .2em; font-size: 15px; flex: 1; } .np-d { font-size: 13px; color: var(--muted); }
+.np-h { margin: 16px 0 0 !important; font-size: 24px; line-height: 1.4; }
+.np-big { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 18px 0 0; }
+.nb { display: flex; flex-direction: column; gap: 2px; padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
+.nb:first-child { border-left: 0; padding-left: 0; }
+.nbl { font-size: 12px; color: var(--muted); } .nbv { font-size: 13px; white-space: nowrap; } .nbv b { font-size: 32px; font-weight: 600; line-height: 1.15; }
+.nbs { font-size: 12px; font-weight: 700; color: var(--muted); }
+.np-mid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.np-sh { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.np-gb { display: flex; flex-direction: column; gap: 12px; } .np-gb p { margin: 0; font-size: 14px; line-height: 1.6; }
+.np-today { display: flex; gap: 16px; align-items: flex-start; margin-top: 18px; padding: 12px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.np-today .np-sh { width: 56px; flex: none; margin: 2px 0 0; } .np-today svg { vertical-align: -5px; margin-right: 6px; } .np-today p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.np-act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.btn.sig { background: var(--sig); color: var(--sig-ink); border-color: var(--sig); font-weight: 700; }
+#nippoBox .nippo { padding: 16px 18px; } #nippoBox .np-h { font-size: 19px; } #nippoBox .np-big, #nippoBox .np-mid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+#nippoBox .nb:nth-child(3) { border-left: 0; padding-left: 0; }
+@media (max-width: 599px) { .np-big { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } .nb:nth-child(3) { border-left: 0; padding-left: 0; } .np-mid { grid-template-columns: 1fr; } .np-h { font-size: 20px; } .nbv b { font-size: 26px; } }
+
+/* 情景の上の札・視点の切り替えは平らな札に */
+.badge, .zbtn, .scene-msg { border-radius: 2px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.g3v { border-radius: 2px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--surface) !important; box-shadow: 0 1px 3px rgba(8,24,34,.25) !important; }
+.g3v button { border-left: 0 !important; color: var(--muted) !important; }
+.g3v button[aria-pressed="true"] { background: transparent !important; color: var(--ink) !important; box-shadow: inset 0 -2px 0 var(--ink); }
+.nx-ic { display: none; }
+
+/* スマホ・タブレット：上の帯を墨色に。下の列は 5 つの入口 */
+@media (max-width: 1099px) {
+  #app header .t-wx { display: none; }
+  #app header .stats { grid-template-columns: 1.45fr 1fr 1.1fr 1fr 1fr; }
+  .tabs button[aria-selected="true"] { border-top-color: var(--ink) !important; color: var(--ink); }
+}
+@media (min-width: 600px) and (max-width: 1099px) { .play .seg button { min-width: 40px; } }
+@media (max-width: 599px) { #app header .t-snow { display: none; } #app header .stats { grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr; } }
+@media (max-width: 919px) {
+  #app header { padding-left: 12px; padding-right: 12px; padding-bottom: 6px; }
+  #app header .stats { border-top: 1px solid var(--hd-line); margin-top: 6px; }
+  #app header .tile { padding: 4px 4px 2px; }
+}
+
+/* PC（幅 1100 px 以上）：上の帯・左の列・右のパネルを縁に付け、情景は残りいっぱい */
+@media (min-width: 1100px) {
+  #app { padding: 0 !important; gap: 0 !important; grid-template-columns: 72px minmax(0, 1fr) 400px !important; grid-template-rows: 60px minmax(0, 1fr) !important; }
+  #app header { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; gap: 0; padding: 0; height: 60px; min-width: 0; overflow: hidden; border: 0; }
+  #app header .titlebar { flex: none; gap: 0; height: 60px; }
+  #app header .brand { gap: 0; height: 60px; }
+  #app header .mark { width: 72px; height: 60px; border-radius: 0; background: transparent; color: var(--hd-ink); border-right: 1px solid var(--hd-line); font-size: 21px; }
+  #app header .names { padding: 0 18px; max-width: 220px; }
+  #app header .resort { font-size: 16px; color: var(--hd-ink); }
+  #app header .sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #app header #menuBtn { display: none; }
+  .hd-when { display: flex; align-items: baseline; gap: 8px; padding: 0 18px; border-left: 1px solid var(--hd-line); white-space: nowrap; font-size: 13px; height: 34px; align-self: center; }
+  .hd-when b { font-family: var(--f-num); font-size: 24px; font-weight: 600; line-height: 34px; }
+  .hd-when .tg { color: var(--hd-mut); margin-left: 4px; }
+  .hd-wx { display: flex; align-items: center; gap: 10px; padding: 0 18px 0 4px; flex: none; }
+  #app header .stats { display: flex; flex: 1; justify-content: flex-end; gap: 22px; padding: 0 22px 0 8px; min-width: 0; }
+  #app header .tile { padding: 0; flex: none; grid-column: auto; }
+  #app header .tile .k { font-size: 11px; } #app header .tile .v { font-size: 20px; color: var(--hd-ink); line-height: 1.2; } #app header .tile .v.big { font-size: 21px; }
+  #app header .tile .d { font-size: 11px; }
+  #app header .t-wx, #app header .t-snow .d { display: none; }
+  #app header .cstrip { display: none; }
+  .controls { grid-column: 3; grid-row: 1; margin: 0 !important; padding: 0 14px !important; height: 60px; display: flex; align-items: center; justify-content: flex-end; background: var(--hd-bg); border-left: 1px solid var(--hd-line); position: relative; z-index: 5; justify-self: stretch !important; align-self: stretch !important; }
+  .controls .play { gap: 6px; background: transparent !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; width: 100%; justify-content: flex-end; }
+  .controls #playBtn { min-height: 40px !important; background: transparent; color: var(--hd-ink); border: 1px solid var(--hd-ctl); border-radius: 2px; padding: 0 12px; font-weight: 700; }
+  .controls .seg { border: 0 !important; background: transparent !important; }
+  .controls .seg button { min-height: 40px !important; background: transparent !important; color: var(--hd-mut) !important; border: 0 !important; font-family: var(--f-num); font-size: 15px; padding: 0 8px; box-shadow: none; }
+  .controls .seg button[aria-pressed="true"] { color: var(--hd-ink) !important; box-shadow: inset 0 -2px 0 var(--hd-ink) !important; font-weight: 600; }
+  .controls #nextBtn { min-height: 40px !important; background: transparent; color: var(--hd-ink); border: 0; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .nx-ic { display: block; }
+  .controls #startBtn { min-height: 44px; background: var(--sig); color: var(--sig-ink); border: 0; border-radius: 2px; font-weight: 700; width: 100%; }
+  .tabs { grid-column: 1; grid-row: 2; flex-direction: column; gap: 0 !important; padding: 0 !important; background: var(--surface); border-right: 1px solid var(--rule) !important; align-self: stretch !important; }
+  .tabs button { flex-direction: column; justify-content: center; align-items: center; gap: 4px !important; height: 68px; min-height: 68px !important; padding: 0 !important; border-radius: 0 !important; font-size: 11px !important; color: var(--muted); background: transparent !important; text-align: center; }
+  .tabs button:hover:not([aria-selected="true"]) { background: var(--surface2) !important; }
+  .tabs button[aria-selected="true"] { background: transparent !important; color: var(--ink) !important; box-shadow: inset 3px 0 0 var(--ink); font-weight: 700; }
+  .scene-wrap, #app.g3d .scene-wrap { grid-column: 2; grid-row: 2; height: auto !important; min-height: 0; margin: 0 !important; }
+  #app:not(.g3big) .scene-wrap { border-radius: 0 !important; box-shadow: none !important; }
+  #scene { height: 100% !important; }
+  #bDate, #bClock { display: none !important; }
+  .dash { display: none !important; }
+  .panel { grid-column: 3; grid-row: 2; padding: 0 0 28px !important; border-left: 1px solid var(--rule); background: var(--surface); }
+  .panel .pane > .subtabs { padding: 0 20px; margin: 0 0 14px; position: sticky; top: 0; background: var(--surface); z-index: 2; }
+  .panel .pane > :not(.dec):not(.board):not(.fcbox):not(.subtabs):not(.fnav) { margin-left: 20px; margin-right: 20px; }
+  .panel .pane > .fnav { margin: 12px 20px; }
+  #app.g3big .controls { position: fixed; left: 50%; bottom: 28px; top: auto; height: auto; transform: translateX(-50%); border: 0; padding: 8px 12px !important; border-radius: 2px; width: auto; }
+}
+
+@media (min-width: 1100px) {
+  #app { grid-template-columns: 72px minmax(0, 1fr) 380px !important; }
+  #app header .names { max-width: 168px; padding: 0 16px; }
+  .hd-when { padding: 0 16px; }
+  .hd-wx { padding: 0 14px 0 2px; gap: 9px; }
+  .hd-wx .sn { display: flex; flex-direction: column; font-size: 11px; color: var(--hd-mut); line-height: 1.2; padding-left: 12px; border-left: 1px solid var(--hd-line); }
+  .hd-wx .sn b { font-size: 18px; font-weight: 600; color: var(--hd-ink); } .hd-wx .sn span:last-child { display: none; }
+  #app header .stats { justify-content: flex-start; gap: 18px; padding: 0 16px 0 14px; border-left: 1px solid var(--hd-line); }
+  #app header .t-snow, #app header .stars { display: none; }
+  #app header .t-rep .v::after { content: ''; }
+}
+@media (min-width: 1600px) { #app { grid-template-columns: 72px minmax(0, 1fr) 440px !important; } }
+@media (min-width: 1100px) and (max-width: 1365px) {
+  .hd-wx { display: none; } #app header .t-wx { display: block; } #app header .t-wx .d { display: none; }
+  #app header .names { max-width: 132px; } #app header .stats { gap: 14px; padding-right: 10px; } .hd-when { padding: 0 12px; }
+  #app { grid-template-columns: 72px minmax(0, 1fr) 360px !important; }
+}
+.hd-wxi { display: none; }
+@media (min-width: 1100px) and (max-width: 1365px) { #app header .t-snow { display: block; } #app header .t-wx { display: none !important; } .hd-wxi { display: inline-flex; align-items: center; gap: 5px; color: var(--hd-mut); font-size: 12px; margin-left: 4px; } .controls .nx-t { display: none; } }
+@media (min-width: 1100px) { .controls #playBtn { min-width: 0 !important; width: auto; padding: 0 14px !important; } }
+@media (min-width: 1100px) and (max-width: 1239px) {
+  #app header .sub, #app header .t-wx, .hd-when { display: none; } #bDate, #bClock { display: flex !important; }
+  .controls .seg button { padding: 0 5px; } .controls #nextBtn .nx-t { display: none; }
+}
+
 </style>
 <div id="app">
   <div class="col-left">
@@ -1042,12 +1236,15 @@ input[type=range] { accent-color: var(--ink); }
         </div>
         <button class="btn small" id="menuBtn" type="button">メニュー</button>
       </div>
+      <div class="hd-when" id="hdWhen"><span id="hdDate"></span><b class="num" id="hdClock"></b><span class="hd-wxi" id="hdWxI"></span></div>
+      <div class="hd-wx" id="hdWx"></div>
       <div class="stats" role="group" aria-label="主な指標" tabindex="0">
         <div class="tile t-money"><div class="k">資金</div><div class="v big" id="mMoney"></div><div class="d" id="mMoneyD"></div></div>
+        <div class="tile"><div class="k">来場</div><div class="v" id="mVis"></div><div class="d" id="mVisD"></div></div>
+        <div class="tile t-lift"><div class="k">リフト使用率</div><div class="v" id="mLift"></div><div class="d" id="mLiftD"></div></div>
         <div class="tile t-rep"><div class="k">評判</div><div class="v"><span id="mRep"></span> <span class="stars" id="mStars"></span></div><div class="d" id="mRepD"></div></div>
-        <div class="tile"><div class="k">来場者</div><div class="v" id="mVis"></div><div class="d" id="mVisD"></div></div>
-        <div class="tile"><div class="k">積雪</div><div class="v" id="mSnow"></div><div class="d" id="mSnowD"></div></div>
-        <div class="tile"><div class="k">天気</div><div class="v wx" id="mWx"></div><div class="d" id="mWxD"></div></div>
+        <div class="tile t-snow"><div class="k">積雪</div><div class="v" id="mSnow"></div><div class="d" id="mSnowD"></div></div>
+        <div class="tile t-wx"><div class="k">天気</div><div class="v wx" id="mWx"></div><div class="d" id="mWxD"></div></div>
       </div>
       <div class="cstrip" id="courseStrip"></div>
     </header>
@@ -1068,12 +1265,10 @@ input[type=range] { accent-color: var(--ink); }
         <div class="seg" role="group" aria-label="進行の速さ（×1 は 1 日 5 分）">
           <button type="button" data-speed="300" aria-pressed="false" title="1 日 5 分" aria-label="×1（1 日 5 分）">×1</button>
           <button type="button" data-speed="60" aria-pressed="false" title="1 日 1 分" aria-label="×5（1 日 1 分）">×5</button>
-          <button type="button" data-speed="30" aria-pressed="false" title="1 日 30 秒" aria-label="×10（1 日 30 秒）">×10</button>
-          <button type="button" data-speed="15" aria-pressed="false" title="1 日 15 秒" aria-label="×20（1 日 15 秒）">×20</button>
-          <button type="button" data-speed="10" aria-pressed="true" title="1 日 10 秒" aria-label="×30（1 日 10 秒）">×30</button>
-          <button type="button" data-speed="5" aria-pressed="false" title="1 日 5 秒" aria-label="×60（1 日 5 秒）">×60</button>
+                    <button type="button" data-speed="15" aria-pressed="true" title="1 日 15 秒" aria-label="×20（1 日 15 秒）">×20</button>
+                    <button type="button" data-speed="5" aria-pressed="false" title="1 日 5 秒" aria-label="×60（1 日 5 秒）">×60</button>
         </div>
-        <button id="nextBtn" class="btn grow" type="button">1 日進める</button>
+        <button id="nextBtn" class="btn grow" type="button" aria-label="翌朝まで進める"><svg class="nx-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span class="nx-t">翌朝へ</span></button>
       </div>
     </div>
   </div>
@@ -1081,52 +1276,48 @@ input[type=range] { accent-color: var(--ink); }
   <div class="col-right">
     <section class="dash" id="dash" aria-label="経営の状況" hidden></section>
     <nav aria-label="操作メニュー" style="display:contents"><div class="tabs" role="tablist" aria-label="操作パネル">
-      <button type="button" role="tab" data-tab="ops" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><path d="M4 20h16"/></svg></span><span class="tl">運営</span></button>
+      <button type="button" role="tab" data-tab="ops" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg></span><span class="tl">現場</span></button>
+      <button type="button" role="tab" data-tab="biz" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h16v9H4z"/><path d="M8 7.5V5.5h8v2M9 12h6"/></svg></span><span class="tl">営業</span></button>
       <button type="button" role="tab" data-tab="lift" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 6"/><path d="M12.4 12.6v3M10 15.6h5v2.8h-5z"/></svg></span><span class="tl">索道</span></button>
       <button type="button" role="tab" data-tab="rent" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21L17 3M10 21L22 4"/></svg></span><span class="tl">レンタル</span></button>
       <button type="button" role="tab" data-tab="gr" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></span><span class="tl">夏の事業</span></button>
-      <button type="button" role="tab" data-tab="fac" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v10.5h13V10M10 20.5v-5h4v5"/></svg></span><span class="tl">施設</span></button>
-      <button type="button" role="tab" data-tab="mgmt" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 20l6.5-11 4 6 2-3 6.5 8z"/></svg></span><span class="tl">経営</span></button>
-      <button type="button" role="tab" data-tab="fin" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20.5V13M12 20.5V4.5M19 20.5V9"/></svg></span><span class="tl">収支</span></button>
+      <button type="button" role="tab" data-tab="fac" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/></svg></span><span class="tl">設備</span></button>
+      <button type="button" role="tab" data-tab="mgmt" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg></span><span class="tl">経営</span></button>
+      <button type="button" role="tab" data-tab="fin" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20.5V13M12 20.5V4.5M19 20.5V9"/></svg></span><span class="tl">収支</span></button>
       <button type="button" role="tab" data-tab="log" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg></span><span class="tl">記録</span></button>
     </div></nav>
     <button type="button" class="grip" id="grip" aria-label="パネルの高さを切り替える"><i></i></button>
     <main class="panel" id="panel" tabindex="0" aria-label="運営パネル">
-      <section class="pane on" id="tab-ops" role="tabpanel" data-subs="a:状況|b:価格・営業|c:施策・資金" data-subs-s="a:状況|b:夏の施策|c:資金">
-        <div data-sub="a">
-        <div class="kpis" id="kpis"></div>
-        <div class="card guide" id="guide" hidden></div>
-        <div class="duo"><div class="duo-a">
-        <h3 class="h">今日のひと手</h3>
-        <div class="card todo" id="todo"></div>
-        <h3 class="h" id="tmrH" hidden>明日の見込み</h3>
-        <div class="card" id="tmr" hidden></div>
-        </div><div class="duo-b">
-        <h3 class="h">今シーズンの目標</h3>
-        <div class="card" id="goals"></div>
-        <h3 class="h">天気予報</h3>
-        <div class="fc" id="fc"></div>
-        </div></div>
-        </div>
-        <div data-sub="b">
-        <div class="w-only"><div class="card advbar" id="advBar" hidden><span id="advTxt"></span><button class="btn small" id="advBtn" type="button"></button></div>
-        <h3 class="h">料金</h3>
+      <section class="pane on" id="tab-ops" role="tabpanel">
+        <section class="dec" aria-labelledby="decH">
+          <div class="bh"><h3 id="decH">いま決めること</h3><b class="num cnt" id="decN"></b><span class="sp"></span><span class="bsm" id="decSub">時間は進んだまま</span></div>
+          <div id="decide"></div>
+          <div class="card guide" id="guide" hidden></div>
+        </section>
+        <section class="board" aria-labelledby="brdH">
+          <div class="bh rule"><h3 id="brdH">運行状況</h3><span class="sp"></span><span class="bsm num" id="brdUpd"></span></div>
+          <div id="board"></div>
+        </section>
+        <section class="fcbox" aria-labelledby="fcH">
+          <div class="bh rule"><h3 id="fcH">天気予報</h3></div>
+          <div class="fc" id="fc"></div>
+        </section>
+        <div hidden><div class="kpis" id="kpis"></div><div class="card todo" id="todo"></div><h3 class="h" id="tmrH" hidden>明日の見込み</h3><div class="card" id="tmr" hidden></div></div>
+      </section>
+
+      <section class="pane" id="tab-biz" role="tabpanel" data-subs="a:料金|b:営業|c:施策" data-subs-s="b:夏の施策">
+        <div data-sub="a"><div class="w-only"><div class="card advbar" id="advBar" hidden><span id="advTxt"></span><button class="btn small" id="advBtn" type="button"></button></div>
+        <div class="peek" id="bizPeek" hidden></div>
         <div class="card prms" id="prmPrice"></div>
-        <h3 class="h">営業</h3>
-        <div class="card prms" id="prmOps"></div></div>
+        </div></div>
+        <div data-sub="b">
+        <div class="w-only"><div class="card prms" id="prmOps"></div></div>
         <div class="s-only"><div class="card sinfo" id="gInfo"></div><h3 class="h">夏の施策</h3><div class="camps" id="gcamps"></div><div class="chips" id="gmods"></div></div>
         </div>
-        <div data-sub="c">
-        <div class="w-only"><h3 class="h">施策</h3>
+        <div data-sub="c"><div class="w-only">
         <div class="camps" id="camps"></div>
         <div class="chips" id="mods"></div></div>
-        <h3 class="h">資金調達</h3>
-        <div class="card loan">
-          <div class="amt"><div class="k small muted" id="loanNote">借入残高（年 8%）</div><div class="num" id="debtOut" style="font-size:18px;font-weight:600"></div></div>
-          <button class="btn small" id="loanBtn" type="button">1,000 万円借りる</button>
-          <button class="btn small" id="repayBtn" type="button">1,000 万円返す</button>
         </div>
-      </div>
       </section>
 
       <section class="pane" id="tab-lift" role="tabpanel" data-subs="a:稼働中|b:新設">
@@ -1161,24 +1352,33 @@ input[type=range] { accent-color: var(--ink); }
         <div id="facs" style="display:flex;flex-direction:column;gap:8px"></div>
       </section>
 
-      <section class="pane" id="tab-mgmt" role="tabpanel" data-subs="a:ランク・星・拡張|b:研究|c:契約・大会|d:通年事業|e:人材・商品|f:保険|g:グループ">
+      <section class="pane" id="tab-mgmt" role="tabpanel" data-subs="a:今季|b:伸ばす|c:会社">
+        <div data-sub="a"><h3 class="h">今シーズンの目標</h3><div class="card" id="goals"></div></div>
         <div id="mgmt"></div>
+        <div data-sub="c"><h3 class="h">資金調達</h3>
+        <div class="card loan">
+          <div class="amt"><div class="k small muted" id="loanNote">借入残高（年 8%）</div><div class="num" id="debtOut" style="font-size:18px;font-weight:600"></div></div>
+          <button class="btn small" id="loanBtn" type="button">1,000 万円借りる</button>
+          <button class="btn small" id="repayBtn" type="button">1,000 万円返す</button>
+        </div></div>
       </section>
 
-      <section class="pane" id="tab-fin" role="tabpanel" data-subs="a:収支|b:グラフ">
-        <div class="cols" data-sub="a">
+      <section class="pane" id="tab-fin" role="tabpanel"></section>
+
+      <section class="pane" id="tab-log" role="tabpanel" data-subs="a:日報|b:収支|c:グラフ|d:声と出来事">
+        <div data-sub="a"><div id="nippoBox"></div></div>
+        <div class="cols" data-sub="b">
           <div class="card"><h3 class="h" style="margin:0 0 6px">前日の収支</h3><div id="ledger"></div></div>
           <div class="card"><h3 class="h" style="margin:0 0 6px">今シーズンの累計</h3><div id="season"></div></div>
         </div>
-        <div data-sub="b">
+        <div data-sub="c">
         <div class="card"><h3 class="h" style="margin:0 0 6px">日ごとの来場者</h3><div id="chartV"></div></div>
         <div class="card"><h3 class="h" style="margin:0 0 6px">資金の推移</h3><div id="chartM"></div></div>
         </div>
-      </section>
-
-      <section class="pane" id="tab-log" role="tabpanel">
+        <div data-sub="d">
         <div class="card" id="voices"></div>
         <ul class="logs" id="logs"></ul>
+        </div>
       </section>
     </main>
   </div>
@@ -3246,7 +3446,7 @@ const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: r
 const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
 function isDark() { const t = document.documentElement.getAttribute('data-theme'); if (t) return t === 'dark'; return !!(darkMQ && darkMQ.matches); }
 
-let S = null, playing = false, speed = 10, tab = 'ops', resume = false, acc = 0;
+let S = null, playing = false, speed = 15, tab = 'ops', resume = false, acc = 0;
 const STEP = { 300: 300000, 60: 60000, 30: 30000, 15: 15000, 10: 10000, 5: 5000 };  // キー＝1 日あたりの秒数
 
 /* ---------- 保存 ---------- */
@@ -4518,6 +4718,7 @@ function drawScene(dt, T) {
     if (wk === 'rain') { c.fillStyle = `rgba(60,76,92,${(0.12 * fr).toFixed(3)})`; c.fillRect(-PAD, 0, W + 2 * PAD, H); }
   });
   { const bc = document.getElementById('bClock'); if (bc) { const t = hv == null || cutMode ? '' : String(Math.floor(hv)).padStart(2, '0') + ':' + String(Math.floor((hv % 1) * 6) * 10).padStart(2, '0') + ' ' + (WXN[wi.bl > 0.5 ? wi.b : wi.a] || ''); if (bc._t !== t) { bc._t = t; bc.textContent = t; bc.hidden = !t; } } }
+  { const hc = document.getElementById('hdClock'), bc = document.getElementById('bClock'); if (hc && bc && hc._t !== bc._t) { hc._t = bc._t; hc.textContent = (bc._t || '').split(' ')[0]; } }
   // 朝焼け・夕焼けの色かぶり
   if (!dark && (!reduceMotion || hv != null)) {
     const gold = tod < 0.1 ? 1 - tod / 0.1 : tod > 0.5 && tod < 0.62 ? (tod - 0.5) / 0.12 : tod >= 0.62 && tod < 0.7 ? 1 - (tod - 0.62) / 0.08 : 0;
@@ -4623,6 +4824,10 @@ function renderHUD() {
   $('bDate').innerHTML = l ? `${esc(l.label)} <span class="tg">${esc(l.tag)}</span>` : `${esc(dlabel(dateOf(S, 0)))} <span class="tg">${S.phase === 'pre' ? '開幕前' : '開幕日'}</span>`;
   { const st = S.phase === 'pre' ? '準備中' : S.phase === 'green' || S.phase === 'gend' ? (l && l.ty ? '台風で休業' : '夏の営業') : open ? '営業中' : '休業中', nCo = lvOf(S, 'course'), run = S.phase === 'season' ? (open ? nCo : 0) : nCo, nw = (S.works || []).length;
     $('bState').innerHTML = `${st} <span class="bsub">${VS}コース${COURSE_N[lvOf(S, 'course')] || run} 本</span>${nw ? ` <span class="wk">工事${nw}</span>` : ''}`; $('bState').classList.toggle('has-wk', nw > 0); }
+  $('hdDate').textContent = l ? l.label : dlabel(dateOf(S, 0)); { const w0 = lastWx(); $('hdWxI').innerHTML = wxIcon(w0.w, 18) + `<span>${WX[w0.w].n} ${tf(w0.t)} ℃</span>`; } $('hdWx').innerHTML = stationsHTML();
+  { const cap = isSummer() ? 0 : liftCap(S, false), r = l && l.open && cap > 0 ? l.V / cap : null;
+    $('mLift').textContent = r == null ? '—' : Math.round(r * 100) + ' %'; $('mLift').classList.toggle('neg', r != null && r >= 0.98);
+    $('mLiftD').textContent = cap ? '輸送力 ' + nf(Math.round(cap)) + ' 人' : '—'; }
   const msg = $('sceneMsg');
   if (S.phase === 'pre') { msg.hidden = false; msg.textContent = '開業準備中 ・ 設備を整えて 12/1に開幕'; }
   else if (l && !l.open) { msg.hidden = false; msg.textContent = '積雪が足りず休業中'; }
@@ -4680,6 +4885,9 @@ function buildParams() {
       return `<div class="prm${knobSimple(p.id) ? '' : ' adv'}" data-k="${p.id}"><div class="prm-h"><span>${p.label}</span></div><div class="seg wide" role="group" aria-label="${p.label}">${p.opts.map((o, i) => `<button type="button" data-seg="${p.id}" data-v="${i}" aria-pressed="false">${o}</button>`).join('')}</div><div class="hint" id="h-${p.id}"></div></div>`;
     }).join('');
   });
+  // v65：料金は主な 4 つ（1 日券・値付け・平日割引・食事）を前に出し、ほかは「ほかの料金」にたたむ
+  { const box = $('prmPrice'), more = document.createElement('details'); more.className = 'more'; more.innerHTML = '<summary>ほかの料金<span class="muted small">ナイター・シーズン券・子ども割引・駐車・レッスン・宿泊</span></summary>';
+    box.querySelectorAll('.prm').forEach(el => { if (!['price', 'auto', 'wkd', 'food'].includes(el.dataset.k)) more.appendChild(el); }); box.appendChild(more); }
 }
 function updateSimple() {
   const sm = simpleOn(S); $('app').classList.toggle('simple', sm);
@@ -4696,6 +4904,7 @@ function updateParams() {
     else document.querySelectorAll(`[data-seg="${p.id}"]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
     $('h-' + p.id).textContent = p.hint(S);
   });
+  if (tab === 'biz') { clearTimeout(V65.pkT); V65.pkT = setTimeout(renderBizPeek, 220); }
 }
 
 /* --- 索道タブ --- */
@@ -5034,7 +5243,8 @@ function renderMgmt() {
   h += `</div><div data-sub="e">` + staffHTML() + prodHTML();
   h += `</div><div data-sub="f">` + insHTML();
   h += `</div><div data-sub="g">` + groupHTML();
-  $('mgmt').innerHTML = h + '</div>';
+  // v65：7 つのサブタブを「今季・伸ばす・会社」の 3 つにまとめる（d 通年事業・e 人材と商品は伸ばす、f 保険・g グループは会社）
+  $('mgmt').innerHTML = (h + '</div>').replace(/data-sub="([defg])"/g, (m, k) => 'data-sub="' + ({ d: 'b', e: 'b', f: 'c', g: 'c' })[k] + '"');
 }
 function techCard(t) {
   const on = techOn(S, t.id), need = t.need && !techOn(S, t.need), exOther = t.ex && TECHS.some(x => x.ex === t.ex && x.id !== t.id && techOn(S, x.id)), rk = t.rank && rankInfo(S).i < t.rank, ok = !on && !need && !exOther && !rk && S.rp >= t.rp && S.money >= t.cost;
@@ -5203,21 +5413,141 @@ function syncPhaseTabs() {
   const sm = isSummer(); $('app').classList.toggle('summer', sm);
   const q = k => document.querySelector(`.tabs button[data-tab="${k}"]`);
   q('rent').hidden = true; q('gr').hidden = true; q('lift').hidden = true; buildFnav(sm);
-  q('ops').querySelector('.tl').textContent = sm ? '夏の運営' : '運営';
+  q('ops').querySelector('.tl').textContent = '現場';
   if (sm && tab === 'rent') { tab = 'gr'; syncTabs(); }
   if (!sm && tab === 'gr') { tab = 'ops'; syncTabs(); }
   const fh = $('facHint'); if (fh) fh.textContent = sm ? '夏のうちに来季へ向けた増強ができます。工事費の超過や、宿泊・温泉・物販の立ち上がりの遅れ（1〜2 シーズン）も見込んで、資金に余裕をもって投資しましょう。' : '施設は増強すると使えます。維持費は毎日かかり、シーズン終了後にも一部が残ります。投資のリスク：工事費は予定より増えることがあります（大型ほど起きやすく、+50%超の例も）。宿泊・温泉・物販は、お客さんに知られて稼げるようになるまで 1〜2 シーズンかかります。需要が輸送力や収容力を超えていないうちの増強は、回収できないことがあります。';
 }
 function renderTab() { syncPhaseTabs(); renderTab0(); renderWorks(); applySubs(); }
-function renderTab0() { if (tab === 'ops') updateOps(); else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr(); else if (tab === 'mgmt') renderMgmt(); else if (tab === 'fin') renderFin(); else renderLog(); }
+function renderTab0() {
+  if (tab === 'fin') { tab = 'log'; subSel.log = 'b'; syncTabs(); }
+  if (tab === 'biz' && V65.lastTab !== 'biz') V65.base = null;
+  V65.lastTab = tab;
+  if (tab === 'ops') { updateOps(); renderBoard(); renderDecide(); }
+  else if (tab === 'biz') { updateOps(); renderBizPeek(); }
+  else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr();
+  else if (tab === 'mgmt') { renderMgmt(); updateOps(); }
+  else { renderFin(); renderLog(); renderNippoBox(); }
+}
 function renderAll() {
   syncTerrain(); placeDash(); renderHUD(); renderControls(); renderTab(); }
+
+/* ===== v65 UI 再設計：いま決めること・運行状況・営業の見込み・朝の日報 =====
+   見せ方はスキー場の運行状況ページ（リフト番号と運行中・混雑・運休、コースの難易度と雪面、山頂と山麓の気温）にならう。 */
+const V65 = { waits: {}, wt: 0, base: null, exp: null, lastTab: 'ops' };
+const LAPSE = 0.6;  // 気温減率（℃/100 m）。予報の気温を山麓とみなし、山頂の気温を標高差から出す
+function setHTML(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }
+function stationsHTML() {
+  const L = LOCGEO[S.loc] || LOCGEO.nagano, wx = lastWx(), top = Math.round((wx.t - LAPSE * (L.top - L.base) / 100) * 10) / 10;
+  return `${wxIcon(wx.w, 22)}<div class="st2"><span>山頂 <i class="num">${nf(L.top)}</i> m</span><b class="num">${tf(top)}</b><span>℃</span><span>山麓 <i class="num">${nf(L.base)}</i> m</span><b class="num">${tf(wx.t)}</b><span>℃</span></div><div class="sn"><span>積雪</span><b class="num">${Math.round(S.depth)}</b><span>cm</span></div>`;
+}
+// 待ち時間の見積もり：その日の需要と輸送力の比（S.last.ratio）から山全体の待ちを出し（比 1.0 でおよそ 10 分、1.35 で 20 分、
+// 来場者の声で「待ちが長い」と出る境目に合わせた）、時間帯の客足（visProf）を掛ける。リフトごとの差は、情景の列の長さと輸送力の比で配る
+function liftWaits() {
+  const out = {}; if (!S || !S.lifts) return out;
+  const l0 = S.last, hv = S.phase === 'season' ? slowHour() : null, act = l0 && l0.open ? visProf(hv, S.lv.lights > 0) : 0;
+  const Wm = l0 && l0.open ? (2 + 30 * Math.pow(Math.max(0, (l0.ratio || 0) - 0.6), 1.5)) * act : 0;
+  const q = {}; (skiers || []).forEach(k => { if (k.st === 'q' && k.li != null) q[k.li] = (q[k.li] || 0) + 1; });
+  const hr = S.lifts.map(l => LIFT_TYPES[l.type].hourly * lmk(l).cap * SPD[l.spd].cap), on = S.lifts.map(l => l.on && !l.cons && !(l.down > 0));
+  let qs = 0, hs = 0; S.lifts.forEach((l, i) => { if (on[i]) { qs += q[i] || 0; hs += hr[i]; } });
+  S.lifts.forEach((l, i) => { const sh = qs > 0 && hs > 0 && hr[i] > 0 ? ((q[i] || 0) / hr[i]) / (qs / hs) : 1, w = on[i] ? Wm * clamp(sh, 0.3, 2.5) : 0, pv = V65.waits[l.id];
+    V65.waits[l.id] = pv == null ? w : pv * 0.7 + w * 0.3; out[l.id] = Math.min(90, Math.round(V65.waits[l.id])); });
+  return out;
+}
+function liftState(l, w) {
+  if (l.cons) return ['stop', '工事中'];
+  if (l.down > 0) return ['bad', '故障'];
+  if (!l.on) return ['stop', '運休'];
+  if (S.phase !== 'season') return ['stop', S.phase === 'pre' ? '準備中' : '運休'];
+  if (S.last && !S.last.open) return ['stop', '運休'];
+  return w >= 15 ? ['busy', '混雑'] : ['run', '運行中'];
+}
+const GRADE_N = { g: '初級', r: '中級', k: '上級' };
+function clockText() { const hv = S && (S.phase === 'season' || S.phase === 'green') ? slowHour() : null; return hv == null ? '' : String(Math.floor(hv)).padStart(2, '0') + ':' + String(Math.floor((hv % 1) * 6) * 10).padStart(2, '0'); }
+function renderBoard() {
+  const el = $('board'); if (!el || !S) return;
+  const W = V65.W = liftWaits(), n = COURSE_N[lvOf(S, 'course')] || lvOf(S, 'course'), l0 = S.last;
+  let h = `<div class="bcol"><span></span><span>リフト</span><span>状況</span><span>待ち</span></div>`;
+  h += S.lifts.map(l => { const w = W[l.id] || 0, [k, t] = liftState(l, w), sp = l.spd !== 1 && !l.cons ? `<small>${SPD[l.spd].n}運転</small>` : '';
+    return `<div class="brow"><span class="lno num" aria-label="${l.id} 番">${l.id}</span><span class="bn">${esc(LIFT_TYPES[l.type].name)}${sp}</span><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span><span class="bw">${k === 'run' || k === 'busy' ? `<b class="num">${w}</b> 分` : '—'}</span></div>`; }).join('');
+  if (n) {
+    const sf = S.depth < 20 ? '積雪不足' : S.lv.groomer > 0 ? '圧雪' : '非圧雪';
+    h += `<div class="bcol"><span></span><span>コース</span><span>雪面</span><span>雪質</span></div>`;
+    for (let i = 0; i < n; i++) { const c = courseOf(S, i); h += `<div class="brow"><span class="cg ${c.g}" aria-label="${GRADE_N[c.g]}"></span><span class="bn">コース ${i + 1}<small>${GRADE_N[c.g]}</small></span><span class="bsf">${sf}</span><span class="bw">${l0 && l0.open ? `<b class="num">${Math.round(l0.Q)}</b>` : '—'}</span></div>`; }
+  }
+  setHTML(el, h);
+  const ct = clockText(); $('brdUpd').textContent = ct ? ct + ' 更新' : '';
+}
+function decideItems() {
+  const out = [];
+  if (S.phase === 'season' && S.last && S.last.open) {
+    const W = V65.W || liftWaits(), worst = S.lifts.filter(l => !l.cons && l.on && !(l.down > 0)).map(l => [l, W[l.id] || 0]).sort((a, b) => b[1] - a[1])[0];
+    if (worst && worst[1] >= 15) { const l = worst[0], fast = l.spd < 2;
+      out.push({ tag: '急ぎ', tc: 'sig', title: `${liftName(S, l)}の待ちが ${worst[1]} 分`, body: fast ? '15 分を超えると満足度が下がります。運転を速めると輸送力が 2 割増えます（電気代と故障の起きやすさも増えます）。' : 'すでに高速運転です。値上げで需要を絞るか、索道の増設を考えましょう。', b: fast ? '運転を速める' : '索道へ', a: fast ? 'fast:' + l.id : 'tab:lift', pri: true }); }
+  }
+  todoItems().forEach(x => {
+    const k = (x.a || '').split(':')[0]; let tag = 'お知らせ', tc = 'mut';
+    if (k === 'loan') { tag = '資金'; tc = 'sig'; } else if (k === 'renew') { tag = '設備'; tc = 'warn'; } else if (/故障/.test(x.t)) { tag = '設備'; tc = 'bad'; }
+    else if (/^ガイド/.test(x.t)) { tag = 'ガイド'; tc = 'acc'; } else if (k === 'gun' || /明日/.test(x.t)) tag = 'あすの予報';
+    else if (/SNS/.test(x.t)) { tag = '評判'; tc = /悪い/.test(x.t) ? 'warn' : 'good'; } else if (/見通し/.test(x.t)) tag = '今季'; else if (/疲れ/.test(x.t)) { tag = '現場'; tc = 'warn'; }
+    const t = x.t.replace(/^ガイド：/, ''), m = t.match(/^(.+?。)(.+)$/);
+    out.push({ tag, tc, title: m ? m[1].replace(/。$/, '') : t.replace(/。$/, ''), body: m ? m[2] : '', b: x.b, a: x.a, dis: x.dis });
+  });
+  return out;
+}
+function renderDecide() {
+  const el = $('decide'); if (!el || !S) return;
+  const it = decideItems(); $('decN').textContent = it.length ? String(it.length) : '';
+  $('decSub').textContent = S.phase === 'pre' ? '開幕前' : playing ? '時間は進んだまま' : '一時停止中';
+  setHTML(el, it.length ? it.map(x => `<article class="dc"><div class="dtg ${x.tc}">${esc(x.tag)}</div><div class="dtt">${esc(x.title)}</div>${x.body ? `<p>${esc(x.body)}</p>` : ''}${x.b ? `<div class="da"><button class="btn small${x.pri ? ' primary' : ''}" type="button" data-dec="${x.a}" ${x.dis ? 'disabled' : ''}>${esc(x.b)}</button></div>` : ''}</article>`).join('')
+    : `<p class="dc-none">いま急いで決めることはありません。予報を見ながら進めましょう。</p>`);
+}
+$('decide').addEventListener('click', e => {
+  const bt = e.target.closest('button[data-dec]'); if (!bt || bt.disabled || !S) return; const [k, v] = bt.dataset.dec.split(':');
+  if (k === 'tab') { tab = v; syncTabs(); renderTab(); return; }
+  if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（設備 › 索道で戻せます）'); }
+  else if (k === 'gun') { setCfg(S, 'gun', +v); toast(+v ? '造雪機を動かします' : '造雪機を止めます'); }
+  else if (k === 'renew') toast(renewLift(S, +v).msg || '資金が足りません');
+  else if (k === 'loan') toast(loan(S, 1000).msg);
+  renderAll(); save();
+});
+// 営業：料金を動かすと、あすの見込みが「この画面を開いたとき」からどれだけ変わるかを出す
+function renderBizPeek() {
+  const el = $('bizPeek'); if (!el || !S) return; const p = peekDay(S); el.hidden = !p; if (!p) return;
+  if (!V65.base || V65.base.day !== S.day) V65.base = { day: S.day, V: p.V, rev: p.revenue, profit: p.profit, sat: p.sat };
+  const b = V65.base, f = S.forecast[0];
+  const cell = (lb, val, unit, d) => { const r = Math.round(d), c = r > 0 ? 'up' : r < 0 ? 'dn' : ''; return `<div class="pkc"><span class="pkl">${lb}</span><span class="pkv"><b class="num">${val}</b>${unit ? ' ' + unit : ''}</span><span class="pkd num ${c}">${r > 0 ? '+' : r < 0 ? '−' : '±'}${nf(Math.abs(r))}</span></div>`; };
+  const pf = Math.round(p.profit);
+  el.innerHTML = `<div class="pkh">あすの見込み<span>この画面を開いたときとの差</span></div><div class="pkg">${cell('来場', nf(Math.round(p.V)), '人', p.V - b.V)}${cell('売上', nf(Math.round(p.revenue)), '万円', p.revenue - b.rev)}${cell('損益', (pf >= 0 ? '+' : '−') + nf(Math.abs(pf)), '万円', p.profit - b.profit)}${cell('満足度', Math.round(p.sat), '', p.sat - b.sat)}</div><p class="hint">${WX[f.w].n} ${tf(f.t)} ℃ の予報での目安。実際は天候のぶれで上下します</p>`;
+}
+// 朝の日報
+function nippoOn() { try { return localStorage.getItem('gelande-nippo') !== '0'; } catch (e) { return true; } }
+function nippoHTML(dlg) {
+  const l = S.last; if (!l || l.green) return '';
+  const st = S.stats, g = goalsFor(S.season, S), ex = V65.exp && V65.exp.day === l.day ? V65.exp.V : null;
+  const kind = !l.open ? '休業の日' : l.snowfall >= 20 ? '新雪の日' : l.w === 'blizzard' ? '吹雪の日' : l.w === 'rain' ? '雨の日' : `${WX[l.w].n}の${l.tag === '平日' ? '平日' : esc(l.tag)}`;
+  const res = !l.open ? '積雪が足りず、営業できませんでした' : ex == null ? `来場は ${nf(l.V)} 人でした` : l.V > ex * 1.05 ? '客足は見込みを上回りました' : l.V < ex * 0.95 ? '客足は見込みを下回りました' : '客足はほぼ見込みどおりでした';
+  const pf = Math.round(l.profit), sp = st.revenue - st.cost, tot = Object.values(l.rev || {}).reduce((a, v) => a + (v > 0 ? v : 0), 0), tk = tot > 0 ? Math.round((l.rev.ticket || 0) / tot * 100) : 0;
+  const big = (lb, v, u, sub, c) => `<div class="nb"><span class="nbl">${lb}</span><span class="nbv"><b class="num">${v}</b>${u ? ' ' + u : ''}</span><span class="nbs ${c || ''}">${sub}</span></div>`;
+  const dayLog = (S.log || []).filter(x => x.d === l.day && x.season === S.season), good = dayLog.filter(x => x.kind === 'good').slice(0, 2), bad = dayLog.filter(x => x.kind === 'bad' || x.kind === 'warn').slice(0, 2);
+  const mix = tot > 0 ? `<div class="mix" role="img" aria-label="売上の内訳">${Object.keys(REVC).filter(k => l.rev[k] > 0).map(k => `<i style="flex:${l.rev[k]};background:${REVC[k][0]}" title="${REVC[k][1]}"></i>`).join('')}</div><div class="mixl">${Object.keys(REVC).filter(k => l.rev[k] > 0).sort((a, b) => l.rev[b] - l.rev[a]).slice(0, 5).map(k => `<span><i style="background:${REVC[k][0]}"></i>${REVC[k][1]} ${Math.round(l.rev[k] / tot * 100)} %</span>`).join('')}</div>` : '';
+  const f = S.forecast[0], p = S.phase === 'season' ? peekDay(S) : null;
+  const tmsg = !p ? '' : !p.open ? '積雪が足りず、休業になりそうです。' : p.D > p.lc * 1.05 ? '輸送力を上回る客足の見込みです。リフトの運転を速めるか、値上げで需要を絞りましょう。' : p.D < p.lc * 0.5 ? '輸送力に余裕があります。広告や値下げで客足を取りにいけます。' : '客足と輸送力はおおむね釣り合いそうです。';
+  return `<div class="np-top"><span class="np-k">日報</span><span class="np-d">${esc(l.label)}の営業　${esc(S.name)}</span></div>
+    <h2 class="np-h">${kind}。${res}</h2>
+    <div class="np-big">${big('来場', nf(l.V), '人', ex != null && l.open ? '見込みより ' + (l.V >= ex ? '+' : '−') + nf(Math.abs(Math.round(l.V - ex))) : esc(l.tag), ex != null && l.V >= ex ? 'up' : '')}${big('売上', nf(Math.round(l.revenue)), '万円', tot > 0 ? 'リフト券 ' + tk + ' %' : '—')}${big('利益', (pf >= 0 ? '+' : '−') + nf(Math.abs(pf)), '万円', '今季 ' + (sp >= 0 ? '' : '−') + nf(Math.abs(Math.round(sp))) + ' 万円', pf >= 0 ? 'up' : 'dn')}${big('評判', Math.round(S.rep), '', S.rep >= g.rep ? '目標に届いています' : '目標 ' + g.rep, S.rep >= g.rep ? 'up' : '')}</div>
+    <div class="np-mid"><div>${mix ? '<div class="np-sh">売上の内訳</div>' + mix : ''}</div><div class="np-gb">${good.length ? `<div><div class="np-sh up">よかったこと</div>${good.map(x => `<p>${esc(x.txt)}</p>`).join('')}</div>` : ''}${bad.length ? `<div><div class="np-sh dn">困ったこと</div>${bad.map(x => `<p>${esc(x.txt)}</p>`).join('')}</div>` : ''}${!good.length && !bad.length ? '<p class="muted">大きな出来事はありませんでした。</p>' : ''}</div></div>
+    ${f && p ? `<div class="np-today"><span class="np-sh">${dlg ? 'きょう' : 'あす'}</span><div>${wxIcon(f.w, 22)}<b>${WX[f.w].n} ${tf(f.t)} ℃</b>　来場の見込み <b class="num">${nf(Math.round(p.V))}</b> 人<p>${tmsg}</p></div></div>` : ''}
+    ${dlg ? `<div class="np-act"><button class="btn small" type="button" data-act="nippo-tog" aria-pressed="${nippoOn()}">毎朝この日報を出す：${nippoOn() ? '入' : '切'}</button><span class="sp"></span><button class="btn" type="button" data-act="nippo-log">記録で詳しく見る</button><button class="btn sig" type="button" data-act="nippo-go">きょうの営業を始める</button></div>` : ''}`;
+}
+function showNippo() { const h = nippoHTML(true); if (!h) return; sheet.innerHTML = `<div class="nippo">${h}</div>`; sheet.classList.add('wide'); openModal(); const g = sheet.querySelector('[data-act="nippo-go"]'); if (g) g.focus({ preventScroll: true }); }
+function renderNippoBox() { const el = $('nippoBox'); if (!el || !S) return; const h = S.last && !S.last.green ? nippoHTML(false) : ''; el.innerHTML = h ? `<div class="nippo card">${h}</div>` : '<p class="muted">開幕すると、毎朝ここに前日の日報が届きます。</p>'; }
 
 /* ================= モーダル ================= */
 const sheet = $('sheet');
 let modalReturn = null;  // 閉じたら開く前の場所へフォーカスを戻す（KG1 R3）
 function openModal() { if ($('modal').hidden) modalReturn = document.activeElement; $('modal').hidden = false; sheet.scrollTop = 0; const hd = sheet.querySelector('h1,h2,h3'); if (hd) { hd.id = hd.id || 'sheetTitle'; sheet.setAttribute('aria-labelledby', hd.id); sheet.removeAttribute('aria-label'); } else { sheet.setAttribute('aria-label', 'お知らせ'); sheet.removeAttribute('aria-labelledby'); } const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
-function closeModal() { $('modal').hidden = true; const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
+function closeModal() { $('modal').hidden = true; sheet.classList.remove('wide'); const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
 const modalOpen = () => !$('modal').hidden;
 
 function showEvent() {
@@ -5296,7 +5626,7 @@ function showOver() {
 function showMenu(confirm) {
   sheet.innerHTML = `<div class="eyebrow">メニュー</div><h2>あそびかた</h2>
     <ul class="how"><li>12/1から 3/31までの 121 日が 1 シーズン。1 日ずつ自動で進み、「一時停止」でいつでも止められます。</li>
-    <li>「運営」タブで料金や営業時間、圧雪・造雪、スタッフ、広告費を調整。「索道」でリフトを 1 本ずつ建てて運転速度を決め、「レンタル」で品目ごとに料金と在庫を決めます。</li>
+    <li>「現場」は情景と「いま決めること」と運行状況。「営業」で料金・営業時間・広告や施策を、「設備」で施設・索道・レンタルを、「経営」で目標・研究・契約・資金を扱います。「記録」には朝の日報・収支・グラフ・お客様の声があります。</li>
     <li>リフトが足りないと行列ができて満足度が落ち、評判が下がります。空いている日は入場料を下げて集客を。</li>
     <li>積雪が 20 cm未満になると休業。造雪機は氷点下の日だけ働きます。暖気や雨には要注意。</li>
     <li>資金が破産ライン（ふつう：−1,500 万円）を下回ると閉鎖。苦しいときは借入も手です。難易度は開始時に選びます。</li>
@@ -5305,7 +5635,7 @@ function showMenu(confirm) {
     <li>規模が大きくなったら「経営」→「ランク・星・拡張」で山を広げられます。立地ごとの星を集めると「グループ」で別の立地も経営でき、10 シーズン＋星 3つで名誉認定、2周目に挑めます。利益には法人税などがかかります。</li></ul>
     ${confirm ? `<p><b>いまのスキー場のデータは消えます。本当にやり直しますか？</b></p><button class="btn primary wide" type="button" data-act="restart">はい、最初からやり直す</button>` : `<button class="btn wide" type="button" data-act="askRestart">最初からやり直す</button>`}
     <button class="btn wide" type="button" data-act="ach">実績と記録</button>
-    <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button></div>
+    <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button><button class="btn small" type="button" data-act="nippo-menu" aria-pressed="${nippoOn()}">朝の日報：${nippoOn() ? '入' : '切'}</button></div>
     <div class="prm"><div class="prm-h"><label for="bgmVol">BGMの音量</label><output class="num" id="bgmVolO">${Math.round(SND.st.vol * 100)}%</output></div><input type="range" id="bgmVol" min="0" max="100" step="5" value="${Math.round(SND.st.vol * 100)}"></div>
     <button class="btn wide" type="button" data-act="credits">クレジットと意見・ふぐあい報告</button>
     <button class="btn wide" type="button" data-act="saveio">セーブの書き出し・読み込み</button>
@@ -5403,13 +5733,18 @@ function showStart() { buildScns(); buildStart(); buildRidge(); renderStart(); $
 
 /* ================= 進行 ================= */
 function advance() {
+  // v65 朝の日報：×1・×5 のときは、1 日が終わって次の日を計算する前に、終わった日の結果ときょうの見込みを見せる
+  const nip = S.phase === 'season' && nippoOn() && speed >= 60;
+  if (nip && S.last && !S.last.green && V65.nipDay !== S.season + ':' + S.last.day && !modalOpen()) { V65.nipDay = S.season + ':' + S.last.day; V65.hold = true; resume = playing; playing = false; showNippo(); renderControls(); return; }
+  V65.hold = false;
+  if (nip) { const pre = peekDay(S); if (pre) V65.exp = { day: S.day, V: pre.V }; }
   const st = S.phase === 'green' ? advanceGreen(S) : advanceDay(S);
   renderAll(); save();
   if (st === 'event') { resume = playing; playing = false; showEvent(); renderControls(); }
   else if (st === 'end') { playing = false; if (S.phase === 'gend') showGreenEnd(); else showSeasonEnd(); renderControls(); }
   else if (st === 'over') { playing = false; showOver(); renderControls(); }
 }
-function setPlaying(v) { playing = v && (S.phase === 'season' || S.phase === 'green') && !modalOpen(); acc = 0; renderControls(); }
+function setPlaying(v) { if (v && V65.hold && S && S.phase === 'season' && !modalOpen()) advance(); playing = v && (S.phase === 'season' || S.phase === 'green') && !modalOpen(); acc = 0; renderControls(); }
 
 function newGame() {
   const nm = $('inName').value.trim() || 'ましろ高原スキー場';
@@ -5418,7 +5753,7 @@ function newGame() {
   $('start').hidden = true; closeModal(); renderAll(); save();
   toast('設備を整えて「開幕する」を押そう');
 }
-const TGROUP = { lift: 'fac', rent: 'fac', gr: 'fac' };
+const TGROUP = { lift: 'fac', rent: 'fac', gr: 'fac', fin: 'log' };
 function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
 
 /* --- スマホのボトムシート（無段階ドラッグ＋3 か所に吸着） --- */
@@ -5520,6 +5855,9 @@ sheet.addEventListener('click', e => {
   else if (a === 'io-copy') { const t = $('ioOut'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('コピーしました'), () => { document.execCommand('copy'); toast('コピーしました'); }); } catch (er) { try { document.execCommand('copy'); toast('コピーしました'); } catch (e2) { toast('選択した文字列を手動でコピーしてください'); } } }
   else if (a === 'io-load') { try { const o = parseSave($('ioIn').value); S = o; skiers = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } closeModal(); $('start').hidden = true; playing = false; tab = 'ops'; syncTabs(); renderAll(); toast('セーブを読み込みました'); if (S.pendingEvent) showEvent(); } catch (er) { showSaveIO('読み込めませんでした。書き出した文字列かファイルを確認してください。'); } }
   else if (a === 'away') { runAway(+b.dataset.n); }
+  else if (a === 'nippo-go') { closeModal(); resume = false; advance(); if (!modalOpen() && S.phase === 'season') setPlaying(true); }
+  else if (a === 'nippo-log') { closeModal(); resume = false; tab = 'log'; subSel.log = 'b'; syncTabs(); renderTab(); toast('「翌朝へ」で次の日に進みます'); }
+  else if (a === 'nippo-tog' || a === 'nippo-menu') { try { localStorage.setItem('gelande-nippo', nippoOn() ? '0' : '1'); } catch (er) { } if (a === 'nippo-menu') showMenu(false); else { b.setAttribute('aria-pressed', String(nippoOn())); b.textContent = '毎朝この日報を出す：' + (nippoOn() ? '入' : '切'); } }
   else if (a === 'close') closeModal();
   else if (a === 'askRestart') showMenu(true);
   else if (a === 'restart') { try { localStorage.removeItem(KEY); } catch (er) { } { const g = loadG(); g.res = {}; g.fund = 0; g.cur = null; saveG(g); } closeModal(); playing = false; showStart(); }
@@ -5662,6 +6000,7 @@ function frame(now) {
     while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }
   }
   drawScene(dt, clock);
+  if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
