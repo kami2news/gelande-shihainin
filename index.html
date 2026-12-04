@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v67（2026-12-04）
+<!-- ゲレンデ支配人 v68（2026-12-04）
+  v68 現場の見やすさ：情景のリフト・建物・コースを押すと、PC は右の「現場」の先頭に詳細（運転速度・更新・増強・コースの段階）を出す。
+       リフトの線を運行状況の色（緑・橙・赤・灰・黄の破線）で塗り、3D は乗り場に運行表示灯。夏は運行状況が夏の事業・夏山運行・コースの段階に切り替わる。
   v67 索道会社と搬器：実在の各社（日本ケーブル・安全索道・太平索道・ドッペルマイヤー・ライトナー・ポマ）の特徴を名前を変えて写した。
        吊り金具（「く」の字／「（」形）、支柱（鋼板方錐形）、原動所（2 コラム形・かまぼこ形）、デタッチャブルの駅、ゴンドラ（オメガ・卵形・背中合わせ）を作り分け、
        保守網・中古移設・直結駆動などの違いを数値に反映。旧版のメーカー番号は自動で移し替える。
@@ -1101,6 +1103,21 @@ input[type=range] { accent-color: var(--ink); }
 .bsf { font-size: 12px; color: var(--muted); }
 /* v66 コース開発 */
 .mkf { margin: 2px 0 6px; font-size: 12px; }
+/* v68 選んだもの */
+.itm { margin: 0; border-bottom: 2px solid var(--ink); }
+.itm .bh { align-items: center; }
+.itm-b { padding: 12px 20px 18px; }
+.itm-b .eyebrow { font-size: 12px; color: var(--muted); }
+.itm-b h2 { margin: 2px 0 4px; font-size: 20px; }
+.itm-st { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 8px 0; font-size: 13px; }
+.itm-spd { margin: 8px 0 6px; }
+.itm-lv { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 2px; }
+.itm-lv li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; font-size: 12px; padding: 3px 6px; color: var(--muted); border-left: 3px solid var(--line); }
+.itm-lv li.done { color: var(--ink); border-color: var(--good); }
+.itm-lv li.now { color: var(--ink); border-color: var(--accent); background: var(--surface2); font-weight: 700; }
+.itm-lv li small { font-size: 11px; font-weight: 400; text-align: right; font-family: var(--f-num); }
+.lno.gr { font-size: 11px; }
+.brow.none .bn small { display: block; }
 .crs { padding: 14px 16px; }
 .crs-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .crs-h .cg { justify-self: auto; }
@@ -1321,6 +1338,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
     <button type="button" class="grip" id="grip" aria-label="パネルの高さを切り替える"><i></i></button>
     <main class="panel" id="panel" tabindex="0" aria-label="運営パネル">
       <section class="pane on" id="tab-ops" role="tabpanel">
+        <section class="itm" id="itemBox" aria-live="polite" hidden></section>
         <section class="dec" aria-labelledby="decH">
           <div class="bh"><h3 id="decH">いま決めること</h3><b class="num cnt" id="decN"></b><span class="sp"></span><span class="bsm" id="decSub">時間は進んだまま</span></div>
           <div id="decide"></div>
@@ -4582,6 +4600,10 @@ function drawScene(dt, T) {
       if (!tow) [-2.4, 2.4].forEach(o => wheel(x + o, top + 0.1, 0.9, spin * (o > 0 ? 1 : -1) + k)); else wheel(x, top + 0.1, 0.9, spin + k);
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 3.6, top - 1.3, 7.2, 0.9); }
     }
+    // v68 運行状況の色：ケーブルの間に半透明の帯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄の破線=工事中）。選んだリフトは白く縁取る
+    if (!carpet && !(summer && !ls.cons && !(S.phase === 'green' && summerLift(ls)))) { const stk = ls.cons ? 'c' : liftState(ls, (V65.W || {})[ls.id] || 0)[0], col = LSTC[stk], sel = ITEM && ITEM.t === 'lift' && ITEM.id === ls.id;
+      c.save(); if (sel) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = tow ? 3.4 : 6.6; c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
+      c.strokeStyle = col; c.globalAlpha = stk === 'stop' ? 0.28 : 0.42; c.lineWidth = tow ? 1.8 : 4.4; if (stk === 'c') c.setLineDash([2.2, 1.6]); c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.restore(); }
     if (!carpet) { c.strokeStyle = cable; c.lineWidth = rope ? 1.1 : 0.8; (tow ? [0] : [-2.4, 2.4]).forEach(o => { c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), o); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }); }
     // 駅舎（ホーム・屋根・回転する大車輪）
     [[l.x0, l.y0, 0], [l.x1, l.y1, 1]].forEach(([bx, by, top]) => {
@@ -5617,19 +5639,40 @@ function liftWaits() {
     V65.waits[l.id] = pv == null ? w : pv * 0.7 + w * 0.3; out[l.id] = Math.min(90, Math.round(V65.waits[l.id])); });
   return out;
 }
+// 夏は観光用（ゴンドラ・ロープウェイ）だけが、夏山ゴンドラ観光か山頂テラスを営業しているときに動く
+function liftStatOf(l) { return l.cons ? 'c' : liftState(l, (V65.W || {})[l.id] || 0)[0]; }
+function summerLift(l) { return ['gondola', 'gondola10', 'ropeway'].includes(l.type) && ['view', 'terrace'].some(id => S.green && S.green[id] && S.gopen[id] !== false); }
 function liftState(l, w) {
   if (l.cons) return ['stop', '工事中'];
   if (l.down > 0) return ['bad', '故障'];
   if (!l.on) return ['stop', '運休'];
+  if (S.phase === 'green') return summerLift(l) ? ['run', '夏山運行'] : ['stop', '点検・運休'];
   if (S.phase !== 'season') return ['stop', S.phase === 'pre' ? '準備中' : '運休'];
   if (S.last && !S.last.open) return ['stop', '運休'];
   return w >= 15 ? ['busy', '混雑'] : ['run', '運行中'];
 }
 const GRADE_N = { g: '初級', r: '中級', k: '上級' };
+const LSTC = { run: '#2fa36b', busy: '#e08a1a', bad: '#d0383a', stop: '#7b8a94', c: '#e8b81a' };
 function clockText() { const hv = S && (S.phase === 'season' || S.phase === 'green') ? slowHour() : null; return hv == null ? '' : String(Math.floor(hv)).padStart(2, '0') + ':' + String(Math.floor((hv % 1) * 6) * 10).padStart(2, '0'); }
+// v68 夏の現場：夏の事業（営業・休業・前日の来場）、夏も動く索道、コースの段階（夏は整地の好機）
+function summerBoard(n) {
+  const gr = (S.last && S.last.rev && S.last.rev.gr) || {}, f0 = (S.forecast || [])[0] || {}, m = S.phase === 'green' ? greenDate(S, S.day).getMonth() : 9;
+  const own = GREENS.filter(g => S.green && S.green[g.id]);
+  let h = `<div class="bcol"><span></span><span>夏の事業</span><span>状況</span><span>前日</span></div>`;
+  h += own.length ? own.map(g => { const shut = S.gopen[g.id] === false, idle = g.event && m !== 7, st = shut ? ['stop', '休業'] : f0.ty ? ['bad', '台風で中止'] : idle ? ['stop', '8月の週末'] : ['run', '営業中'], v = Math.round((gr[g.id] || 0) / g.unit);
+    return `<div class="brow"><span class="lno gr" aria-hidden="true">夏</span><span class="bn">${esc(g.name)}</span><span class="bst ${st[0]}"><i aria-hidden="true"></i>${st[1]}</span><span class="bw">${v ? `<b class="num">${nf(v)}</b> 人` : '—'}</span></div>`; }).join('')
+    : `<div class="brow none"><span></span><span class="bn">まだありません<small>経営 › 夏の事業で始められます</small></span><span></span><span></span></div>`;
+  h += `<div class="bcol"><span></span><span>リフト</span><span>状況</span><span>築</span></div>`;
+  h += S.lifts.map(l => { const [k, t] = l.cons ? ['stop', '工事中'] : liftState(l, 0); return `<div class="brow"><span class="lno num">${l.id}</span><span class="bn">${esc(LIFT_TYPES[l.type].name)}</span><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span><span class="bw"><b class="num">${l.age | 0}</b> 年</span></div>`; }).join('');
+  if (n) { h += `<div class="bcol"><span></span><span>コース</span><span>段階</span><span>雪で開く</span></div>`;
+    for (let i = 0; i < n; i++) { const c = courseOf(S, i), d = cdevOf(S, i), wk = workOf(S, 'cdev', 'c' + i), stg = wk ? ['stop', '工事中'] : d.st < 1 ? ['busy', '整地できる'] : d.pipe ? ['run', '配管済み'] : ['run', '整地済み'];
+      h += `<div class="brow"><span class="cg ${c.g}" aria-label="${GRADE_N[c.g]}"></span><span class="bn">コース ${i + 1}<small>${GRADE_N[c.g]}${d.f ? '・' + CFEAT[d.f].n : ''}</small></span><span class="bst ${stg[0]}"><i aria-hidden="true"></i>${stg[1]}</span><span class="bw"><b class="num">${courseNeed(S, i)}</b> cm</span></div>`; } }
+  return h;
+}
 function renderBoard() {
   const el = $('board'); if (!el || !S) return;
   const W = V65.W = liftWaits(), n = COURSE_N[lvOf(S, 'course')] || lvOf(S, 'course'), l0 = S.last;
+  if (S.phase === 'green' || S.phase === 'gend') { setHTML(el, summerBoard(n)); const ct = clockText(); $('brdUpd').textContent = ct ? ct + ' 更新' : ''; return; }
   let h = `<div class="bcol"><span></span><span>リフト</span><span>状況</span><span>待ち</span></div>`;
   h += S.lifts.map(l => { const w = W[l.id] || 0, [k, t] = liftState(l, w), sp = l.spd !== 1 && !l.cons ? `<small>${SPD[l.spd].n}運転</small>` : '';
     return `<div class="brow"><span class="lno num" aria-label="${l.id} 番">${l.id}</span><span class="bn">${esc(LIFT_TYPES[l.type].name)}${sp}</span><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span><span class="bw">${k === 'run' || k === 'busy' ? `<b class="num">${w}</b> 分` : '—'}</span></div>`; }).join('');
@@ -5648,7 +5691,12 @@ function decideItems() {
     if (worst && worst[1] >= 15) { const l = worst[0], fast = l.spd < 2;
       out.push({ tag: '急ぎ', tc: 'sig', title: `${liftName(S, l)}の待ちが ${worst[1]} 分`, body: fast ? '15 分を超えると満足度が下がります。運転を速めると輸送力が 2 割増えます（電気代と故障の起きやすさも増えます）。' : 'すでに高速運転です。値上げで需要を絞るか、索道の増設を考えましょう。', b: fast ? '運転を速める' : '索道へ', a: fast ? 'fast:' + l.id : 'tab:lift', pri: true }); }
   }
-  if (offSeason(S)) { const cs = cdevStats(S); if (cs.rough > 0) out.push({ tag: 'コース', tc: 'warn', title: `整地していないコースが ${cs.rough} 本`, body: `切り開いただけのコースは根株や藪が埋まる積雪 ${CST[0].need} cm まで開けられず、滑り心地も悪くなります。雪のないいまなら整地できます（${CST[1].need} cm で開けられる）。`, b: 'コースを見る', a: 'tab:crs', pri: 1 }); }
+  if (S.phase !== 'season') { const cs = cdevStats(S); if (cs.rough > 0) out.push({ tag: 'コース', tc: 'warn', title: `整地していないコースが ${cs.rough} 本`, body: `切り開いただけのコースは根株や藪が埋まる積雪 ${CST[0].need} cm まで開けられず、滑り心地も悪くなります。雪のないいまなら整地できます（${CST[1].need} cm で開けられる）。`, b: 'コースを見る', a: 'tab:crs', pri: 1 }); }
+  if (S.phase === 'green') {
+    if (!GREENS.some(g => S.green && S.green[g.id])) out.push({ tag: '夏', tc: 'acc', title: '夏の事業がまだありません', body: '夏は雪がないぶん、テラス・キャンプ場・マウンテンバイク・ゴンドラ観光で稼げます。冬の固定費を夏の売上で薄められます。', b: '夏の事業を見る', a: 'tab:gr', pri: 1 });
+    const ty = (S.forecast || []).slice(0, 3).findIndex(f => f.ty); if (ty >= 0) out.push({ tag: 'あすの予報', tc: 'warn', title: ty === 0 ? 'きょうは台風で営業できません' : `${ty} 日後に台風が近づきます`, body: '台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。' });
+    const old = S.lifts.filter(l => (l.age | 0) >= 20 && !l.cons).sort((a, b) => b.age - a.age)[0]; if (old) out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, old)}は築 ${old.age | 0} 年`, body: '夏のあいだの更新工事なら冬の営業に影響しません。古いほど故障しやすく、部品も手配しにくくなります。', b: '索道を見る', a: 'tab:lift' });
+  }
   todoItems().forEach(x => {
     const k = (x.a || '').split(':')[0]; let tag = 'お知らせ', tc = 'mut';
     if (k === 'loan') { tag = '資金'; tc = 'sig'; } else if (k === 'renew') { tag = '設備'; tc = 'warn'; } else if (/故障/.test(x.t)) { tag = '設備'; tc = 'bad'; }
@@ -6006,11 +6054,7 @@ sheet.addEventListener('click', e => {
   if (a === 'choice') { const msg = resolveEvent(S, +b.dataset.i); closeModal(); toast(msg); renderAll(); save(); if (resume && (S.phase === 'season' || S.phase === 'green')) setPlaying(true); resume = false; }
   else if (a === 'toGreen') { startGreen(S); closeModal(); renderAll(); save(); toast('グリーンシーズン開幕。夏の料金水準を調整できます'); }
   else if (a === 'nextSeason') { nextSeason(S); closeModal(); renderAll(); save(); toast(`第 ${S.season} シーズンの準備を始めよう`); }
-  else if (a === 'it-toggle') { const l = S.lifts.find(x => x.id === +b.dataset.id); if (l) setLift(S, l.id, { on: !l.on }); showItem({ t: 'lift', id: +b.dataset.id }); renderAll(); save(); }
-  else if (a === 'it-renew') { toast(renewLift(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
-  else if (a === 'it-remove') { toast(removeLift(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
-  else if (a === 'it-build') { const r = build(S, b.dataset.id); sfx(r.ok === false ? 'bad' : 'build'); toast(r.msg); closeModal(); renderAll(); save(); }
-  else if (a === 'it-rmcourse') { toast(removeCourse(S, +b.dataset.id).msg); closeModal(); renderAll(); save(); }
+  else if (a.startsWith('it-')) itAct(a, b, false);
   else if (a === 'saveio') showSaveIO();
   else if (a === 'ach') showAch();
   else if (a === 'credits') showCredits();
@@ -6122,26 +6166,61 @@ function renderWorks() {
   const ws = S.works || [], h = ws.length ? `<div class="card workbox"><b>工事中 ${ws.length} 件</b>${ws.map(workHTML).join('')}<p class="hint">完成するまで効果は出ません。「急ぐ」は費用の 25%で残り日数を半分にします。</p></div>` : '';
   ['workFac', 'workLift', 'workCrs'].forEach(id => { const el = $(id); if (el) el.innerHTML = h; });
 }
-function showItem(h) {
-  let html = '';
+// v68 情景で押したもの（リフト・建物・コース）の詳細。PC は右の「現場」の先頭に、スマホは下から出るシートに出す
+let ITEM = null;
+const STC = { run: '運行中', busy: '混雑', bad: '故障', stop: '止まっている' };
+function itemHTML(h) {
   if (h.t === 'lift') {
-    const l = S.lifts.find(x => x.id === h.id); if (!l) return; const T = LIFT_TYPES[l.type], M = lmk(l), sp = liftSpec(l), w = workOf(S, 'lift', l.id);
-    html = `<div class="eyebrow">索道</div><h2>${esc(liftName(S, l))}</h2><div class="spec mk">${M.mk} ${M.model}${VS}築${l.age | 0} 年</div><div class="spec">${sp.line1}</div>
-      <div class="spec">${l.cons ? `<b>工事中（あと${l.down} 日）</b>` : l.down > 0 ? `故障中（あと${l.down} 日）` : l.on ? '運転中' : '停止中'}${VS}1 日の輸送力 <b class="num">${nf(sp.nominal)}</b>人</div>
+    const l = S.lifts.find(x => x.id === h.id); if (!l) return ''; const T = LIFT_TYPES[l.type], M = lmk(l), sp = liftSpec(l), w = workOf(S, 'lift', l.id), W = V65.W || {}, wt = W[l.id] || 0, [k, t] = liftState(l, wt), pf = partsF(l);
+    return `<div class="eyebrow">索道 ${l.id} 番</div><h2>${esc(liftName(S, l))}</h2><div class="spec mk">${M.mk} ${M.model}${VS}築${l.age | 0} 年</div>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
+      <div class="itm-st"><span class="bst ${k}"><i aria-hidden="true"></i>${t}</span>${k === 'run' || k === 'busy' ? `<span>待ち <b class="num">${wt}</b> 分</span>` : ''}<span>${SPD[l.spd].n}運転</span></div>
+      ${kv([['毎時', nf(Math.round(T.hourly * M.cap * SPD[l.spd].cap)) + ' 人'], ['1 日の輸送力', nf(sp.nominal) + ' 人'], ['故障のしやすさ', '×' + (M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004).toFixed(2)], ['部品の手配', pf <= 0.85 ? '早い' : pf <= 1.0 ? '標準' : M.defunct ? 'メーカーなし' : '遅い']])}
       ${w ? workHTML(w) : ''}
-      <div class="lift-c" style="margin-top:8px">${l.cons ? '' : `<button class="btn small" type="button" data-act="it-toggle" data-id="${l.id}">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-act="it-renew" data-id="${l.id}" ${(l.age | 0) < 1 ? 'disabled' : ''}>更新 ${nf(renewCost(S, l))} 万円</button>`}<button class="btn small" type="button" data-act="it-remove" data-id="${l.id}" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 払戻${nf(Math.round(liftCost(l.type, l.mk) * 0.5))} 万円</button></div>`;
-  } else if (h.t === 'fac') {
-    const F = FAC[h.id], l = lvOf(S, h.id), w = workOf(S, 'fac', h.id), why = l >= fmax(S, h.id) ? '最大です' : w ? '工事中です' : S.money < F.cost[l] ? '資金が足りません（あと' + nf(F.cost[l] - Math.round(S.money)) + ' 万円）' : '';
-    html = `<div class="eyebrow">施設</div><h2>${F.name}</h2><div class="spec"><b>${F.names[l]}</b>${VS}Lv${l}/${fmax(S, h.id)}</div><div class="spec">${F.eff(l)}${l < fmax(S, h.id) ? ' → ' + F.eff(l + 1) : ''}</div><p class="hint">${F.note}</p>
-      ${w ? workHTML(w) : ''}
-      ${l < fmax(S, h.id) && !w ? `<button class="btn primary wide" type="button" data-act="it-build" data-id="${h.id}" ${why ? 'disabled' : ''}>増強 ${nf(F.cost[l])} 万円（工期${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}）</button>` : ''}${why && !w ? `<p class="hint warnt">${why}</p>` : ''}`;
-  } else if (h.t === 'course') {
-    const c = courseOf(S, h.i), n = lvOf(S, 'course');
-    html = `<div class="eyebrow">コース</div><h2>第 ${h.i + 1}コース <span class="grade ${c.g}">${GN[c.g]}</span></h2><p class="hint">${c.def ? '標準のコース' : `あなたが描いたコース（全長 約${c.len}）`}。初級が少ないとファミリー、上級が少ないと上級者の来場が伸びにくくなります。</p>
-      <button class="btn wide" type="button" data-act="it-rmcourse" data-id="${h.i}" ${n <= 1 || workOf(S, 'course', 'course') ? 'disabled' : ''}>このコースを閉鎖する 払戻${nf(Math.round(FAC.course.cost[n - 1] * 0.4))} 万円</button>`;
+      ${l.cons ? '' : `<div class="seg itm-spd" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-act="it-spd" data-id="${l.id}" data-v="${i}" aria-pressed="${l.spd === i}">${x.n}</button>`).join('')}</div>
+      <div class="lift-c"><button class="btn small" type="button" data-act="it-toggle" data-id="${l.id}">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-act="it-renew" data-id="${l.id}" ${(l.age | 0) < 1 ? 'disabled' : ''}>更新 ${nf(renewCost(S, l))} 万円</button><button class="btn small" type="button" data-act="it-tab" data-tab="lift">索道の画面へ</button></div>`}`;
   }
+  if (h.t === 'fac') {
+    const F = FAC[h.id], l = lvOf(S, h.id), mx = fmax(S, h.id), w = workOf(S, 'fac', h.id), why = l >= mx ? '最大です' : w ? '工事中です' : S.money < F.cost[l] ? '資金が足りません（あと' + nf(F.cost[l] - Math.round(S.money)) + ' 万円）' : '';
+    return `<div class="eyebrow">施設</div><h2>${F.name}</h2><div class="spec"><b>${F.names[l]}</b>${VS}Lv${l}/${mx}</div>
+      <ol class="itm-lv">${F.names.slice(0, mx + 1).map((nm, i) => `<li class="${i < l ? 'done' : i === l ? 'now' : ''}"><span>${nm}</span><small>${F.eff(i)}</small></li>`).join('')}</ol>
+      <p class="hint">${F.note}</p>${w ? workHTML(w) : ''}
+      ${l < mx && !w ? `<button class="btn primary wide" type="button" data-act="it-build" data-id="${h.id}" ${why ? 'disabled' : ''}>増強 ${nf(F.cost[l])} 万円（工期${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}）</button>` : ''}${why && !w ? `<p class="hint warnt">${why}</p>` : ''}`;
+  }
+  if (h.t === 'course') {
+    const c = courseOf(S, h.i), n = lvOf(S, 'course'), d = cdevOf(S, h.i), op = courseOpen(S, h.i), wk = workOf(S, 'cdev', 'c' + h.i);
+    return `<div class="eyebrow">コース</div><h2>第 ${h.i + 1}コース <span class="grade ${c.g}">${GN[c.g]}</span></h2>
+      <div class="itm-st"><span class="bst ${op && S.phase === 'season' ? 'run' : 'stop'}"><i aria-hidden="true"></i>${op ? '滑走可' : '閉鎖'}</span><span>積雪 ${courseNeed(S, h.i)} cm で開く</span><span>${d.f ? CFEAT[d.f].n : '特色なし'}</span></div>
+      <div class="csteps">${CST.map((x, i) => `<span class="cstep ${(i === 0 || (i === 1 && d.st >= 1) || (i === 2 && d.pipe)) ? 'on' : ''}"><i>${i + 1}</i>${x.n}</span>`).join('')}</div>
+      ${wk ? workHTML(wk) : ''}<p class="hint">${c.def ? '標準のコース' : `あなたが描いたコース（全長 約${c.len}）`}。段階を上げると、少ない雪で開けられて滑り心地も良くなります。</p>
+      <div class="lift-c"><button class="btn small primary" type="button" data-act="it-tab" data-tab="crs">コースを育てる</button><button class="btn small" type="button" data-act="it-rmcourse" data-id="${h.i}" ${n <= 1 || workOf(S, 'course', 'course') ? 'disabled' : ''}>閉鎖する 払戻${nf(Math.round(FAC.course.cost[n - 1] * 0.4))} 万円</button></div>`;
+  }
+  return '';
+}
+function renderItemBox() {
+  const el = $('itemBox'); if (!el) return; const html = ITEM && S ? itemHTML(ITEM) : '';
+  if (!html) { ITEM = null; el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false; setHTML(el, `<div class="bh"><h3>選んだもの</h3><span class="sp"></span><button class="btn small" type="button" data-act="it-close">閉じる</button></div><div class="itm-b">${html}</div>`);
+}
+function showItem(h) {
+  if (DASH_MQ.matches) { ITEM = h; if (tab !== 'ops') { tab = 'ops'; syncTabs(); renderTab(); } renderItemBox(); const pn = $('panel'); if (pn) pn.scrollTop = 0; return; }
+  const html = itemHTML(h); if (!html) return; ITEM = h;
   sheet.innerHTML = html + `<button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`; openModal();
 }
+// 詳細の中のボタン（シートと右の欄で共通）
+function itAct(a, b, inBox) {
+  const id = +b.dataset.id, l = S.lifts.find(x => x.id === id);
+  if (a === 'it-close') { ITEM = null; renderItemBox(); return; }
+  if (a === 'it-tab') { ITEM = null; renderItemBox(); if (!inBox) closeModal(); tab = b.dataset.tab; syncTabs(); renderTab(); return; }
+  if (a === 'it-toggle' && l) setLift(S, id, { on: !l.on });
+  else if (a === 'it-spd' && l) { setLift(S, id, { spd: +b.dataset.v }); V65.waits = {}; }
+  else if (a === 'it-renew') toast(renewLift(S, id).msg);
+  else if (a === 'it-remove') { toast(removeLift(S, id).msg); ITEM = null; }
+  else if (a === 'it-build') { const r = build(S, b.dataset.id); sfx(r.ok === false ? 'bad' : 'build'); toast(r.msg); }
+  else if (a === 'it-rmcourse') { toast(removeCourse(S, id).msg); ITEM = null; }
+  renderAll(); save();
+  if (inBox) renderItemBox(); else if (ITEM && (a === 'it-toggle' || a === 'it-spd')) showItem(ITEM); else closeModal();
+}
+$('itemBox').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled || !S) return; itAct(b.dataset.act, b, true); });
 $('goBtn').addEventListener('click', newGame);
 $('impBtn').addEventListener('click', () => showSaveIO());
 $('bState').addEventListener('click', () => { if (!S || !(S.works || []).length) return; tab = 'fac'; syncTabs(); renderTab(); });
@@ -6165,7 +6244,7 @@ function frame(now) {
     while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }
   }
   drawScene(dt, clock);
-  if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); }
+  if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); if (ITEM && DASH_MQ.matches) renderItemBox(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -6173,7 +6252,7 @@ requestAnimationFrame(frame);
 /* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
 window.G3 = {
   get S() { return S; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
-  LOCGEO, pathOf, visC, gradeOf, cdevOf, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
+  LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
   set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
 };
 window.dispatchEvent(new Event('g3-ready'));
@@ -6879,7 +6958,7 @@ function fixedHead(g, fx, cf, ph, L2, top) {
     const bd = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 32).scale(cf.sep + 1.32, 3.42, 1), acc); bd.rotation.x = Math.PI / 2; add(bd, 0, ph + 0.5, 0); }
 }
 function buildLifts() {
-  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.stations = {}; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
+  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.stations = {}; R.beacons = []; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
   const glass = new THREE.MeshStandardMaterial({ color: 0x5f86a3, roughness: 0.08, metalness: 0.3, emissive: 0xffd28a, emissiveIntensity: 0 }); R.glass = glass;
   R.liftDefs.forEach(d => {
     const lg = new THREE.Group(); lg.userData.lift = d.ls.id; grp.add(lg); const cf = cableFn(d); d.cf = cf; const ty = d.ty, ang = Math.atan2(cf.dir[0], cf.dir[1]), accM = new THREE.MeshStandardMaterial({ color: d.L.acc, roughness: 0.5 });
@@ -6971,6 +7050,10 @@ function buildLifts() {
           const rmp = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 4, 0.6, 9), R.rampMat || (R.rampMat = new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.8 }))); rmp.position.set(0, top ? 1.0 : 0.25, top ? 5 : 4); rmp.rotation.x = top ? 0.12 : 0; g.add(rmp);
           for (let k = 0; k < 5; k++) [-1, 1].forEach(sx => { const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 5), R.poleMat || R.steel); fp.position.set(sx * (cf.sep + 2.6), 0.55, (top ? 1 : 0) + k * 2.2); g.add(fp); });
           if (top) { const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5 * 112 / 512), new THREE.MeshStandardMaterial({ map: signTex('ここで降りる'), roughness: 0.6 })); sg2.position.set(0, ph + 1.2, cf.sep + 0.3); sg2.rotation.y = Math.PI; g.add(sg2); } } }
+      if (!top && ty !== 'carpet') { // v68 運行表示灯：乗り場の横の柱に、運行状況の色の灯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄=工事中）
+        const bm = new THREE.MeshStandardMaterial({ color: 0x7b8a94, emissive: 0x7b8a94, emissiveIntensity: 0.9, roughness: 0.4 }), bx = big ? 13 : 5.5, bz = big ? 20 : 12, yb = big ? 2 : 0, bp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 5.4, 6), R.steel); bp.position.set(bx, yb + 2.7, bz); g.add(bp);
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), bm); bl.position.set(bx, yb + 5.9, bz); g.add(bl); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 1.5), R.dark); cap.position.set(bx, yb + 6.6, bz); g.add(cap);
+        (R.beacons = R.beacons || []).push({ m: bm, ls: d.ls, k: '' }); }
       if (!top) { const hut = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.2, 4), new THREE.MeshStandardMaterial({ color: 0xe3ddd0, roughness: 0.8 })); hut.position.set(9, 1.6, 8); g.add(hut); const rf = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.5, 4.7), new THREE.MeshStandardMaterial({ color: 0xf6f9fb })); rf.position.set(9, 3.45, 8); g.add(rf); const wn = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.3), R.winMat); wn.position.set(9, 2, 10.01); g.add(wn); }
       g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     });
@@ -6997,6 +7080,7 @@ function buildLifts() {
 const M4 = () => new THREE.Matrix4();
 let _m, _q, _v, _s, _e, _up;
 function updLifts(now) {
+  if (R.beacons && G.liftStatOf) for (const b of R.beacons) { const k = G.liftStatOf(b.ls); if (k !== b.k) { b.k = k; const c = (G.LSTC || {})[k] || '#7b8a94'; b.m.color.set(c); b.m.emissive.set(c); b.m.emissiveIntensity = k === 'stop' ? 0.25 : 0.9; } }
   if (!_m) { _m = new THREE.Matrix4(); _q = new THREE.Quaternion(); _v = new THREE.Vector3(); _s = new THREE.Vector3(1, 1, 1); _e = new THREE.Euler(); _up = new THREE.Vector3(0, 1, 0); }
   R.seatPos = {};
   R.carriers.forEach(cr => {
