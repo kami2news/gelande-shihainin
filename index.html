@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v78（2026-12-04）
+<!-- ゲレンデ支配人 v79（2026-12-04）
+  v79 経営を整理：「今季・伸ばす・会社」の 3 つに雑多に入っていたものを、目標・広げる・研究・人と商品・会社・市場 の 6 つに分ける。
+       大会・イベント誘致は営業の「施策」へ（キャンペーンと同じ所）。資金調達は会社の先頭に。
   v78 人とリフトの動きの速さをゲームの速さに合わせる：×1・×5 が同じ速さで、×20・×60 もほとんど変わらなかった。
        ×5 を基準に ×1 は半分・×20 は 1.75 倍・×60 は 3 倍。歩き・列の詰め方だけ速さを打ち消していた（滑りの半分ほどの伸び）のもそろえる（2D・3D とも）。
   v77 道具を一段に（KG1 G26）：「設備」の中に索道・コース・レンタルを入れた二段の切り替えをやめ、左の道具（スマホは下の列）に
@@ -1528,7 +1530,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
         </div>
         <div data-sub="c"><div class="w-only">
         <div class="camps" id="camps"></div>
-        <div class="chips" id="mods"></div></div>
+        <div class="chips" id="mods"></div><div id="tournBox"></div></div>
         </div>
       </section>
 
@@ -1570,15 +1572,15 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
         <div id="facs" style="display:flex;flex-direction:column;gap:8px"></div>
       </section>
 
-      <section class="pane" id="tab-mgmt" role="tabpanel" data-subs="a:今季|b:伸ばす|c:会社">
+      <section class="pane" id="tab-mgmt" role="tabpanel" data-subs="a:目標|b:広げる|c:研究|d:人と商品|e:会社|f:市場">
         <div data-sub="a"><h3 class="h">今シーズンの目標</h3><div class="card" id="goals"></div></div>
-        <div id="mgmt"></div>
-        <div data-sub="c"><h3 class="h">資金調達</h3>
+        <div data-sub="e"><h3 class="h">資金調達</h3>
         <div class="card loan">
           <div class="amt"><div class="k small muted" id="loanNote">借入残高（年 8%）</div><div class="num" id="debtOut" style="font-size:18px;font-weight:600"></div></div>
           <button class="btn small" id="loanBtn" type="button">1,000 万円借りる</button>
           <button class="btn small" id="repayBtn" type="button">1,000 万円返す</button>
         </div></div>
+        <div id="mgmt"></div>
       </section>
 
       <section class="pane" id="tab-fin" role="tabpanel"></section>
@@ -5550,6 +5552,16 @@ function locCardHTML(s) {
     <p class="hint" style="margin:8px 0 4px"><b>この土地の暦</b>（その時期は自動で効きます）</p><ul class="how">${cal}</ul>
     <p class="hint" style="margin-top:8px">出典：${g.src.map(x => `<a href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('、')}。斜面の向きは地形図からの推定。実在のスキー場の数値は参考で、ゲームのスキー場と施設は架空です。</p></div>`;
 }
+// v79 大会・イベント誘致（営業の「施策」に出す）
+function tournHTML() {
+  const ses = S.phase === 'season'; let h = '';
+  h += `<h3 class="h">大会・イベント誘致</h3><div class="stack">` + TOURNS.map(t => {
+    const done = S.tourn[t.id] === S.season, miss = tournMiss(S, t);
+    return `<div class="card mg"><div class="mg-h"><b>${t.name}</b><span class="num muted">${nf(t.cost)} 万円</span></div><div class="spec">${t.desc}</div>
+      <button class="btn small primary" type="button" data-mg="tourn:${t.id}" ${!ses || done || miss.length || S.money < t.cost ? 'disabled' : ''}>${done ? '今季開催済み' : miss.length ? '条件：' + miss.join('・') : !ses ? '開幕後に開催' : S.money < t.cost ? '資金不足' : '開催する'}</button></div>`;
+  }).join('') + `</div>`;
+  return h;
+}
 function renderMgmt() {
   ensureMgmt(S);
   const ri = rankInfo(S), sg = segMix(S), ses = S.phase === 'season';
@@ -5558,16 +5570,17 @@ function renderMgmt() {
   else if (ri.nx) h += `<p class="hint">次の「${esc(ri.nx.name)}」：${ri.nx.scoreOk ? '規模は十分' : '施設・輸送力を増強'}${ri.nx.miss.length ? ' ／ 条件：' + ri.nx.miss.map(esc).join('、') : ''}</p>`;
   else h += `<p class="hint">最高ランクに到達しています。</p>`;
   h += `<p class="hint">昇格すると開発ポイント+2・評判+1。ランクはスポンサーや大会の条件にもなります。</p></div>`;
-  h = `<div data-sub="a">` + h + starsHTML() + expandHTML() + trendHTML() + locCardHTML(S);
+  // v79 目標（ランク・星）／市場（市況・土地・客層）／研究／会社／広げる／人と商品 に分ける
+  h = `<div data-sub="a"><h3 class="h">規模ランク</h3>` + h + starsHTML() + `</div><div data-sub="f">` + trendHTML() + locCardHTML(S);
   h += `<h3 class="h">客層（来場者の構成）</h3><div class="card">` + SEGS.map(g => {
     const a = sg.aff[g.id], pct = Math.round(sg.sh[g.id] * 100);
     return `<div class="seg-row"><span class="sn">${g.name}</span><span class="sp num">${pct}%</span><div class="meter ${a >= 1 ? 'ok' : ''}"><i style="width:${clamp((a - 0.8) / 0.55 * 100, 4, 100).toFixed(0)}%"></i></div><span class="sa num">${a >= 1 ? '+' : '−'}${Math.abs(Math.round((a - 1) * 100))}%</span></div>`;
   }).join('') + `<p class="hint" style="margin-top:6px">右の％は、その客層の「受けの良さ」。全体の集客は ${sg.mult >= 1 ? '+' : '−'}${Math.abs(Math.round((sg.mult - 1) * 100))}% です。ファミリーはスクール・食堂、若者はナイター・コース・ショップ、上級者はコース・整備・高速リフト、海外客は宿泊・温泉・ショップに反応します。</p></div>`;
 
-  h += `</div><div data-sub="b">`;
+  h += `</div><div data-sub="c">`;
   h += researchHTML();
 
-  h += `</div><div data-sub="c">`;
+  h += `</div><div data-sub="e">`;
   h += `<h3 class="h">スポンサー契約 <span class="muted small">${S.spons.length} / ${MAX_SPONS}社（1 シーズン契約）</span></h3><div class="stack">` + SPONSORS.map(p => {
     const on = S.spons.includes(p.id), miss = sponsorMiss(S, p);
     return `<div class="card mg"><div class="mg-h"><b>${p.name}</b><span class="muted small">${p.kind}</span></div>
@@ -5576,24 +5589,17 @@ function renderMgmt() {
       ${on ? `<button class="btn small" type="button" data-mg="cancel:${p.id}">契約を終える（評判−2）</button>` : `<button class="btn small primary" type="button" data-mg="sign:${p.id}" ${miss.length || S.spons.length >= MAX_SPONS ? 'disabled' : ''}>${miss.length ? '条件：' + miss.map(esc).join('・') : S.spons.length >= MAX_SPONS ? '枠がいっぱい' : '契約する'}</button>`}</div>`;
   }).join('') + `</div><p class="hint">評判が条件を 8以上下回ると、スポンサーは契約を解除します。</p>`;
 
-  h += `<h3 class="h">大会・イベント誘致</h3><div class="stack">` + TOURNS.map(t => {
-    const done = S.tourn[t.id] === S.season, miss = tournMiss(S, t);
-    return `<div class="card mg"><div class="mg-h"><b>${t.name}</b><span class="num muted">${nf(t.cost)} 万円</span></div><div class="spec">${t.desc}</div>
-      <button class="btn small primary" type="button" data-mg="tourn:${t.id}" ${!ses || done || miss.length || S.money < t.cost ? 'disabled' : ''}>${done ? '今季開催済み' : miss.length ? '条件：' + miss.join('・') : !ses ? '開幕後に開催' : S.money < t.cost ? '資金不足' : '開催する'}</button></div>`;
-  }).join('') + `</div>`;
 
   const gy = greenYear(S);
-  h += `</div><div data-sub="d">`;
+  h += `</div><div data-sub="b">` + expandHTML();
   h += `<h3 class="h">通年事業（夏の営業）${gy.inc ? ` <span class="muted small">夏の収益見込 約${nf(gy.inc - gy.upk)} 万円</span>` : ''}</h3><div class="stack">` + GREENS.map(g => {
     const on = !!S.green[g.id], lock = !techOn(S, 'green'), ok = g.need(S);
     return `<div class="card mg"><div class="mg-h"><b>${g.name}</b>${on ? '<span class="st on">営業中</span>' : `<span class="num muted">${nf(g.cost)} 万円</span>`}</div><div class="spec">${g.desc}</div><div class="spec muted">年間の売上目安 ${nf(g.inc)} 万円${VS}維持費 ${nf(g.upk)} 万円/年</div>
       ${on ? '' : `<button class="btn small primary" type="button" data-mg="green:${g.id}" ${lock || !ok || S.money < g.cost ? 'disabled' : ''}>${lock ? '要研究：通年観光計画' : !ok ? '条件：' + g.needTxt : S.money < g.cost ? '資金不足' : '開業する'}</button>`}</div>`;
   }).join('') + `</div><p class="hint">冬のシーズンが終わると「グリーンシーズン」（7/1〜10/31）に入り、事業ごとの収益が毎日入ります。夏の営業を見送ることもできます。</p>`;
-  h += `</div><div data-sub="e">` + staffHTML() + prodHTML();
-  h += `</div><div data-sub="f">` + insHTML();
-  h += `</div><div data-sub="g">` + groupHTML();
-  // v65：7 つのサブタブを「今季・伸ばす・会社」の 3 つにまとめる（d 通年事業・e 人材と商品は伸ばす、f 保険・g グループは会社）
-  $('mgmt').innerHTML = (h + '</div>').replace(/data-sub="([defg])"/g, (m, k) => 'data-sub="' + ({ d: 'b', e: 'b', f: 'c', g: 'c' })[k] + '"');
+  h += `</div><div data-sub="d">` + staffHTML() + prodHTML();
+  h += `</div><div data-sub="e">` + insHTML() + groupHTML();
+  $('mgmt').innerHTML = h + '</div>';
 }
 function techCard(t) {
   const on = techOn(S, t.id), need = t.need && !techOn(S, t.need), exOther = t.ex && TECHS.some(x => x.ex === t.ex && x.id !== t.id && techOn(S, x.id)), rk = t.rank && rankInfo(S).i < t.rank, ok = !on && !need && !exOther && !rk && S.rp >= t.rp && S.money >= t.cost;
@@ -5773,7 +5779,7 @@ function renderTab0() {
   if (tab === 'biz' && V65.lastTab !== 'biz') V65.base = null;
   V65.lastTab = tab;
   if (tab === 'ops') { updateOps(); renderBoard(); renderDecide(); }
-  else if (tab === 'biz') { updateOps(); renderBizPeek(); }
+  else if (tab === 'biz') { updateOps(); renderBizPeek(); const tbx = $('tournBox'); if (tbx) tbx.innerHTML = tournHTML(); }
   else if (tab === 'crs') { renderCrs(); updateFac(); }
   else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr();
   else if (tab === 'mgmt') { renderMgmt(); updateOps(); }
