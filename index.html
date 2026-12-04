@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v72（2026-12-04）
+<!-- ゲレンデ支配人 v73（2026-12-04）
+  v73 枠の決まりを 1 つに（KG1 G25）：線で囲むのは押せるものだけ。状態（運転中・滑走可）は色の四角＋字、施設の絵とコースの段階は枠なし、
+       設備の切り替えも下線のタブに、押せないボタンは点線の枠。日報の外枠をやめ、窓の中で見出しの上に中身が透けないように。
   v72 UI を「道具箱」型に（KG1 G24）：PC（1100 px 以上）は情景を全面に広げ、左の道具を押すと横に窓が浮かぶ（同じ道具か × で閉じる）。
        情景で選んだものは、その場所の横に小さな窓で出す。「いま決めること」は情景の右下に札で重ね、その場で押せる。
        スマホは下の道具の列を常に出し（「メニュー」をやめる）、押すとその道具のシート。1 文字の漢字のマークをやめて絵文字（ピクトグラム）に。
@@ -1390,6 +1392,29 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
 #app.ci .tabs .ci-bdg { top: 2px; right: calc(50% - 22px); }
 .tabs .ci-bdg { display: none; }
 #app.ci .tabs .ci-bdg:not([hidden]) { display: grid; }
+
+/* ===== v73 枠の決まり（KG1 G25）：線で囲むのは押せるものだけ。印は塗り、状態は色の四角＋字、まとまりは区切り線 ===== */
+.fac .bd { border: 0 !important; background: transparent !important; width: 32px; height: 32px; }
+.fac .bd svg { width: 26px; height: 26px; }
+.st, .crs-st { display: inline-flex; align-items: center; gap: 5px; border: 0 !important; padding: 0 !important; background: transparent !important; border-radius: 0 !important; font-size: 12px; font-weight: 700; }
+.st::before, .crs-st::before { content: ""; width: 8px; height: 8px; background: currentColor; flex: none; }
+.csteps { gap: 0; align-items: center; flex-wrap: wrap; }
+.cstep { flex: 0 0 auto; border: 0 !important; background: transparent !important; padding: 4px 0 !important; }
+.cstep + .cstep::before { content: ""; width: 14px; height: 1px; background: var(--rule); margin: 0 8px 0 2px; }
+.cstep i { border: 0 !important; border-radius: 50%; background: var(--line); color: var(--muted); }
+.cstep.on i { background: var(--ink); color: var(--bg); }
+.fnav { gap: 20px; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; overflow: visible; }
+.fnav button { flex: 0 0 auto !important; padding: 8px 0 !important; border: 0 !important; border-bottom: 2px solid transparent !important; margin-bottom: -1px; background: transparent !important; color: var(--muted) !important; font-size: 14px; }
+.fnav button[aria-selected="true"] { color: var(--ink) !important; border-bottom-color: var(--ink) !important; font-weight: 700; }
+.btn:disabled, .btn.primary:disabled { opacity: 1; background: transparent !important; color: var(--muted) !important; border: 1px dashed var(--rule) !important; box-shadow: none !important; }
+#nippoBox, #nippoBox .nippo, #nippoBox .nippo.card { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+#nippoBox .nippo { padding: 4px 0 0 !important; }
+#app.ci.open .panel .pane > .fnav { margin: 0 12px 12px; }
+@media (min-width: 1100px) {
+  html #app.bx .panel { padding-top: 0 !important; }
+  #app.bx .panel .pane.on > :first-child { margin-top: 14px; }
+  #app.bx .panel .pane.on > .subtabs:first-child, #app.bx .panel .pane.on > .fnav + .subtabs { margin-top: 0; padding-top: 6px; }
+}
 </style>
 <div id="app">
   <div class="col-left">
