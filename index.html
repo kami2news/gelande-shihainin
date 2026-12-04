@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v73（2026-12-04）
+<!-- ゲレンデ支配人 v74（2026-12-04）
+  v74 3D が重かった不具合を直す：コースを作るたびに地形の色の印を消していたため、毎フレーム地形の色・コース・森・ふもと（約 1,800 の形）を作り直していた（v66 から）。
   v73 枠の決まりを 1 つに（KG1 G25）：線で囲むのは押せるものだけ。状態（運転中・滑走可）は色の四角＋字、施設の絵とコースの段階は枠なし、
        設備の切り替えも下線のタブに、押せないボタンは点線の枠。日報の外枠をやめ、窓の中で見出しの上に中身が透けないように。
   v72 UI を「道具箱」型に（KG1 G24）：PC（1100 px 以上）は情景を全面に広げ、左の道具を押すと横に窓が浮かぶ（同じ道具か × で閉じる）。
@@ -7045,7 +7046,7 @@ function courseExtras(grp, c, st) {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.2), new THREE.MeshStandardMaterial({ map: signTex('SNOW PARK'), roughness: 0.6, side: THREE.DoubleSide })); const p2 = at(0.36, c.w / 2 + 2); fl.position.set(p2[0], p2[1] + 2.6, p2[2]); fl.rotation.y = p2[3] + Math.PI / 2; grp.add(fl); }
 }
 function buildCourses(st) {
-  disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys(); applyGrade(R.polys); sigs.s = null;
+  disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys(); applyGrade(R.polys); R.recolor = true; // v74 整地で地形が変わったので色を塗り直す（sigs.s を消すと毎フレーム全部作り直していた）
   const mat = R.courseMat = new THREE.MeshStandardMaterial({ map: st.summer ? null : (R.cord || (R.cord = corduroy())), color: st.summer ? 0x7fa45e : 0xf1f4f7, roughness: st.summer ? 0.95 : 0.62, emissive: st.summer ? 0x000000 : 0x1c2228, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const mk = (tex, col, rough) => { const m2 = new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: rough, emissive: 0x1c2228, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m2.map.repeat.set(1, 1 / 7); return m2; };
   const roughM = st.summer ? R.roughS || (R.roughS = new THREE.MeshStandardMaterial({ color: 0x6f8a4e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })) : (R.roughM || (R.roughM = mk(roughTex(), 0xeef2f5, 0.9)));
@@ -7732,6 +7733,7 @@ function tick(now) {
   if (sigs.v !== vSig) { sigs.v = vSig; try { buildVillage(st); } catch (e) { console.warn('3D: ふもとの作成に失敗', e); } }
   const gSig = st.summer ? ['terrace', 'camp', 'mtb', 'view', 'fes'].filter(k => S.green && S.green[k] && S.gopen[k] !== false).join(',') + '|' + sigs.l + '|' + sigs.c : '';
   if (sigs.g !== gSig) { sigs.g = gSig; try { buildSummer(st); } catch (e) { console.warn('3D: 夏の事業の作成に失敗', e); } }
+  if (R.recolor) { R.recolor = false; colorTerrain(st); }
   if (rebuildForest) try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); }
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
   updLifts(now); updSel(now); updSummer(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
