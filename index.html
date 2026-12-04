@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v75（2026-12-04）
+<!-- ゲレンデ支配人 v76（2026-12-04）
+  v76 更新・架け替えでもメーカーを選べるように：索道の「更新・架け替え」から型式とメーカーを選ぶ窓。同じ型式・同じメーカーは今まで通りの更新（新設の 6 割）、
+       メーカーを替える・型式を上げるのは架け替え（そのメーカーの新設の 8 割、工期あり）。中古の型は築年数を引き継ぐ。
   v75 軽くする：BGM（約 11 MB）をページから外して audio/m4a/ の曲を鳴らす直前に読む（ページは約 0.9 MB に）。
        3D は重い作り直しを 1 フレームに 1 つずつにして固まらないように、形がそろうまで 2D のまま「3D 読み込み中…」。遠景を 2 回作っていたのをやめる。
        画質の切り替え（軽い／ふつう／きれい：解像度・影・光のにじみ）を視点の帯に。雪の粒の動きを GPU（頂点シェーダー）へ。
@@ -294,6 +296,9 @@ input[type=range] { width: 100%; height: 28px; margin: 4px 0 0; }
 .seg.wide.mkseg.n4{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .seg.wide.mkseg.n4 button:nth-child(odd){border-left:0}
 .seg.wide.mkseg.n4 button:nth-child(n+3){border-top:1px solid var(--rule)}
+.seg.wide.mkseg.n3{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+.seg.wide.mkseg.n3 button:nth-child(3n+1){border-left:0}
+.seg.wide.mkseg.n3 button:nth-child(n+4){border-top:1px solid var(--rule)}
 .mkseg button{word-break:keep-all;overflow-wrap:anywhere}
 .pref{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.1em;margin:6px 0 -2px}
 [hidden]{display:none!important}
@@ -3249,17 +3254,18 @@ const renewGross = l => Math.round(liftCost(l.type, l.mk) * 0.6);
 const renewSub = (s, l) => ((l.age | 0) >= dfOf(s).subAge && s.subYr !== s.season) ? Math.round(renewGross(l) * dfOf(s).sub) : 0;
 function renewCost(s, l) { return renewGross(l) - renewSub(s, l); }
 /* 架け替え：同じ線形で別の型式に建て替える。新設より安く（土木・支柱の一部流用で 8 割）、老朽索道なら補助金の対象。実際の更新の多くはこの形。 */
-function swapCost(s, l, type) { return Math.round(liftCost(type, 0) * 0.8); }
-function swapSub(s, l, type) { return ((l.age | 0) >= dfOf(s).subAge && s.subYr !== s.season) ? Math.round(swapCost(s, l, type) * dfOf(s).sub) : 0; }
-function swapLift(s, id, type) {
-  const l = s.lifts.find(x => x.id === id); if (!l || !LIFT_TYPES[type] || type === l.type) return { ok: false, msg: '' };
+// v76 架け替えはメーカーも選ぶ（同じ型式でメーカーだけ替えるのも架け替え）。費用はそのメーカーの新設の 8 割
+function swapCost(s, l, type, mk) { return Math.round(liftCost(type, mk | 0) * 0.8); }
+function swapSub(s, l, type, mk) { return ((l.age | 0) >= dfOf(s).subAge && s.subYr !== s.season) ? Math.round(swapCost(s, l, type, mk) * dfOf(s).sub) : 0; }
+function swapLift(s, id, type, mk) {
+  mk = mk | 0; const l = s.lifts.find(x => x.id === id); if (!l || !LIFT_TYPES[type] || !LIFT_MAKERS[type][mk] || (type === l.type && mk === (l.mk | 0))) return { ok: false, msg: '' };
   if (LIFT_REQ[type] && !techOn(s, LIFT_REQ[type])) return { ok: false, msg: `研究「${techOf(LIFT_REQ[type]).name}」が必要です` };
-  const off = s.phase === 'green' || s.phase === 'gend', sub = swapSub(s, l, type), c = swapCost(s, l, type) - sub, res = Math.min(s.reserve || 0, c), need = c - res;
+  const off = s.phase === 'green' || s.phase === 'gend', sub = swapSub(s, l, type, mk), c = swapCost(s, l, type, mk) - sub, res = Math.min(s.reserve || 0, c), need = c - res;
   if (s.money < need) return { ok: false, msg: '資金が足りません' };
   s.reserve = (s.reserve || 0) - res; s.money -= need; s.stats.capex += c; if (sub) s.subYr = s.season; s.swapped = true;
-  const from = liftName(s, l); l.type = type; l.mk = 0; l.age = 0; l.o20 = l.o30 = false; l.spd = 1; if (!off) { l.down = Math.max(l.down, LDAYS[type] || 6); l.cons = true; ensureMgmt(s); addWork(s, { k: 'lift', id: l.id, days: l.down, total: l.down, cost: c, label: liftName(s, l) }); }
-  log(s, `${from}を${LIFT_TYPES[type].name}に架け替え（${nf(c)} 万円${sub ? '、補助金' + nf(sub) + ' 万円を除く自己負担' : ''}）。`, 'build');
-  return { ok: true, msg: `${LIFT_TYPES[type].name}に架け替えました（${nf(c)} 万円）` };
+  const from = liftName(s, l), UM = LIFT_MAKERS[type][mk]; l.type = type; l.mk = mk; l.mv = 1; l.age = UM.used || 0; l.o20 = l.o30 = false; l.spd = 1; if (!off) { l.down = Math.max(l.down, LDAYS[type] || 6); l.cons = true; ensureMgmt(s); addWork(s, { k: 'lift', id: l.id, days: l.down, total: l.down, cost: c, label: liftName(s, l) }); }
+  log(s, `${from}を${UM.mk}の${LIFT_TYPES[type].name}に架け替え（${nf(c)} 万円${sub ? '、補助金' + nf(sub) + ' 万円を除く自己負担' : ''}）。`, 'build');
+  return { ok: true, msg: `${UM.mk}の${LIFT_TYPES[type].name}に架け替えました（${nf(c)} 万円）` };
 }
 function renewLift(s, id) {
   const off = s.phase === 'green' || s.phase === 'gend';
@@ -5271,10 +5277,9 @@ function renderLifts() {
       <p class="hint">${T.desc}${M.note}</p>
       <div class="lift-c"><button class="btn small" type="button" data-lift="${l.id}" data-do="toggle">${l.on ? '運転を止める' : '運転する'}</button>
         <div class="seg adv" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-lift="${l.id}" data-do="spd" data-v="${i}" aria-pressed="${l.spd === i}">${x.n}</button>`).join('')}</div>
-        <button class="btn small" type="button" data-lift="${l.id}" data-do="renew" ${(l.age | 0) < 1 ? 'disabled' : ''}>更新 ${nf(renewCost(S, l))} 万円</button>
+        <button class="btn small" type="button" data-lift="${l.id}" data-do="rpl" ${l.cons ? 'disabled' : ''}>更新・架け替え</button>
         <button class="btn small" type="button" data-lift="${l.id}" data-do="route" ${l.cons ? 'disabled' : ''}>ルートを引き直す</button>
         <button class="btn small" type="button" data-lift="${l.id}" data-do="remove" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 ${back >= 0 ? '払戻' : '費用'}${nf(Math.abs(back))} 万円</button></div>
-      <div class="lift-c adv"><select id="sw${l.id}" aria-label="架け替え先">${LIFT_ORDER.filter(k => k !== l.type && LIFT_TYPES[k].hourly > T.hourly && !(LIFT_REQ[k] && !techOn(S, LIFT_REQ[k]))).map(k => `<option value="${k}">${LIFT_TYPES[k].name} ${nf(swapCost(S, l, k) - swapSub(S, l, k))} 万円</option>`).join('') || '<option value="">（上位の型式なし）</option>'}</select><button class="btn small" type="button" data-lift="${l.id}" data-do="swap">架け替え</button></div>
       <p class="hint adv">${SPD[l.spd].n}：${SPD[l.spd].txt}</p></div>`;
   }).join('');
   $('liftNew').innerHTML = LIFT_ORDER.map(k => {
@@ -6215,8 +6220,7 @@ $('panel').addEventListener('input', e => { const gk = e.target.dataset && e.tar
 $('panel').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
   if (t.dataset.seg) { setCfg(S, t.dataset.seg, +t.dataset.v); updateParams(); save(); }
-  else if (t.dataset.do === 'swap') { const sel = document.getElementById('sw' + t.dataset.lift); const r = swapLift(S, +t.dataset.lift, sel && sel.value); if (r.msg) toast(r.msg); renderAll(); save(); }
-  else if (t.dataset.do === 'renew') { const r = renewLift(S, +t.dataset.lift); toast(r.msg); renderAll(); save(); }
+  else if (t.dataset.do === 'rpl') showRpl(+t.dataset.lift);
   else if (t.dataset.do === 'route') { const l = S.lifts.find(x => x.id === +t.dataset.lift); if (l) openZoom(true, { k: 'lift', type: l.type, mk: l.mk, id: l.id }); }
   else if (t.dataset.do) { const id = +t.dataset.lift; if (t.dataset.do === 'toggle') { const l = S.lifts.find(x => x.id === id); setLift(S, id, { on: !l.on }); } else if (t.dataset.do === 'spd') setLift(S, id, { spd: +t.dataset.v }); else { const r = removeLift(S, id); toast(r.msg); } renderAll(); save(); }
   else if (t.dataset.gopen) { const id = t.dataset.gopen; setGreenOpen(S, id, S.gopen[id] === false); renderAll(); save(); }
@@ -6236,8 +6240,31 @@ $('camps').addEventListener('click', e => { const b = e.target.closest('[data-ca
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-build]'); if (!b) return; const r = build(S, b.dataset.build); sfx(r.ok === false ? 'bad' : 'build'); toast(r.msg); renderAll(); save(); });
 $('loanBtn').addEventListener('click', () => { sfx('coin'); toast(loan(S, 1000).msg); renderAll(); save(); });
 $('repayBtn').addEventListener('click', () => { sfx('coin'); toast(repay(S, 1000).msg); renderAll(); save(); });
+/* v76 更新・架け替えの窓：型式（いまと同じ＝更新、上位＝架け替え）とメーカーを選ぶ */
+let RPL = null;
+function showRpl(id) { const l = S.lifts.find(x => x.id === id); if (!l) return; RPL = { id, type: l.type, mk: l.mk | 0 }; sheet.innerHTML = rplHTML(); openModal(); }
+function rplHTML() {
+  const l = S.lifts.find(x => x.id === RPL.id); if (!l) return ''; const T0 = LIFT_TYPES[l.type];
+  const types = [l.type].concat(LIFT_ORDER.filter(k => k !== l.type && LIFT_TYPES[k].hourly > T0.hourly)), A = LIFT_MAKERS[RPL.type], M = A[RPL.mk], T = LIFT_TYPES[RPL.type];
+  const renew = RPL.type === l.type && RPL.mk === (l.mk | 0), locked = !!(LIFT_REQ[RPL.type] && !techOn(S, LIFT_REQ[RPL.type]));
+  const gross = renew ? renewGross(l) : swapCost(S, l, RPL.type, RPL.mk), sub = renew ? renewSub(S, l) : swapSub(S, l, RPL.type, RPL.mk), c = gross - sub, res = Math.min(S.reserve || 0, c), off = offSeason(S);
+  const days = renew ? 2 : (LDAYS[RPL.type] || 6), why = locked ? `研究「${esc(techOf(LIFT_REQ[RPL.type]).name)}」が必要です` : renew && (l.age | 0) < 1 ? '築 1 年未満なので、まだ更新できません' : S.money < c - res ? `資金が足りません（あと ${nf(c - res - Math.round(S.money))} 万円）` : '';
+  return `<div class="eyebrow">索道 ${l.id} 番　いまは ${esc(lmk(l).mk)} の${T0.name}・築 ${l.age | 0} 年</div><h2>更新・架け替え</h2>
+    <div class="pref">型式</div><div class="seg wide mkseg${types.length > 4 ? ' n3' : ''}" role="group" aria-label="型式">${types.map(k => `<button type="button" data-act="rpl-type" data-v="${k}" aria-pressed="${k === RPL.type}">${LIFT_TYPES[k].name}<small>${k === l.type ? 'いまと同じ' : '毎時 ' + nf(LIFT_TYPES[k].hourly) + ' 人'}</small></button>`).join('')}</div>
+    <div class="pref">メーカー</div><div class="seg wide mkseg${A.length >= 4 ? ' n4' : ''}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-act="rpl-mk" data-v="${n}" aria-pressed="${n === RPL.mk}">${x.mk}<small>${x.model}${RPL.type === l.type && n === (l.mk | 0) ? '（いま）' : ''}</small></button>`).join('')}</div>
+    <div class="spec mk">${M.mk} ${M.model}${M.used ? `${VS}<b class="agew">中古・築 ${M.used} 年</b>` : ''}</div>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
+    <div class="spec">${mkStats(M)}</div>
+    <p class="hint">${renew ? '同じメーカーのまま、搬器・原動機・制御をまとめて新しくします（新設の 6 割）。築年数が 0 に戻ります。' : `${RPL.type === l.type ? 'メーカーを替えて' : T.name + 'に'}架け替えます。線形と土台の一部を使うので新設の 8 割。${M.used ? '中古なので築年数は引き継ぎます。' : '築年数は 0 になります。'}`}</p>
+    ${kv([['工事費', nf(gross) + ' 万円'], ['補助金', sub ? '−' + nf(sub) + ' 万円' : 'なし'], ['うち積立金', res ? nf(res) + ' 万円' : 'なし'], ['工期', off ? 'すぐ（営業していない時期）' : days + ' 日運休']])}
+    ${why ? `<p class="hint warnt">${why}</p>` : ''}
+    <div class="lift-c"><button class="btn primary" type="button" data-act="rpl-go" ${why ? 'disabled' : ''}>${renew ? '更新する' : '架け替える'} ${nf(c)} 万円</button><button class="btn" type="button" data-act="close">やめる</button></div>`;
+}
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'rpl-type' || a === 'rpl-mk' || a === 'rpl-go') { if (!RPL) return; const l = S.lifts.find(x => x.id === RPL.id); if (!l) return;
+    if (a === 'rpl-type') { RPL.type = b.dataset.v; RPL.mk = RPL.type === l.type ? l.mk | 0 : 0; sheet.innerHTML = rplHTML(); return; }
+    if (a === 'rpl-mk') { RPL.mk = +b.dataset.v; sheet.innerHTML = rplHTML(); return; }
+    const renew = RPL.type === l.type && RPL.mk === (l.mk | 0), r = renew ? renewLift(S, l.id) : swapLift(S, l.id, RPL.type, RPL.mk); sfx(r.ok === false ? 'bad' : 'build'); if (r.msg) toast(r.msg); if (r.ok !== false) { RPL = null; closeModal(); } else sheet.innerHTML = rplHTML(); renderAll(); save(); if (ITEM) renderItemBox(); return; }
   if (a === 'choice') { const msg = resolveEvent(S, +b.dataset.i); closeModal(); toast(msg); renderAll(); save(); if (resume && (S.phase === 'season' || S.phase === 'green')) setPlaying(true); resume = false; }
   else if (a === 'toGreen') { startGreen(S); closeModal(); renderAll(); save(); toast('グリーンシーズン開幕。夏の料金水準を調整できます'); }
   else if (a === 'nextSeason') { nextSeason(S); closeModal(); renderAll(); save(); toast(`第 ${S.season} シーズンの準備を始めよう`); }
@@ -6404,7 +6431,7 @@ function itemHTML(h) {
       ${kv([['毎時', nf(Math.round(T.hourly * M.cap * SPD[l.spd].cap)) + ' 人'], ['1 日の輸送力', nf(sp.nominal) + ' 人'], ['故障のしやすさ', '×' + (M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004).toFixed(2)], ['部品の手配', pf <= 0.85 ? '早い' : pf <= 1.0 ? '標準' : M.defunct ? 'メーカーなし' : '遅い']])}<p class="hint">起きやすい故障：${faultTop(l)}${l.down > 0 && !l.cons && l.lastF ? `。いまは「${FAULTS.find(f => f.k === l.lastF).n}」で停止中` : ''}</p>
       ${w ? workHTML(w) : ''}
       ${l.cons ? '' : `<div class="seg itm-spd" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-act="it-spd" data-id="${l.id}" data-v="${i}" aria-pressed="${l.spd === i}">${x.n}</button>`).join('')}</div>
-      <div class="lift-c"><button class="btn small" type="button" data-act="it-toggle" data-id="${l.id}">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-act="it-renew" data-id="${l.id}" ${(l.age | 0) < 1 ? 'disabled' : ''}>更新 ${nf(renewCost(S, l))} 万円</button><button class="btn small" type="button" data-act="it-tab" data-tab="lift">索道の画面へ</button></div>`}`;
+      <div class="lift-c"><button class="btn small" type="button" data-act="it-toggle" data-id="${l.id}">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-act="it-rpl" data-id="${l.id}" ${l.cons ? 'disabled' : ''}>更新・架け替え</button><button class="btn small" type="button" data-act="it-tab" data-tab="lift">索道の画面へ</button></div>`}`;
   }
   if (h.t === 'fac') {
     const F = FAC[h.id], l = lvOf(S, h.id), mx = fmax(S, h.id), w = workOf(S, 'fac', h.id), why = l >= mx ? '最大です' : w ? '工事中です' : S.money < F.cost[l] ? '資金が足りません（あと' + nf(F.cost[l] - Math.round(S.money)) + ' 万円）' : '';
@@ -6444,6 +6471,7 @@ function itAct(a, b, inBox) {
   if (a === 'it-toggle' && l) setLift(S, id, { on: !l.on });
   else if (a === 'it-spd' && l) { setLift(S, id, { spd: +b.dataset.v }); V65.waits = {}; }
   else if (a === 'it-renew') toast(renewLift(S, id).msg);
+  else if (a === 'it-rpl') { showRpl(id); return; }
   else if (a === 'it-remove') { toast(removeLift(S, id).msg); ITEM = null; if (ciOn()) ciClose(); }
   else if (a === 'it-build') { const r = build(S, b.dataset.id); sfx(r.ok === false ? 'bad' : 'build'); toast(r.msg); }
   else if (a === 'it-rmcourse') { toast(removeCourse(S, id).msg); ITEM = null; if (ciOn()) ciClose(); }
