@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v76（2026-12-04）
+<!-- ゲレンデ支配人 v77（2026-12-04）
+  v77 道具を一段に（KG1 G26）：「設備」の中に索道・コース・レンタルを入れた二段の切り替えをやめ、左の道具（スマホは下の列）に
+       現場・索道・コース・施設・レンタル（夏は夏の事業）・営業・経営・記録を並べる。道具の中の切り替えは一段だけ。
   v76 更新・架け替えでもメーカーを選べるように：索道の「更新・架け替え」から型式とメーカーを選ぶ窓。同じ型式・同じメーカーは今まで通りの更新（新設の 6 割）、
        メーカーを替える・型式を上げるのは架け替え（そのメーカーの新設の 8 割、工期あり）。中古の型は築年数を引き継ぐ。
   v75 軽くする：BGM（約 11 MB）をページから外して audio/m4a/ の曲を鳴らす直前に読む（ページは約 0.9 MB に）。
@@ -1478,11 +1480,12 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
     <section class="dash" id="dash" aria-label="経営の状況" hidden></section>
     <nav aria-label="操作メニュー" style="display:contents"><div class="tabs" role="tablist" aria-label="操作パネル">
       <button type="button" role="tab" data-tab="ops" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg></span><span class="tl">現場</span></button>
-      <button type="button" role="tab" data-tab="biz" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h16v9H4z"/><path d="M8 7.5V5.5h8v2M9 12h6"/></svg></span><span class="tl">営業</span></button>
-      <button type="button" role="tab" data-tab="lift" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 6"/><path d="M12.4 12.6v3M10 15.6h5v2.8h-5z"/></svg></span><span class="tl">索道</span></button>
-      <button type="button" role="tab" data-tab="rent" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21L17 3M10 21L22 4"/></svg></span><span class="tl">レンタル</span></button>
+      <button type="button" role="tab" data-tab="lift" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 6"/><path d="M12.4 12.6v3M10 15.6h5v2.8h-5z"/></svg></span><span class="tl">索道</span></button>
+      <button type="button" role="tab" data-tab="crs" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c8 3-6 8 2 12s4 6 4 6"/></svg></span><span class="tl">コース</span></button>
+      <button type="button" role="tab" data-tab="fac" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/></svg></span><span class="tl">施設</span></button>
+      <button type="button" role="tab" data-tab="rent" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21L17 3M10 21L22 4"/></svg></span><span class="tl">レンタル</span></button>
       <button type="button" role="tab" data-tab="gr" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></span><span class="tl">夏の事業</span></button>
-      <button type="button" role="tab" data-tab="fac" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/></svg></span><span class="tl">設備</span></button>
+      <button type="button" role="tab" data-tab="biz" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h16v9H4z"/><path d="M8 7.5V5.5h8v2M9 12h6"/></svg></span><span class="tl">営業</span></button>
       <button type="button" role="tab" data-tab="mgmt" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg></span><span class="tl">経営</span></button>
       <button type="button" role="tab" data-tab="fin" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20.5V13M12 20.5V4.5M19 20.5V9"/></svg></span><span class="tl">収支</span></button>
       <button type="button" role="tab" data-tab="log" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg></span><span class="tl">記録</span></button>
@@ -5506,6 +5509,8 @@ function buildFac() {
       <button class="btn primary buy" type="button" data-build="${id}" data-r="buy"></button>${id === 'course' ? '<button class="btn small alt" type="button" data-build="course" data-r="alt">おまかせで増設</button>' : ''}
       <div class="nt">${F.note}</div></div>`;
   }).join('');
+  // v77 コースを増やすカードは「コース」の道具へ（施設の中にあると探せない）
+  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList')); }
 }
 function updateFac() {
   FACTAB.forEach(id => {
@@ -5753,7 +5758,7 @@ function buildFnav(sm) {
 function syncPhaseTabs() {
   const sm = isSummer(); $('app').classList.toggle('summer', sm);
   const q = k => document.querySelector(`.tabs button[data-tab="${k}"]`);
-  q('rent').hidden = true; q('gr').hidden = true; q('lift').hidden = true; buildFnav(sm);
+  q('rent').hidden = sm; q('gr').hidden = !sm; q('lift').hidden = false; q('fin').hidden = true; document.querySelectorAll('.pane > .fnav').forEach(n => n.remove());
   q('ops').querySelector('.tl').textContent = '現場';
   if (sm && tab === 'rent') { tab = 'gr'; syncTabs(); }
   if (!sm && tab === 'gr') { tab = 'ops'; syncTabs(); }
@@ -5766,7 +5771,7 @@ function renderTab0() {
   V65.lastTab = tab;
   if (tab === 'ops') { updateOps(); renderBoard(); renderDecide(); }
   else if (tab === 'biz') { updateOps(); renderBizPeek(); }
-  else if (tab === 'crs') renderCrs();
+  else if (tab === 'crs') { renderCrs(); updateFac(); }
   else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr();
   else if (tab === 'mgmt') { renderMgmt(); updateOps(); }
   else { renderFin(); renderLog(); renderNippoBox(); }
@@ -6154,7 +6159,7 @@ function newGame() {
   $('start').hidden = true; closeModal(); renderAll(); save();
   toast('設備を整えて「開幕する」を押そう');
 }
-const TGROUP = { lift: 'fac', rent: 'fac', gr: 'fac', crs: 'fac', fin: 'log' };
+const TGROUP = { fin: 'log' };  // v77 索道・コース・レンタル・夏の事業はそれぞれ道具に（二段の切り替えをやめた）
 function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
 
 /* --- スマホのボトムシート（無段階ドラッグ＋3 か所に吸着） --- */
