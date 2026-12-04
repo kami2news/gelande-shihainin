@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v70（2026-12-04）
+<!-- ゲレンデ支配人 v71（2026-12-04）
+  v71 スマホの地図型を KG1 の見た目に戻す（KG1 G23）：係の人のひと言と人物の絵、暗い縞のシート、丸くぼかした札をやめ、札はバッジと同じ濃い地、シートは明るい面、選択は墨。
   v70 スマホ（〜599 px）を Coffee Inc 2 に倣った地図型に（KG1 G22）：情景を全画面、資金・日時・急ぐ知らせを浮かせた札に、下に再生の帯と ☰。
        操作は ☰ から開く暗い全画面シート（係の人のひと言・下のアイコンタブ）、地図の物を押すと同じシートで詳細（その場所の切り抜き付き）。
   v69 故障の種類（握索機・減速機・制御盤・索輪・脱索検知・索の張り替え）を型式・年式・天気・直結駆動で変え、直る日数に部品の要否と保守網を反映（メーカーのない中古は部品探しで長引く）。
@@ -1108,68 +1109,58 @@ input[type=range] { accent-color: var(--ink); }
 /* v66 コース開発 */
 .mkf { margin: 2px 0 6px; font-size: 12px; }
 
-/* ===== v70 スマホ（幅 599 px 以下）：Coffee Inc 2 に倣い、地図（情景）を全画面にして、情報は浮かせた丸い札とメニューの暗いシートに ===== */
+/* ===== v70→v71 スマホ（幅 599 px 以下）：情景を全画面にして、情報は情景の上の濃い札、操作は「メニュー」で開くシートに。見た目は KG1 のまま（G23） ===== */
 .ci-hud, .ci-news, .ci-menu, .ci-head { display: none; }
 #app.ci { display: block !important; }
 #app.ci header, #app.ci .grip, #app.ci .dash, #app.ci #bDate, #app.ci #bState, #app.ci #bClock, #app.ci #zoomBtn, #app.ci #pinBtn { display: none !important; }
 #app.ci .scene-wrap { position: fixed !important; inset: 0 !important; margin: 0 !important; border-radius: 0 !important; z-index: 1; height: auto !important; }
 #app.ci #scene { position: absolute; inset: 0; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; }
-#app.ci .scene-msg { top: calc(66px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; height: auto !important; max-height: 60px; background: rgba(12,26,34,.82); color: #fff; }
+#app.ci .scene-msg { top: calc(62px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; height: auto !important; max-height: 60px; }
 #app.ci:not(.open) .panel, #app.ci:not(.open) .tabs { display: none !important; }
-#app.ci .ci-hud { display: flex; position: fixed; z-index: 5; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; gap: 8px; align-items: stretch; pointer-events: none; }
-.ci-pill { pointer-events: auto; display: flex; align-items: center; gap: 8px; background: rgba(12,26,34,.84); color: #fff; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 6px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font: inherit; text-align: left; }
+/* 情景の上の札：バッジと同じ濃い地に白い文字（G6）、角は KG1 の札の角 */
+#app.ci .ci-hud { display: flex; position: fixed; z-index: 5; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; gap: 6px; align-items: stretch; pointer-events: none; }
+.ci-pill { pointer-events: auto; display: flex; align-items: center; gap: 8px; background: rgba(12, 26, 34, .88); color: #fff; border: 0; border-radius: var(--kg1-r-chip); padding: 5px 10px 5px 5px; font: inherit; text-align: left; }
 .ci-co { flex: 1 1 auto; min-width: 0; cursor: pointer; }
-.ci-co .mk, .ci-head .mk { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #2b82c6; color: #fff; font-weight: 800; font-size: 15px; }
+.ci-co .mk, .ci-head .mk { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--kg1-r-chip); background: #fff; color: #0c1a22; font-family: var(--f-display); font-weight: 900; font-size: 17px; }
 .ci-co .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.ci-co small { font-size: 12px; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ci-co b { font-size: 17px; font-family: var(--f-num); font-weight: 700; letter-spacing: .01em; }
-.ci-dt { flex: none; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.2; }
-.ci-dt small { font-size: 12px; color: rgba(255,255,255,.72); white-space: nowrap; }
+.ci-co small { font-size: 12px; color: rgba(255,255,255,.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-co b { font-size: 18px; font-family: var(--f-num); font-weight: 600; }
+.ci-dt { flex: none; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.2; padding: 5px 10px; }
+.ci-dt small { font-size: 12px; color: rgba(255,255,255,.74); white-space: nowrap; }
 .ci-dt .r { display: flex; align-items: center; gap: 6px; }
-.ci-dt b { font-family: var(--f-num); font-size: 17px; }
+.ci-dt b { font-family: var(--f-num); font-size: 18px; font-weight: 600; }
 .ci-dt svg { width: 16px; height: 16px; }
-#app.ci .ci-news:not([hidden]) { display: flex; position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 20px); align-items: center; gap: 8px; background: rgba(255,248,236,.95); color: #2a1004; border: 0; border-radius: 999px; padding: 6px 12px 6px 6px; font: inherit; font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 10px rgba(0,0,0,.2); cursor: pointer; }
-.ci-news i { flex: none; white-space: nowrap; font-style: normal; background: #e8591a; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; }
+#app.ci .ci-news:not([hidden]) { display: flex; position: fixed; z-index: 5; left: 8px; right: 8px; top: calc(56px + env(safe-area-inset-top, 0px)); align-items: center; gap: 8px; background: rgba(12, 26, 34, .88); color: #fff; border: 0; border-left: 4px solid var(--sig); border-radius: var(--kg1-r-chip); padding: 7px 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: left; }
+.ci-news i { flex: none; white-space: nowrap; font-style: normal; color: #ffb48a; font-size: 12px; }
 .ci-news span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#app.ci:not(.open) .controls { display: block !important; position: fixed !important; z-index: 5; left: 10px; right: 72px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0 !important; padding: 6px !important; background: rgba(12,26,34,.86) !important; border: 1px solid rgba(255,255,255,.14) !important; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+/* 下：再生の帯と「メニュー」。帯は前のスマホと同じ白い面 */
+#app.ci:not(.open) .controls { display: block !important; position: fixed !important; z-index: 5; left: 8px; right: 92px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); margin: 0 !important; padding: 6px !important; background: var(--surface) !important; border: 1px solid var(--rule) !important; border-radius: var(--kg1-r-ctl); box-shadow: 0 2px 8px rgba(0,0,0,.14); }
 #app.ci.open .controls { display: none !important; }
 #app.ci .controls .play { background: transparent !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; gap: 4px; }
-#app.ci .controls #playBtn { min-height: 40px !important; background: #fff; color: #0c1a22; border: 0; border-radius: 8px; padding: 0 12px; font-weight: 700; min-width: 64px; }
-#app.ci .controls .seg { border: 0 !important; background: rgba(255,255,255,.08) !important; border-radius: 8px; flex: 1 1 auto; }
-#app.ci .controls .seg button { min-height: 40px !important; background: transparent !important; color: rgba(255,255,255,.7) !important; border: 0 !important; font-family: var(--f-num); font-size: 13px; padding: 0 4px; box-shadow: none; flex: 1; }
-#app.ci .controls .seg button[aria-pressed="true"] { color: #fff !important; background: rgba(255,255,255,.16) !important; border-radius: 6px; font-weight: 700; }
-#app.ci .controls #nextBtn { min-height: 40px !important; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: 0 10px; flex: none; }
+#app.ci .controls .seg { flex: 1 1 auto; }
+#app.ci .controls .seg button { flex: 1; padding: 0 4px; min-width: 0; }
 @media (max-width: 380px) { #app.ci .controls #nextBtn { font-size: 0; padding: 0 9px; } #app.ci .controls #nextBtn svg { width: 18px; height: 18px; } #app.ci .controls #playBtn { min-width: 56px; padding: 0 8px; font-size: 13px; } }
-#app.ci .controls #startBtn { min-height: 44px; border-radius: 8px; background: #fff !important; color: #0c1a22 !important; border: 0 !important; font-weight: 800; }
-#app.ci:not(.open) .ci-menu { display: grid; place-items: center; position: fixed; z-index: 5; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 54px; height: 54px; border-radius: 12px; background: rgba(12,26,34,.86); color: #fff; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 2px 10px rgba(0,0,0,.25); cursor: pointer; }
-.ci-menu svg { width: 24px; height: 24px; }
-.ci-bdg { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #e8591a; color: #fff; font-size: 12px; font-family: var(--f-num); display: grid; place-items: center; padding: 0 5px; }
-/* メニューと詳細：暗いシート、上に見出しと係の人のひと言、下にアイコンの列 */
-#app.ci.open .ci-head, #app.ci.open .panel, #app.ci.open .tabs { --bg: #0e1d26; --surface: #13252f; --surface2: #1b3340; --ink: #eef4f6; --muted: #97aeb7; --line: #26424e; --rule: #3a5b6b; --control-line: #557887; --accent: #6db3ee; --accent-ink: #08202f; --sig: #ff8a4c; --sig-ink: #2a1004; --good: #4fc79b; --warn: #e5b445; --bad: #ff7d6e; color-scheme: dark; }
-#app.ci.open .ci-head { display: block; position: fixed; z-index: 21; top: 0; left: 0; right: 0; background: #0b1820; color: var(--ink); padding-top: env(safe-area-inset-top, 0px); }
-.ci-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px 8px; }
-.ci-t { flex: 1; min-width: 0; text-align: center; line-height: 1.25; }
-.ci-t b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app.ci:not(.open) .ci-menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: fixed; z-index: 5; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: 78px; height: 58px; border-radius: var(--kg1-r-ctl); background: var(--ink); color: var(--bg); border: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+.ci-menu svg { width: 22px; height: 22px; }
+.ci-bdg { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--sig); color: var(--sig-ink); font-size: 12px; font-family: var(--f-num); display: grid; place-items: center; padding: 0 5px; }
+/* メニューと詳細：KG1 の面のまま全画面に。上に見出しと閉じる、下に前と同じタブ */
+#app.ci.open .ci-head { display: block; position: fixed; z-index: 21; top: 0; left: 0; right: 0; background: var(--surface); color: var(--ink); padding-top: env(safe-area-inset-top, 0px); border-bottom: 2px solid var(--ink); }
+.ci-top { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; }
+.ci-head .mk { background: var(--ink); color: var(--bg); }
+.ci-t { flex: 1; min-width: 0; line-height: 1.25; }
+.ci-t b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ci-t small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ci-x { width: 40px; height: 40px; border: 0; background: transparent; color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer; }
-.ci-say { display: flex; align-items: flex-end; gap: 10px; padding: 8px 12px 0 14px; background: #08131a; border-top: 1px solid rgba(255,255,255,.06); }
-.ci-say p { flex: 1; margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #e9f2f4; }
-.ci-av { flex: none; width: 46px; height: 54px; display: block; }
-.ci-av svg { display: block; width: 46px; height: 54px; }
-#ciVis { display: block; width: 100%; height: 170px; background: #0b1820; }
-#app.ci.open .panel { display: block !important; position: fixed !important; z-index: 20; left: 0; right: 0; top: var(--ci-h, 120px); bottom: calc(62px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; margin: 0 !important; padding: 12px 0 24px !important; background-color: #0e1d26; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 2px, transparent 2px 7px); color: var(--ink); border: 0; border-radius: 0; height: auto !important; }
-#app.ci.open .panel .pane > :not(.dec):not(.board):not(.fcbox):not(.subtabs):not(.fnav):not(.itm) { margin-left: 14px; margin-right: 14px; }
-#app.ci.open .panel .card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.10); }
-#app.ci.open .tabs { display: flex !important; position: fixed !important; z-index: 21; left: 0; right: 0; bottom: 0; height: auto; padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)) !important; background: #0b1820 !important; border-top: 1px solid rgba(255,255,255,.08) !important; gap: 4px !important; }
-#app.ci.open .tabs button { flex: 1 1 0; flex-direction: column; min-height: 54px !important; border: 0 !important; border-radius: 10px !important; color: var(--muted) !important; background: transparent !important; font-size: 11px !important; gap: 3px !important; }
-#app.ci.open .tabs button[aria-selected="true"] { background: rgba(255,255,255,.09) !important; color: #fff !important; font-weight: 700; box-shadow: none !important; }
-#app.ci.open .tabs .ic svg { width: 24px; height: 24px; }
+.ci-x { min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: var(--kg1-r-ctl); background: transparent; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+#ciVis { display: block; width: 100%; height: 160px; background: var(--surface2); border-top: 1px solid var(--rule); }
+#app.ci.open .panel { display: block !important; position: fixed !important; z-index: 20; left: 0; right: 0; top: var(--ci-h, 64px); bottom: calc(58px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; margin: 0 !important; padding: 12px 0 24px !important; background: var(--bg); border: 0; border-radius: 0; height: auto !important; }
+#app.ci.open .panel .pane > :not(.dec):not(.board):not(.fcbox):not(.subtabs):not(.fnav):not(.itm) { margin-left: 12px; margin-right: 12px; }
+#app.ci.open .tabs { display: flex !important; position: fixed !important; z-index: 21; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px) !important; background: var(--bg) !important; }
 #app.ci.open.item .tabs { display: none !important; }
 #app.ci.open.item .panel { bottom: 0; }
 #app.ci.item .panel .pane:not(#tab-ops), #app.ci.item #tab-ops > :not(#itemBox), #app.ci.item #itemBox > .bh, #app.ci.item .panel .subtabs { display: none !important; }
 #app.ci.item #tab-ops { display: block !important; }
 #app.ci.item .itm { border: 0; }
-#app.ci.item .itm-b { padding: 4px 16px 18px; }
+#app.ci.item .itm-b { padding: 4px 14px 18px; }
 #app.ci.item .itm-b .eyebrow, #app.ci.item .itm-b h2 { display: none; }
 /* v68 選んだもの */
 .itm { margin: 0; border-bottom: 2px solid var(--ink); }
@@ -1406,8 +1397,8 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
     <button type="button" class="grip" id="grip" aria-label="パネルの高さを切り替える"><i></i></button>
     <div class="ci-hud" id="ciHud"><button class="ci-pill ci-co" id="ciCo" type="button" aria-label="メニューを開く"><span class="mk" aria-hidden="true">雪</span><span class="tx"><small id="ciName"></small><b id="ciMoney"></b></span></button><div class="ci-pill ci-dt"><small id="ciDate"></small><span class="r"><span id="ciWx"></span><b id="ciClock"></b></span></div></div>
     <button class="ci-news" id="ciNews" type="button" hidden></button>
-    <button class="ci-menu" id="ciMenu" type="button" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b class="ci-bdg" id="ciBdg" hidden></b></button>
-    <div class="ci-head" id="ciHead"><div class="ci-top"><span class="mk" aria-hidden="true" id="ciHM">雪</span><div class="ci-t"><b id="ciHT"></b><small id="ciHS"></small></div><button class="ci-x" id="ciX" type="button" aria-label="閉じる">×</button></div><div class="ci-say"><p id="ciSay"></p><span class="ci-av" id="ciAv" aria-hidden="true"></span></div><canvas id="ciVis" hidden></canvas></div>
+    <button class="ci-menu" id="ciMenu" type="button" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>メニュー<b class="ci-bdg" id="ciBdg" hidden></b></button>
+    <div class="ci-head" id="ciHead"><div class="ci-top"><span class="mk" aria-hidden="true" id="ciHM">雪</span><div class="ci-t"><b id="ciHT"></b><small id="ciHS"></small></div><button class="ci-x" id="ciX" type="button">地図へ</button></div><canvas id="ciVis" hidden></canvas></div>
     <main class="panel" id="panel" tabindex="0" aria-label="運営パネル">
       <section class="pane on" id="tab-ops" role="tabpanel">
         <section class="itm" id="itemBox" aria-live="polite" hidden></section>
@@ -6255,28 +6246,12 @@ function renderWorks() {
 const CI_MQ = window.matchMedia('(max-width: 599px)');
 function ciOn() { return CI_MQ.matches; }
 function ciApply() { const app = $('app'); if (!app) return; const on = ciOn(); app.classList.toggle('ci', on); if (!on) app.classList.remove('open', 'item'); fit(); }
-// 係の人の絵（頭と肩だけの簡単な姿。制服の色で係を分ける）
-function ciAvatar(col, hair) { return `<svg viewBox="0 0 46 54"><path d="M4 54c0-12 8-19 19-19s19 7 19 19z" fill="${col}"/><path d="M17 35l6 9 6-9" fill="#f3f1ea"/><circle cx="23" cy="21" r="10" fill="#f0c9a6"/><path d="M13 20c0-8 5-12 10-12s10 4 10 12c-2-4-6-6-10-6s-8 2-10 6z" fill="${hair}"/></svg>`; }
-const CI_STAFF = { ops: ['現場主任', '#2b82c6', '#2a2420'], biz: ['営業課', '#c8382e', '#5a3a26'], fac: ['設備課', '#e08a1a', '#1c1c1c'], mgmt: ['経営企画', '#3a4a5a', '#6a6a6a'], log: ['記録係', '#2a9d63', '#3a2a1a'], lift: ['索道係員', '#1f6f5a', '#2a2420'], fac2: ['施設係', '#7a5a3c', '#1c1c1c'], course: ['圧雪・コース係', '#2b82c6', '#4a3020'], gr: ['夏の事業', '#5a9a3a', '#3a2a1a'], rent: ['レンタル係', '#8a4ab0', '#2a2420'], lift2: ['索道課', '#1f6f5a', '#2a2420'], crs: ['コース係', '#2b82c6', '#4a3020'] };
-function ciSayFor() {
-  const h = ITEM, inItem = h && $('app').classList.contains('item');
-  if (inItem && h.t === 'lift') { const l = S.lifts.find(x => x.id === h.id); if (!l) return ['', 'lift'];
-    const w = (V65.W || {})[l.id] || 0, [k] = liftState(l, w); const line = l.cons ? '工事中です。終わるまでお客さんは乗せられません。' : l.down > 0 ? `${l.lastF ? FAULTS.find(f => f.k === l.lastF).n + 'で' : ''}止めています。あと ${l.down} 日かかります。` : !l.on ? '運転を止めています。' : k === 'busy' ? `乗り場に列ができています。待ちは ${w} 分ほどです。` : S.phase === 'season' ? `順調に動いています。待ちは ${w} 分ほどです。` : `築 ${l.age | 0} 年です。雪のない時期は点検と更新の好機です。`;
-    return [line, 'lift']; }
-  if (inItem && h.t === 'fac') { const F = FAC[h.id], l = lvOf(S, h.id); return [l > 0 ? `${F.names[l]}です。${l < fmax(S, h.id) ? '次の段階に上げると ' + F.eff(l + 1) + ' になります。' : 'これ以上は大きくできません。'}` : `まだ${F.name}はありません。建てると ${F.eff(1)} になります。`, 'fac2']; }
-  if (inItem && h.t === 'course') { const d = cdevOf(S, h.i); return [d.st < 1 ? '切り開いただけで、根株や藪が残っています。雪のない時期に整地しましょう。' : `積雪 ${courseNeed(S, h.i)} cm で開けられます。${d.f ? CFEAT[d.f].n + 'として整えています。' : ''}`, 'course']; }
-  const g = TGROUP[tab] || tab;
-  if (g === 'ops') { const it = decideItems(); return [it.length ? `支配人、${it[0].title}。ご確認ください。` : `支配人、${S.phase === 'season' ? 'きょうも営業中です。いま急いで決めることはありません' : S.phase === 'green' ? '夏の営業中です。いま急いで決めることはありません' : '準備は順調です'}。`, 'ops']; }
-  const L = { biz: '営業課です。料金と営業時間、宣伝はこちらで決めます。', fac: '設備課です。施設の増強と索道・コースの工事はこちらです。', mgmt: '経営企画です。今季の目標と会社のことを相談しましょう。', log: '記録係です。日報と収支、グラフをまとめています。' };
-  return [L[g] || 'ご用件をどうぞ。', g];
-}
 function ciHead() {
-  if (!S) return; const h = ITEM, inItem = h && $('app').classList.contains('item'); let t = S.name, sub = `${LOCS[S.loc] ? LOCS[S.loc].area : ''}　第 ${S.season} 期`, mk = '雪';
+  if (!S) return; const h = ITEM, inItem = h && $('app').classList.contains('item'); let t = S.name, sub = `${LOCS[S.loc] ? LOCS[S.loc].area : ''}　第 ${S.season} 期`, mk = '雪'; { const tb = document.querySelector(`.tabs button[data-tab="${TGROUP[tab] || tab}"]`); if (tb && !inItem) { t = tb.textContent.trim(); sub = S.name; } }
   if (inItem && h.t === 'lift') { const l = S.lifts.find(x => x.id === h.id); if (l) { const M = lmk(l); t = liftName(S, l); sub = `${M.mk} ${M.model}`; mk = String(l.id); } }
   else if (inItem && h.t === 'fac') { const F = FAC[h.id]; t = F.name; sub = `${F.names[lvOf(S, h.id)]}　Lv${lvOf(S, h.id)}`; mk = F.k || '施'; }
   else if (inItem && h.t === 'course') { const c = courseOf(S, h.i); t = `第 ${h.i + 1}コース`; sub = GN[c.g]; mk = String(h.i + 1); }
   $('ciHT').textContent = t; $('ciHS').textContent = sub; $('ciHM').textContent = mk;
-  const [line, role] = ciSayFor(), st = CI_STAFF[role] || CI_STAFF.ops; $('ciSay').textContent = line; setHTML($('ciAv'), ciAvatar(st[1], st[2]));
   $('ciVis').hidden = !inItem; requestAnimationFrame(() => { const hd = $('ciHead'); if (hd) document.documentElement.style.setProperty('--ci-h', hd.offsetHeight + 'px'); });
 }
 // 詳細の上に、情景のその場所を切り抜いて見せる（地図をその場所へ寄せてから写す）
