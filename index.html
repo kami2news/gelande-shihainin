@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v79（2026-12-04）
+<!-- ゲレンデ支配人 v80（2026-12-04）
+  v80 リフト待ちを絵でも：運行状況の「待ち○分」と同じだけ、乗り場の列で待ってから乗る（乗車時間との比で、乗っている時間から待つ時間を決める）。
+       列はロープで仕切った折り返し（ふもとは 1 列 18 人）。上りのチェアには、絵の人が乗っていない席にも混み具合に応じて客を描く。
   v79 経営を整理：「今季・伸ばす・会社」の 3 つに雑多に入っていたものを、目標・広げる・研究・人と商品・会社・市場 の 6 つに分ける。
        大会・イベント誘致は営業の「施策」へ（キャンペーンと同じ所）。資金調達は会社の先頭に。
   v78 人とリフトの動きの速さをゲームの速さに合わせる：×1・×5 が同じ速さで、×20・×60 もほとんど変わらなかった。
@@ -4141,7 +4143,12 @@ const chairT = (ty, lph, k, N) => ty === 'ropeway' ? (lph * 0.5 + k * 0.5) % 1 :
 const SEATN = { pair: 2, triple: 3, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
 const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
 function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
-function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1, row = Math.floor(k / 6); if (!atBase(l)) return [l.x0 + dir * (3 + (k % 6) * 2.6 + (row % 2) * 1.2), l.y0 + 1.2 + row * 2.2]; return [l.x0 + dir * (4 + (k % 6) * 3.3 + (row % 2) * 1.6), GROUND + 3 + row * 4.2]; }
+// v80 乗り場の列：ロープで仕切った折り返しの列（ふもとは 1 列 18 人、中腹は 8 人）
+const QPER = 18, QDX = 2.3, QDY = 4.4, QN = [];
+function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1; if (!atBase(l)) { const row = Math.floor(k / 8), j = row % 2 ? 7 - (k % 8) : k % 8; return [l.x0 + dir * (3 + j * 2.4), l.y0 + 1.2 + row * 2.0]; } const row = Math.floor(k / QPER), j = row % 2 ? QPER - 1 - (k % QPER) : k % QPER; return [l.x0 + dir * (4 + j * QDX), GROUND + 3 + row * QDY]; }
+function drawQueueRopes(c, l, n) { if (!atBase(l) || n < 4) return; const dir = l.x1 >= l.x0 ? -1 : 1, rows = Math.ceil(n / QPER), xa = l.x0 + dir * 2.6, xb = l.x0 + dir * (4 + (QPER - 1) * QDX + 1.6);
+  c.strokeStyle = 'rgba(214,52,52,.85)'; c.lineWidth = 0.35; c.fillStyle = '#4a5560';
+  for (let r = 0; r <= rows; r++) { const y = GROUND + 3 + r * QDY - QDY * 0.45, gapA = r > 0 && r < rows && r % 2 === 1, gapB = r > 0 && r < rows && r % 2 === 0, x1 = gapA ? xa + dir * 3 : xa, x2 = gapB ? xb - dir * 3 : xb; c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); for (let x = x1; dir < 0 ? x >= x2 - 0.1 : x <= x2 + 0.1; x += dir * 6) c.fillRect(x - 0.2, y - 1.2, 0.4, 1.4); } }
 function restSpots() { const a = []; if (S.lv.restaurant > 0) a.push({ x: 308, y: BASEY + 35, hide: false }); if (S.lv.lodge > 0) a.push({ x: 400, y: BASEY + 34, hide: true }); if (lvOf(S, 'shop') > 0) a.push({ x: 580, y: BASEY + 34, hide: true }); if (lvOf(S, 'onsen') > 0) a.push({ x: 660, y: BASEY + 34, hide: true }); if (S.lv.rental > 0) a.push({ x: 500, y: BASEY + 35, hide: false }); return a; }
 function spawnSkier(initial) {
   const s = newSkier(); s.sp = 0.07 + Math.random() * 0.05; s.fall = 0; s.lane = GROUND + 6 + Math.random() * 15; s.qwait = 0; s.fd = 1;
@@ -4288,6 +4295,9 @@ function drawSeated(c, s, x, y, fd, SEAT) {
   c.strokeStyle = k.jd; c.lineWidth = 0.5; c.beginPath(); c.moveTo(sx + 0.7, y + 1.5); c.lineTo(sx + 0.9, y + 2.9); c.stroke();
   figHead(c, k, sx, y + 0.1, 0.82, false);
 }
+// v80 リフト待ち：運行状況の待ち時間（分）を、乗車時間（分）との比でアニメの時間に直し、その分だけ列で待ってから乗る
+const RIDET = [];
+function qTarget(i) { const ls = S.lifts[i]; if (!ls) return 0; const w = (V65.W || {})[ls.id] || 0, rm = LIFT_TYPES[ls.type].ride || 5; return w > 0 ? w / rm * (RIDET[i] || 6) : 0; }
 function winterSkiers(c, dt, T, ctx) {
   const { nC, active, late } = ctx, nL = Math.min(S.lifts.length, LSLOT.length);
   ctx.run = []; ctx.qn = []; ctx.q = [];
@@ -4299,15 +4309,15 @@ function winterSkiers(c, dt, T, ctx) {
     if (s.st === 'q') { ctx.q[s.li].push(s); ctx.qn[s.li]++; } else if (s.st === 'walk' && s.nx === 'q' && s.li != null) ctx.qn[s.li]++;
     if (s.st === 'ride') RIDN[s.li]++;
   });
-  for (let i = 0; i < nL; i++) ctx.q[i].sort((a, b) => a.qt - b.qt);
+  for (let i = 0; i < nL; i++) { ctx.q[i].sort((a, b) => a.qt - b.qt); QN[i] = ctx.q[i].length; }
   // 乗車：チェアが乗り場を通るたびに、先頭の人から座席ぶん乗る
   for (let i = 0; i < nL; i++) {
     const ls = S.lifts[i], l = liftSlot(i), ty = ls.type, N = liftN(l, ty), lph = LPH[i] || 0, q = ctx.q[i];
     if (!PTK[i] || PTK[i].length !== N) PTK[i] = new Array(N).fill(null);
-    if (ty === 'carpet') { LBT[i] = (LBT[i] || 0) - dt; if (ctx.run[i] && q.length && LBT[i] <= 0) { const s = q[0], sl = qSlot(l, 0); if (Math.hypot(s.x - sl[0], s.y - sl[1]) < 3) { q.shift(); s.st = 'ride'; s.u = 0; s.li = i; s.z = 0; LBT[i] = 1.2; } } continue; }
+    if (ty === 'carpet') { LBT[i] = (LBT[i] || 0) - dt; if (ctx.run[i] && q.length && LBT[i] <= 0) { const s = q[0], sl = qSlot(l, 0); if (Math.hypot(s.x - sl[0], s.y - sl[1]) < 3) { if (T - (s.qt || 0) < qTarget(i)) continue; q.shift(); s.st = 'ride'; s.u = 0; s.li = i; s.z = 0; s.bT = T; LBT[i] = 1.2; } } continue; }
     for (let k = 0; k < N; k++) {
       const t = chairT(ty, lph, k, N), pv = PTK[i][k]; PTK[i][k] = t;
-      if (pv != null && t < pv - 0.5 && ctx.run[i]) { const seat = SEATN[ty] || 2; for (let z = 0; z < seat && q.length; z++) { const s = q[0], sl = qSlot(l, 0); if (Math.hypot(s.x - sl[0], s.y - sl[1]) > 9 + z * 3) break; q.shift(); s.st = 'ride'; s.k = k; s.z = z; s.pt = t; s.li = i; } }
+      if (pv != null && t < pv - 0.5 && ctx.run[i]) { const seat = SEATN[ty] || 2; for (let z = 0; z < seat && q.length; z++) { const s = q[0], sl = qSlot(l, 0); if (Math.hypot(s.x - sl[0], s.y - sl[1]) > 9 + z * 3 || T - (s.qt || 0) < qTarget(i)) break; q.shift(); s.st = 'ride'; s.k = k; s.z = z; s.pt = t; s.li = i; s.bT = T; } }
     }
   }
   skiers.forEach(s => {
@@ -4346,7 +4356,7 @@ function winterSkiers(c, dt, T, ctx) {
       let t, arrived = false;
       if (ty === 'carpet') { s.u += (ctx.run[s.li] || RIDN[s.li] > 0 && ls.down <= 0 ? 7 : 0) * dt / l.len; t = s.u; arrived = s.u >= 1; }
       else { t = chairT(ty, LPH[s.li] || 0, s.k, N); if (t < s.pt - 0.5) arrived = true; s.pt = t; }
-      if (arrived) { planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
+      if (arrived) { if (s.bT != null && T > s.bT) { const d = T - s.bT; RIDET[s.li] = RIDET[s.li] ? RIDET[s.li] * 0.9 + d * 0.1 : d; } s.bT = null; planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
       const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway', tow = ty === 'rope' || ty === 'tbar', car = ty === 'carpet';
       if (gond) { s.x = l.x0 + (l.x1 - l.x0) * t; s.y = l.y0 + (l.y1 - l.y0) * t; return; }
       if (tow || car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawSkiFig(c, s, x, y, 0.2, 0, l.x1 >= l.x0 ? 1 : -1, T); return; }
@@ -4841,6 +4851,9 @@ function drawScene(dt, T) {
     if (ls.cons) { c.strokeStyle = '#ff8a1f'; c.lineWidth = 1.4; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(l.x0, l.y0 - 1.5); c.lineTo(l.x1, l.y1 - 1.5); c.stroke(); c.setLineDash([]); [[l.x0, l.y0], [l.x1, l.y1]].forEach(([bx, by]) => { c.fillStyle = '#ff8a1f'; c.fillRect(bx - 7, by - 9, 14, 3); c.fillStyle = '#fff'; for (let z = 0; z < 4; z++) c.fillRect(bx - 7 + z * 4, by - 9, 2, 3); c.fillStyle = '#6b7885'; c.fillRect(bx - 7, by - 6, 1, 6); c.fillRect(bx + 6, by - 6, 1, 6); }); continue; }
     if (ls.down > 0) { c.strokeStyle = '#d03838'; c.lineWidth = 1.6; const mx = (l.x0 + l.x1) / 2, my = (l.y0 + l.y1) / 2 - 8; c.beginPath(); c.moveTo(mx - 3, my - 3); c.lineTo(mx + 3, my + 3); c.moveTo(mx + 3, my - 3); c.lineTo(mx - 3, my + 3); c.stroke(); }
     const N = liftN(l, ty), SEAT = { pair: 2, triple: 3, quad: 4, six: 6 }[ty] || 2, fill = clamp(busy + 0.25, 0.25, 1), rd = summer ? 0.35 : 1, LV = livery(ls), occOn = run;
+    // v80 冬も、絵の人（来場者の一部）が乗っていない上りのチェアには混み具合に応じて客を描く（絵の人は来場者の約 1/9 しかいないため）
+    if (!summer && QN[i] && !ls.cons) drawQueueRopes(c, l, QN[i]);
+    const occ = summer ? null : new Set(skiers.filter(z => z.st === 'ride' && z.li === i).map(z => z.k));
     for (let k = 0; k < N; k++) {
       const base = chairT(ty, lph, k, N);
       [[base, 2.4], [1 - base, -2.4]].forEach(([t, o], dirI) => {
@@ -4854,7 +4867,7 @@ function drawScene(dt, T) {
           const hx = x + sway * 0.6, w = SEAT * 1.9 + 0.8;
           drawChair(c, x, y, hx, SEAT, ty === 'quad' || ty === 'six', LV, snowy && dirI === 1, k);
           if (ty === 'six') { if (dirI === 1) drawBubble(c, hx, y, w, false, LV); else BUB.push([hx, y, w, LV]); }
-          if (dirI === 0 && run && summer) for (let z = 0; z < SEAT; z++) { if (((k * 7 + z * 13 + i * 5) % 10) / 10 > fill * rd) continue; drawSeated(c, { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: false, _sum: 1 }, hx, y, l.x1 >= l.x0 ? 1 : -1, SEAT); }
+          if (dirI === 0 && run && (summer || !occ.has(k))) for (let z = 0; z < SEAT; z++) { if (((k * 7 + z * 13 + i * 5) % 10) / 10 > fill * rd) continue; drawSeated(c, summer ? { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: false, _sum: 1 } : { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: (k * 3 + z + i) % 4 === 0 }, hx, y, l.x1 >= l.x0 ? 1 : -1, SEAT); }
         }
       });
     }
