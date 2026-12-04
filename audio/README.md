@@ -1,11 +1,12 @@
 # BGM
 
-ゲームの BGM は `index.html` の最後に埋め込んである（曲データ → 再生エンジンの順）。このフォルダーは試聴と確認用。
+ゲームの BGM の再生エンジンは `index.html` の最後に入っている。曲は v75 から `m4a/` の別ファイルで、鳴らす直前に読み込む（ページを約 12 MB → 約 0.9 MB に軽くするため）。`bgm-data.js` は試聴ページ用に残している。
 
 | ファイル | 中身 |
 |---|---|
 | `demo.html` | 試聴・動作確認ページ。場面の切り替え、緊張度、音量を試せる。「自己診断」でループの継ぎ目を検査できる |
-| `bgm-data.js` | 全曲の音源（AAC 80kbps を base64 で埋め込み）。`index.html` に入っているものと同じ |
+| `m4a/` | 全曲の音源（AAC 80kbps）。ゲームはここから読む |
+| `bgm-data.js` | 全曲の音源を base64 で埋め込んだもの（`demo.html` 用。`m4a/` と同じ中身） |
 | `bgm-engine.js` | 再生エンジン。`index.html` に入っているものと同じ |
 
 公開ページ: https://kami2news.github.io/gelande-shihainin/audio/demo.html （iPhone ではマナーモードを切ってから）
