@@ -6,7 +6,7 @@ if(CFG.over){for(const k in CFG.over)Object.assign(E.DIFF[k],CFG.over[k]);}
 const PRI = ['snowgun', 'groomer', 'rental', 'restaurant', 'parking', 'course', 'lodge', 'lights', 'school', 'shop', 'onsen'];
 function pickEv(s) { const ev = E.EVENTS.find(e => e.id === s.pendingEvent); if (!ev) { s.pendingEvent = null; return; } let i = ev.choices.findIndex(c => !c.ok || c.ok(s)); if (i < 0) i = ev.choices.length - 1; try { E.resolveEvent(s, i); } catch (e) { s.pendingEvent = null; } }
 function prep(s, pol) {
-  if (pol === 'lift') { if (!['hard', 'real'].includes(s.diff)) s.cfg.auto = 1;
+  if (pol === 'lift') { if (!['hard', 'real'].includes(s.diff)) s.cfg.auto = 1; if (s.season === 1) s.cfg.price = CFG.price || 6500;
     for (const ty of ['quad', 'pair']) { const c = E.liftCost(ty, 0); if (s.money - c > 2500) { let r; try { r = E.buildLift(s, ty, 0); } catch (e) { r = null; } if (r && r.ok) break; } }
     for (const id of ['course', 'snowgun', 'groomer']) { const F = E.FAC[id], l = E.lvOf(s, id); if (l >= E.fmax(s, id)) continue; const c = F.cost[l]; if (c != null && s.money - c > 3000) try { E.build(s, id); } catch (e) { } }
     return; }
@@ -40,7 +40,7 @@ function run(diff, loc, pol, sd, seasons = 6) {
 const diffs = (CFG.diffs), locs = Object.keys(E.LOCS), pols = (CFG.pols), seeds = CFG.seeds;
 for (const pol of pols) for (const diff of diffs) {
   let gok = [0, 0, 0], gn = 0, over = 0, runs = 0, rk = { S: 0, A: 0, B: 0, C: 0, D: 0 }, prof = [0, 0, 0, 0, 0, 0], pn = [0, 0, 0, 0, 0, 0], money6 = [], first = [];
-  for (const loc of locs) for (let sd = 1; sd <= seeds; sd++) { const o = run(diff, loc, pol, sd); runs++; if (o.over) over++; o.forEach((x, i) => { x.g.forEach((v, j) => gok[j] += v); gn++; rk[x.rank] = (rk[x.rank] || 0) + 1; prof[i] += x.profit; pn[i]++; }); if (!o.over) money6.push(o[o.length - 1].money); first.push(o[0].rank); }
+  for (const loc of locs) for (let sd = 1; sd <= seeds; sd++) { const o = run(diff, loc, pol, sd); runs++; if (o.over) { over++; if (CFG.trace) OUT.push('  破産 '+diff+' '+loc+' seed'+sd+' 期'+o.over+' 資金推移 '+o.map(x=>Math.round(x.money)+'('+x.profit+')').join(' ')); } o.forEach((x, i) => { x.g.forEach((v, j) => gok[j] += v); gn++; rk[x.rank] = (rk[x.rank] || 0) + 1; prof[i] += x.profit; pn[i]++; }); if (!o.over) money6.push(o[o.length - 1].money); first.push(o[0].rank); }
   const tot = Object.values(rk).reduce((a, b) => a + b, 0), pct = k => Math.round(rk[k] / tot * 100);
   money6.sort((a, b) => a - b);
   OUT.push(`${pol.padEnd(4)} ${diff.padEnd(6)} 破産 ${String(Math.round(over / runs * 100)).padStart(3)}%  ランク S${pct('S')} A${pct('A')} B${pct('B')} C${pct('C')} D${pct('D')}  1期目 ${['S','A','B','C','D'].map(k=>k+first.filter(x=>x===k).length).join(' ')}  利益(万) ${prof.map((p, i) => pn[i] ? Math.round(p / pn[i]) : '-').join('/')}  6期後資金 中央 ${money6.length ? Math.round(money6[money6.length >> 1]) : '-'}  達成率 利益${Math.round(gok[0]/gn*100)}% 評判${Math.round(gok[1]/gn*100)}% 来場${Math.round(gok[2]/gn*100)}%`);

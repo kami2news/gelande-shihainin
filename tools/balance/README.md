@@ -14,3 +14,11 @@ OVER='{"normal":{"sK":2.2}}' node runsim.js   # 難易度の値を試しに変�
 ```
 
 Playwright（Chromium）が要る。_s.html はコミットしない。
+
+## 投資の回収を見る
+
+```
+python3 mks.py
+DIFF=normal node runroi.js                       # 施設を 1 段・索道を足したとき、4 シーズン平均で営業利益がどれだけ変わり何期で回収できるか
+LOCS=ng_karui,niigata ONLY=snowgun node runroi.js
+```

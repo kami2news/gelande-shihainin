@@ -1,5 +1,9 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v84（2026-12-05）
+<!-- ゲレンデ支配人 v85（2026-12-05）
+  v85 経済を実際のスキー場に合わせる（調べた根拠はコード内のコメントと docs/開発計画進捗表.md）：
+       1 日券の値段への敏感さ（価格弾力性）1.35 → 0.6（実際は値上げしても客はあまり減らない）。新しい・更新した索道は開業した冬 +4.1 %、約 5 年で 0。
+       料金おまかせはシーズン初めの −15〜+20 %で、ふつうの日は基準へ戻す（前は空くと 3,800 円まで下げ続けた）。飲食の原価は人件費込み（FL 比率）0.45 → 0.62。
+       評判の目標は毎年 +3.5（最大 92）→ +2（最大 75）。やさしいは資金が破産ラインに近づくと借入枠から自動で借りる。
   v84 リアル以外の難易度を調整（立地 11 × 乱数 3 × 6 シーズンを、何もしない／索道とコースを足していく の 2 通りで回して決めた）：
        S ランクの条件（利益が目標の何倍か）をふつう 3.0 → 2.2 倍・やさしい 1.6 → 2.2 倍・むずかしい 1.45 → 1.8 倍に（ふつうがむずかしいより厳しかった）。目標の伸び方を難易度ごとに（やさしい 0.6・ふつう 0.75・むずかしい 0.85 倍）。
        やさしいは利益の目標を 2 倍（何もしなくても初年 S になっていた）、むずかしいは利益の目標を 0.45 倍（ほぼ届かなかった）・リフトは築 13 年から・評判の目減りを少し緩く。
@@ -1709,7 +1713,7 @@ function locCal(s) {
 }
 
 
-const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 900, COGS: { food: 0.45, school: 0.50, lodge: 0.50 } };
+const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 900, COGS: { food: 0.62, school: 0.50, lodge: 0.50 } };  // v85 飲食は食材費＋人件費（FL 比率）。健全な店で 60 %前後、小規模店の平均は約 68 %（日本政策金融公庫 2025 年度調査からの概算）
 const ORDER = ['course', 'snowgun', 'groomer', 'restaurant', 'rental', 'school', 'parking', 'lodge', 'lights', 'shop', 'onsen'];
 
 // v72 ピクトグラム（24 の枠の線画）。1 文字の漢字のマークの代わり。キャンバスでも Path2D で同じ形を描く
@@ -2238,7 +2242,7 @@ function genDay(s, prev, idx) {
 function initForecast(s) { s.anom = 0; s.forecast = []; let prev = null; for (let i = 0; i < 4; i++) { prev = genDay(s, prev, i); s.forecast.push(prev); } }
 
 /* ---------- 目標 ---------- */
-function goalsFor(n, s) { const df = dfOf(s), k = (n - 1) * (df.gr == null ? 1 : df.gr),  /* v84 gr：目標の伸び方（難易度ごと） */ gk = 1 + 0.15 * (((s && s.gen) || 1) - 1); return { profit: Math.round((1200 + 450 * k + 40 * k * k) * (df.gp == null ? df.goal : df.gp) * gk), rep: clamp(Math.min(92, 52 + 3.5 * k) + (df.goal > 1 ? 3 : df.goal < 1 ? -3 : 0), 40, 96), visitors: Math.round((48000 + 2500 * k + 150 * k * k) * df.goal * gk) }; }
+function goalsFor(n, s) { const df = dfOf(s), k = (n - 1) * (df.gr == null ? 1 : df.gr),  /* v84 gr：目標の伸び方（難易度ごと） */ gk = 1 + 0.15 * (((s && s.gen) || 1) - 1); return { profit: Math.round((1200 + 450 * k + 40 * k * k) * (df.gp == null ? df.goal : df.gp) * gk), rep: clamp(Math.min(75, 52 + 2 * k) + (df.goal > 1 ? 3 : df.goal < 1 ? -3 : 0), 40, 96), visitors: Math.round((48000 + 2500 * k + 150 * k * k) * df.goal * gk) }; }
 function totalUp(s) { return ORDER.reduce((a, id) => a + FAC[id].up * lvOf(s, id), 0) + s.lifts.reduce((a, l) => a + liftUp(s, l), 0); }
 
 /* ---------- 状態 ---------- */
@@ -2266,7 +2270,7 @@ function newState(loc, name, mode, diff) {
   log(s, `${name}、開業準備スタート。12/1の開幕までに設備を整えよう。`, 'info');
   return s;
 }
-function startSeason(s) { finishWorks(s); payInsurance(s); lifecycle(s); s.vtally = {}; s.phase = 'season'; s.day = 0; initForecast(s); sellPass(s); log(s, `第 ${s.season} シーズン開幕！`, 'info'); }
+function startSeason(s) { s.pBase = s.cfg.price; finishWorks(s); payInsurance(s); lifecycle(s); s.vtally = {}; s.phase = 'season'; s.day = 0; initForecast(s); sellPass(s); log(s, `第 ${s.season} シーズン開幕！`, 'info'); }
 /* ---------- 索道の法定検査と大規模改修 ----------
    索道は毎年の定期検査が義務。搬器・ワイヤロープ等の大規模改修は 20 年・30 年目の節目に必要（建設費の約 15%）。
    更新（建て替え）すれば経過年数が 0に戻り、改修は不要になる。積立金があればまず充当する。 */
@@ -2315,6 +2319,13 @@ function peekRange(s, n) {
 }
 /* ---------- 1 日のシミュレーション ---------- */
 function lvOf(s, id) { return s.lv[id] == null ? FAC[id].start : s.lv[id]; }
+/* v85 新しい（更新した）索道の効果：開業した冬は来場 +4.1 %、2 年目から薄れ、約 5 年で 0（スイスのスキー場の実証研究 CRED RP45, Univ. Bern）。
+   客が増えるのは主に日帰り客。2 本同時でも +8 %まで */
+/* v85 1 日券の値段への敏感さ（価格弾力性）。前は 1.35 で、値上げすると客が大きく減った。
+   実際は値上げしても客はあまり減らない：大型スキー場の 1 日券は 4 年で約 38 %上がった（5,241 → 7,237 円、tabiris 調べ）が、長野県の延べ利用者は同じころ 569 万 → 582 万人と増えた。
+   米国の大手は 8 %の値上げで販売数が約 2 %減っただけ（弾力性 約 0.25、シーズン券）。1 日券は日帰り客が多くもう少し敏感とみて 0.6 にする */
+const PRICE_EL = 0.6;
+function liftNewF(s) { let k = 0; s.lifts.forEach(l => { if (l.cons || l.type === 'carpet') return; const a = l.age | 0; if (a < 5) k += 0.041 * (1 - a / 5); }); return 1 + Math.min(0.08, k); }
 function simulateDay(s) {
   const L = LOCS[s.loc], date = dateOf(s, s.day), info = dayInfo(date), c = s.cfg, rs = s.rental;
   const f = s.forecast[0], w = f.w, temp = f.t + modSum(s, 'temp');
@@ -2350,12 +2361,12 @@ function simulateDay(s) {
   // 需要
   const depthMult = s.depth < 20 ? 0 : s.depth < 35 ? 0.35 : s.depth < 60 ? 0.7 : 1;
   const snowF = depthMult * (0.75 + Q / 200);
-  const priceF = clamp(Math.pow(5500 / Math.max(1500, c.price), 1.35 * (1 - 0.5 * locp(L, 'inb')) * trendK(s, 'el') * (techOn(s, 'lux') ? 0.75 : 1) * (techOn(s, 'mass') ? 1.1 : 1)), 0.08, 1.6);
+  const priceF = clamp(Math.pow(5500 / Math.max(1500, c.price), PRICE_EL * (1 - 0.5 * locp(L, 'inb')) * trendK(s, 'el') * (techOn(s, 'lux') ? 0.75 : 1) * (techOn(s, 'mass') ? 1.1 : 1)), 0.08, 1.6);
   const repF = 0.55 + s.rep / 100;
   const kd = c.kids / 100, hoursF = (0.7 + 0.3 * c.hours / 7) * (techOn(s, 'dawn') ? 1.06 : 1), adF = 1 + 0.2 * (1 - Math.exp(-c.ad / 25)), parkF = 1 - c.park / 10000 * 0.7;
   const carpets = s.lifts.filter(l => l.type === 'carpet').length, carpetF = 1 + Math.min(2, carpets) * 0.03;
   const wkdF = info.tag === '平日' && knobOK(s, 'wkd') ? 1 - (c.wkd | 0) / 100 : 1; // 平日割引：平日の 1 日券を値引きして平日の客足を増やす（平日は休みを取りにくいので効きは控えめ）
-  const D0 = ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
+  const D0 = liftNewF(s) * ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
     FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
   const MKT = 7000 * L.demand * (1 + 0.3 * locp(L, 'inb')) * expF(s, 'mkt') * (techOn(s, 'pass2') ? (s.exp ? 1.3 : 1.15) : 1); // 地域の市場規模。大きくなるほど伸びが鈍る（エリア拡張・共通券で広がる）
   const pz = s.pass && s.pass.sold ? s.pass : null;
@@ -2512,6 +2523,8 @@ function advanceDay(s) {
   if (R() < 0.2 && !techOn(s, 'ai')) s.forecast[0] = genDay(s, { w: r.w }, s.day);
   tickMods(s); tickProd(s); sponsorCheck(s); checkRankUp(s);
   const len = seasonLength(s);
+  // v85 やさしいは、資金が破産ラインに近づくと借入枠の中で自動で借りる（銀行の当座貸越のように）。ほかの難易度は自分で借りる
+  if (s.diff === 'easy' && s.money < dfOf(s).bk + 500 && s.debt + 1000 <= loanLimit(s)) { loan(s, 1000); log(s, '資金が足りなくなりそうなので、借入枠から 1,000 万円を自動で借りました。', 'warn'); }
   if (s.money < dfOf(s).bk) { s.phase = 'over'; return 'over'; }
   if (s.day >= len) { finishSeason(s); return s.phase === 'over' ? 'over' : 'end'; }
   rollEvent(s, len);
@@ -3398,7 +3411,8 @@ const KNOBS = { easy: { only: ['price', 'night', 'hours', 'ad', 'groom', 'gun', 
 function knobOK(s, id) { const k = KNOBS[(s && s.diff) || 'normal'] || KNOBS.normal; return !k.no.includes(id); }
 function knobSimple(id) { return KNOBS.easy.only.includes(id); }
 // 料金おまかせ：前日の混み具合を見て 1 日券を 100 円ずつ動かす（混雑なら上げ、空いていれば下げる）
-function autoPrice(s, r) { if (!r || !r.open) return; const p = s.cfg.price; if (r.ratio > 1.12 && p < 7500) setCfg(s, 'price', p + 100); else if (r.ratio < 0.62 && p > 3800) setCfg(s, 'price', p - 100); }
+// v85 シーズン初めの値段を基準に、上は +20 %、下は −15 %まで。混めば上げ、がらがらなら下げ、ふつうの日は基準へ戻す（前は空いていると 3,800 円まで下げ続け、索道を足すほど売上が落ちていた）
+function autoPrice(s, r) { if (!r || !r.open) return; const p = s.cfg.price, b = s.pBase || p, hi = Math.min(9000, Math.round(b * 1.2 / 100) * 100), lo = Math.max(2000, Math.round(b * 0.85 / 100) * 100); if (r.ratio > 1.12 && p < hi) setCfg(s, 'price', p + 100); else if (r.ratio < 0.3 && p > lo) setCfg(s, 'price', p - 100); else if (r.ratio >= 0.45 && r.ratio <= 1 && p !== b) setCfg(s, 'price', p + (p < b ? 100 : -100)); }  // ふだんの混み具合ならシーズン初めの値段へ戻す  // 索道の使用率は実際でも平均 20 %ほど（野沢温泉 20.2 %・週末 27.3 %）。空いているだけでは下げない
 function autoRental(s) {
   if (s.phase !== 'season') return;
   const V = s.last && s.last.V ? s.last.V : Math.max(300, liftCap(s, false) * 0.4);
@@ -5235,7 +5249,7 @@ const PARAMS = [
   { grp: 'prmPrice', id: 'price', t: 'r', step: 100, label: '1 日券（昼）', fmt: v => nf(v) + ' 円',
     hint: s => { const pf = clamp(1 + (1 - s.cfg.price / 5500) * 0.8, 0.15, 1.8), sg = clamp((5500 - s.cfg.price) / 500 * 1.2, -10, 8); const l = s.last; const x = l && l.open ? (l.ratio > 1.15 ? ' ・ 前日は混雑。値上げの余地あり' : l.ratio < 0.6 ? ' ・ 前日は空いていた。値下げで集客を' : '') : ''; return `基準 5,500 円 ・ 集客 ${Math.round(pf * 100)}% ・ 満足度 ${sg >= 0 ? '+' : ''}${sg.toFixed(0)}${x}`; } },
   { grp: 'prmPrice', id: 'auto', t: 's', opts: ['自分で決める', 'おまかせ'], label: '1 日券の値付け',
-    hint: s => s.cfg.auto ? `おまかせ中：前日がリフト輸送力の 1.12倍より混んだら 100 円上げ、0.62倍より空いたら 100 円下げる（3,800〜7,500 円）。いまは ${nf(s.cfg.price)} 円` : '混み具合を見て自分で値付けする。慣れないうちは「おまかせ」が安心' },
+    hint: s => s.cfg.auto ? `おまかせ中：前日がリフト輸送力の 1.12倍より混んだら 100 円上げ、0.3倍より空いたら 100 円下げ、ふつうの日はシーズン初めの値段へ戻す（シーズン初めの −15〜+20 %）。いまは ${nf(s.cfg.price)} 円` : '混み具合を見て自分で値付けする。慣れないうちは「おまかせ」が安心' },
   { grp: 'prmPrice', id: 'wkd', t: 'r', step: 5, label: '平日割引（1 日券）', fmt: v => v ? v + '%引き' : 'なし',
     hint: s => { const w = (s.cfg.wkd | 0) / 100; if (!w) return '平日だけ 1 日券を値引きする。週末は満員でも平日がガラガラなときの打ち手'; const up = Math.pow(1 / (1 - w), 0.8); return `平日の客足 ×${up.toFixed(2)}、平日の 1 日券収入 ×${(up * (1 - w)).toFixed(2)}。食事・レンタルの売上は客足に比例して増える`; } },
   { grp: 'prmPrice', id: 'night', t: 'r', step: 100, label: 'ナイター券', fmt: v => nf(v) + ' 円',
