@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v88（2026-12-05）
+<!-- ゲレンデ支配人 v89（2026-12-05）
+  v89 リフト 1 本あたりの来場とレンタル料金を実際に近づける：始めのスキー場はペア＋T バーの 2 本（前はペア 1 本に年 5 万人で、半分近くの日が頭打ち）。
+       レンタルはセット 4,500 円（板 3,000・靴 1,500。前は 3,000 円）。需要 1100 → 950、固定費 72 → 82 万円/日、目標の出発点を 利益 1,800・評判 54・来場 52,000 に。
   v88 売店と温泉の費用を実際の業種の数字に合わせる：売店は原価 0.62・維持費 4 → 1.5 万円/日・段（小売業の平均）、温泉は維持費 7 → 3（銭湯の収支）。
        駐車場が満車で客を帰した日はログで知らせる（7 日に 1 回まで）。
   v87 圧雪車は台数とコースの広さの釣り合いで効く：1 台で一晩 約 8 ha（コース幅 40 m）。足りない割合だけ雪質の上乗せが減り、
@@ -1721,7 +1723,7 @@ function locCal(s) {
 }
 
 
-const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 1100, COGS: { food: 0.62, school: 0.50, lodge: 0.50 } };  // v86 DEM 900 → 1100：12 月前半の客足を実際に合わせて減らした分を戻す（繁忙期は輸送力で頭打ちになるので、来場は −3 %ほど）  // v85 飲食は食材費＋人件費（FL 比率）。健全な店で 60 %前後、小規模店の平均は約 68 %（日本政策金融公庫 2025 年度調査からの概算）
+const ECON = { TKY: 0.62, F_OPEN: 82, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 950, COGS: { food: 0.62, school: 0.50, lodge: 0.50 } };  // v86 DEM 900 → 1100：12 月前半の客足を実際に合わせて減らした分を戻す（繁忙期は輸送力で頭打ちになるので、来場は −3 %ほど）  // v85 飲食は食材費＋人件費（FL 比率）。健全な店で 60 %前後、小規模店の平均は約 68 %（日本政策金融公庫 2025 年度調査からの概算）  // v89 F_OPEN 72 → 82：索道 2 本とレンタル料金の見直しで利益率が 18 %まで上がったので、固定費を戻した。リアル・何もしない で赤字の期が 46 %（長野県の調査で索道部門の 43.8 %が赤字、令和 4 年度）
 const ORDER = ['course', 'snowgun', 'groomer', 'restaurant', 'rental', 'school', 'parking', 'lodge', 'lights', 'shop', 'onsen'];
 
 // v72 ピクトグラム（24 の枠の線画）。1 文字の漢字のマークの代わり。キャンバスでも Path2D で同じ形を描く
@@ -1843,13 +1845,15 @@ function liftAgeF(l) { return Math.min(2.2, 1 + Math.max(0, (l.age | 0) - 10) * 
 function liftUp(s, l) { return LIFT_TYPES[l.type].up * lmk(l).um * Math.min(1.4, 1 + Math.max(0, (l.age | 0) - 10) * 0.02) * SPD[l.spd].up * (l.on ? 1 : 0.25) * (s.cfg.hours / 7); }
 
 /* ---------- レンタルの品目 ---------- */
+/* v89 レンタル料金を実際に近づける。大手のスキーセット（板・靴・ストック）は 1 日 6,500 円・靴だけ 4,000 円（プリンスホテルズ 苗場、2025-26）。
+   ゲームの始めはローカルゲレンデなので、板 3,000＋靴 1,500＝セット 4,500 円にする（前は 2,200＋800＝3,000 円） */
 const RENT_ITEMS = [
-  { id: 'ski', brand: 'ロジニョル', model: 'ノヴァ 78', bnote: 'アトミクス製の予備板あり',    name: 'スキー板セット', note: '板・ストック',     share: 0.62, base: 2200, unit: 4.0, opt: false },
-  { id: 'board', brand: 'バートソン', model: 'カスタマ 154', bnote: 'オールラウンド型',  name: 'スノーボード',   note: '板のみ',           share: 0.38, base: 2400, unit: 4.5, opt: false },
-  { id: 'boots', brand: 'サロマン', model: 'S/プロ HV', bnote: 'ワイドフィット',  name: 'ブーツ',         note: 'サイズ別に在庫',   share: 0.85, base: 800,  unit: 2.0, opt: true },
-  { id: 'wear', brand: 'デセンテ', model: 'レンタル専用ライン RL', bnote: '撥水・防風。柄は季節替わり',   name: 'ウェア上下',     note: 'S〜XL',            share: 0.35, base: 2000, unit: 2.5, opt: true },
-  { id: 'helmet', brand: 'ジーロ', model: 'ナイン・ジュニア兼用', bnote: 'サイズ調整ダイヤル式', name: 'ヘルメット',     note: '子ども用あり',     share: 0.30, base: 600,  unit: 0.8, opt: true },
-  { id: 'goggle', brand: 'オークレイ', model: 'フライトキャビン＋ミゾノ手袋', bnote: '曇り止め加工', name: 'ゴーグル・手袋', note: 'セット',           share: 0.25, base: 500,  unit: 0.5, opt: true }
+  { id: 'ski', brand: 'ロジニョル', model: 'ノヴァ 78', bnote: 'アトミクス製の予備板あり',    name: 'スキー板セット', note: '板・ストック',     share: 0.62, base: 3000, unit: 4.0, opt: false },
+  { id: 'board', brand: 'バートソン', model: 'カスタマ 154', bnote: 'オールラウンド型',  name: 'スノーボード',   note: '板のみ',           share: 0.38, base: 3200, unit: 4.5, opt: false },
+  { id: 'boots', brand: 'サロマン', model: 'S/プロ HV', bnote: 'ワイドフィット',  name: 'ブーツ',         note: 'サイズ別に在庫',   share: 0.85, base: 1500,  unit: 2.0, opt: true },
+  { id: 'wear', brand: 'デセンテ', model: 'レンタル専用ライン RL', bnote: '撥水・防風。柄は季節替わり',   name: 'ウェア上下',     note: 'S〜XL',            share: 0.35, base: 3000, unit: 2.5, opt: true },
+  { id: 'helmet', brand: 'ジーロ', model: 'ナイン・ジュニア兼用', bnote: 'サイズ調整ダイヤル式', name: 'ヘルメット',     note: '子ども用あり',     share: 0.30, base: 1000,  unit: 0.8, opt: true },
+  { id: 'goggle', brand: 'オークレイ', model: 'フライトキャビン＋ミゾノ手袋', bnote: '曇り止め加工', name: 'ゴーグル・手袋', note: 'セット',           share: 0.25, base: 800,  unit: 0.5, opt: true }
 ];
 
 /* ---------- 索道メーカー（機種ごとに価格・維持費・故障率・シェアが違う） ----------
@@ -1996,7 +2000,7 @@ const GROOM = [{ n: '軽め', q: -6, fuel: -2 }, { n: '標準', q: 0, fuel: 0 },
 const GUNMODE = [{ n: '停止' }, { n: '自動' }, { n: 'フル稼働' }];
 function setCfg(s, k, v) { const d = CFG_DEF[k]; if (!d) return; s.cfg[k] = clamp(Math.round(v), d[0], d[1]); }
 function defaultCfg() { const o = {}; Object.keys(CFG_DEF).forEach(k => { o[k] = CFG_DEF[k][2]; }); return o; }
-function defaultRental() { return { stock: { ski: 150, board: 90, boots: 220, wear: 100, helmet: 80, goggle: 80 }, price: { ski: 2200, board: 2400, boots: 800, wear: 2000, helmet: 600, goggle: 500 }, maint: 1, brand: { ski: 0, board: 0, boots: 0, wear: 0, helmet: 0, goggle: 0 } }; }
+function defaultRental() { return { stock: { ski: 150, board: 90, boots: 220, wear: 100, helmet: 80, goggle: 80 }, price: { ski: 3000, board: 3200, boots: 1500, wear: 3000, helmet: 1000, goggle: 800 }, maint: 1, brand: { ski: 0, board: 0, boots: 0, wear: 0, helmet: 0, goggle: 0 } }; }
 
 const CAMPS = [
   { id: 'illum', name: 'イルミネーション', cost: 150, cool: 20, desc: '7 日間、ナイター需要 +25%・宿泊 +10%',
@@ -2257,16 +2261,21 @@ function genDay(s, prev, idx) {
 function initForecast(s) { s.anom = 0; s.forecast = []; let prev = null; for (let i = 0; i < 4; i++) { prev = genDay(s, prev, i); s.forecast.push(prev); } }
 
 /* ---------- 目標 ---------- */
-function goalsFor(n, s) { const df = dfOf(s), k = (n - 1) * (df.gr == null ? 1 : df.gr),  /* v84 gr：目標の伸び方（難易度ごと） */ gk = 1 + 0.15 * (((s && s.gen) || 1) - 1); return { profit: Math.round((1200 + 450 * k + 40 * k * k) * (df.gp == null ? df.goal : df.gp) * gk), rep: clamp(Math.min(72, 50 + 2 * k) + (df.goal > 1 ? 3 : df.goal < 1 ? -3 : 0), 40, 96), visitors: Math.round((48000 + 2500 * k + 150 * k * k) * df.goal * gk) }; }
+/* v89 目標の出発点。索道が 2 本になり混雑が減って評判が上がりやすく、来場も増えたぶん上げた（前は 利益 1,200・評判 50・来場 48,000） */
+const GOAL0 = { p: 1800, r: 54, v: 52000 };
+function goalsFor(n, s) { const df = dfOf(s), k = (n - 1) * (df.gr == null ? 1 : df.gr),  /* v84 gr：目標の伸び方（難易度ごと） */ gk = 1 + 0.15 * (((s && s.gen) || 1) - 1); return { profit: Math.round((GOAL0.p + 500 * k + 40 * k * k) * (df.gp == null ? df.goal : df.gp) * gk), rep: clamp(Math.min(GOAL0.r + 22, GOAL0.r + 2 * k) + (df.goal > 1 ? 3 : df.goal < 1 ? -3 : 0), 40, 96), visitors: Math.round((GOAL0.v + 3000 * k + 150 * k * k) * df.goal * gk) }; }
 function totalUp(s) { return ORDER.reduce((a, id) => a + FAC[id].up * lvOf(s, id), 0) + s.lifts.reduce((a, l) => a + liftUp(s, l), 0); }
 
 /* ---------- 状態 ---------- */
+/* v89 始めのスキー場はペアリフト＋T バーの 2 本。長野県は営業 87 スキー場に索道 511 基（1 か所 平均 約 6 基、平成 24 年度）で、
+   リフト 1 基あたりの利用者は年 1〜3 万人ほど。前はペア 1 本に年 5 万人が来て、3〜5 割の日が索道で頭打ちだった（実際の使用率は野沢温泉で平均 20.2 %） */
+const START2 = 'tbar';
 function newState(loc, name, mode, diff) {
   const L = LOCS[loc];
   const s = {
     v: 2, name, loc, season: 1, startYear: 2026, phase: 'pre', day: 0,
     money: L.money, debt: 0, rep: 35, lv: {}, depth: L.snow0, fresh: 0,
-    cfg: defaultCfg(), rental: defaultRental(), lifts: [{ id: 1, type: 'pair', mv: 1, on: true, spd: 1, down: 0, age: (DIFF[diff] || DIFF.normal).age }], nextLift: 2,
+    cfg: defaultCfg(), rental: defaultRental(), lifts: [{ id: 1, type: 'pair', mv: 1, on: true, spd: 1, down: 0, age: (DIFF[diff] || DIFF.normal).age }, { id: 2, type: START2, mv: 1, on: true, spd: 1, down: 0, age: (DIFF[diff] || DIFF.normal).age + 4 }], nextLift: 3,
     forecast: [], mods: [], cool: {}, log: [], hist: [], last: null, history: [], result: null,
     pendingEvent: null, evCool: 0, anom: 0,
     stats: { visitors: 0, revenue: 0, cost: 0, best: 0, bestDay: '', closed: 0, capex: 0, loan: 0, m0: L.money, m0v: 2 },

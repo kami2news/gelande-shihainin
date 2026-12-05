@@ -39,11 +39,11 @@ function run(diff, loc, pol, sd, seasons = 6) {
 }
 const diffs = (CFG.diffs), locs = Object.keys(E.LOCS), pols = (CFG.pols), seeds = CFG.seeds;
 for (const pol of pols) for (const diff of diffs) {
-  let gok = [0, 0, 0], gn = 0, over = 0, runs = 0, rk = { S: 0, A: 0, B: 0, C: 0, D: 0 }, prof = [0, 0, 0, 0, 0, 0], pn = [0, 0, 0, 0, 0, 0], money6 = [], first = [];
-  for (const loc of locs) for (let sd = 1; sd <= seeds; sd++) { const o = run(diff, loc, pol, sd); runs++; if (o.over) { over++; if (CFG.trace) OUT.push('  破産 '+diff+' '+loc+' seed'+sd+' 期'+o.over+' 資金推移 '+o.map(x=>Math.round(x.money)+'('+x.profit+')').join(' ')); } o.forEach((x, i) => { x.g.forEach((v, j) => gok[j] += v); gn++; rk[x.rank] = (rk[x.rank] || 0) + 1; prof[i] += x.profit; pn[i]++; }); if (!o.over) money6.push(o[o.length - 1].money); first.push(o[0].rank); }
+  let negN = 0, gok = [0, 0, 0], gn = 0, over = 0, runs = 0, rk = { S: 0, A: 0, B: 0, C: 0, D: 0 }, prof = [0, 0, 0, 0, 0, 0], pn = [0, 0, 0, 0, 0, 0], money6 = [], first = [];
+  for (const loc of locs) for (let sd = 1; sd <= seeds; sd++) { const o = run(diff, loc, pol, sd); runs++; if (o.over) { over++; if (CFG.trace) OUT.push('  破産 '+diff+' '+loc+' seed'+sd+' 期'+o.over+' 資金推移 '+o.map(x=>Math.round(x.money)+'('+x.profit+')').join(' ')); } o.forEach((x, i) => { if (x.profit < 0) negN = (negN||0) + 1; x.g.forEach((v, j) => gok[j] += v); gn++; rk[x.rank] = (rk[x.rank] || 0) + 1; prof[i] += x.profit; pn[i]++; }); if (!o.over) money6.push(o[o.length - 1].money); first.push(o[0].rank); }
   const tot = Object.values(rk).reduce((a, b) => a + b, 0), pct = k => Math.round(rk[k] / tot * 100);
   money6.sort((a, b) => a - b);
-  OUT.push(`${pol.padEnd(4)} ${diff.padEnd(6)} 破産 ${String(Math.round(over / runs * 100)).padStart(3)}%  ランク S${pct('S')} A${pct('A')} B${pct('B')} C${pct('C')} D${pct('D')}  1期目 ${['S','A','B','C','D'].map(k=>k+first.filter(x=>x===k).length).join(' ')}  利益(万) ${prof.map((p, i) => pn[i] ? Math.round(p / pn[i]) : '-').join('/')}  6期後資金 中央 ${money6.length ? Math.round(money6[money6.length >> 1]) : '-'}  達成率 利益${Math.round(gok[0]/gn*100)}% 評判${Math.round(gok[1]/gn*100)}% 来場${Math.round(gok[2]/gn*100)}%`);
+  OUT.push(`${pol.padEnd(4)} ${diff.padEnd(6)} 破産 ${String(Math.round(over / runs * 100)).padStart(3)}%  ランク S${pct('S')} A${pct('A')} B${pct('B')} C${pct('C')} D${pct('D')}  1期目 ${['S','A','B','C','D'].map(k=>k+first.filter(x=>x===k).length).join(' ')}  利益(万) ${prof.map((p, i) => pn[i] ? Math.round(p / pn[i]) : '-').join('/')}  6期後資金 中央 ${money6.length ? Math.round(money6[money6.length >> 1]) : '-'}  赤字期 ${Math.round(negN/gn*100)}%  達成率 利益${Math.round(gok[0]/gn*100)}% 評判${Math.round(gok[1]/gn*100)}% 来場${Math.round(gok[2]/gn*100)}%`);
 }
 
 return OUT.join('\n');}
