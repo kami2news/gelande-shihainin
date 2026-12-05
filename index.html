@@ -1,5 +1,9 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v85（2026-12-05）
+<!-- ゲレンデ支配人 v86（2026-12-05）
+  v86 雪と季節を実際に合わせる（根拠はコード内のコメントと docs/開発計画進捗表.md）：
+       月ごとの客足を長野県の統計（12 月 12〜14 %・1 月 32〜33 %・2 月 32〜36 %・3 月 20〜21 %）に合わせ、12 月前半はほとんど客が来ないように。
+       暖冬の年は開幕時の積雪が少なくなる。造雪しない場合の積雪（＝まわりのスキー場）を並べて追い、まわりより滑れる日は客が集まる（最大 +45 %）。
+       造雪機の維持費は 1 段 7 → 2 万円/日（電気代は動かした日だけ）。料金おまかせが値下げするのは輸送力の 0.12 倍を割ったときだけ。評判の目標は 50 から（最大 72）。
   v85 経済を実際のスキー場に合わせる（調べた根拠はコード内のコメントと docs/開発計画進捗表.md）：
        1 日券の値段への敏感さ（価格弾力性）1.35 → 0.6（実際は値上げしても客はあまり減らない）。新しい・更新した索道は開業した冬 +4.1 %、約 5 年で 0。
        料金おまかせはシーズン初めの −15〜+20 %で、ふつうの日は基準へ戻す（前は空くと 3,800 円まで下げ続けた）。飲食の原価は人件費込み（FL 比率）0.45 → 0.62。
@@ -1713,7 +1717,7 @@ function locCal(s) {
 }
 
 
-const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 900, COGS: { food: 0.62, school: 0.50, lodge: 0.50 } };  // v85 飲食は食材費＋人件費（FL 比率）。健全な店で 60 %前後、小規模店の平均は約 68 %（日本政策金融公庫 2025 年度調査からの概算）
+const ECON = { TKY: 0.62, F_OPEN: 72, F_CLOSED: 36, VAR: 0.10, UPK: 1.0, DEM: 1100, COGS: { food: 0.62, school: 0.50, lodge: 0.50 } };  // v86 DEM 900 → 1100：12 月前半の客足を実際に合わせて減らした分を戻す（繁忙期は輸送力で頭打ちになるので、来場は −3 %ほど）  // v85 飲食は食材費＋人件費（FL 比率）。健全な店で 60 %前後、小規模店の平均は約 68 %（日本政策金融公庫 2025 年度調査からの概算）
 const ORDER = ['course', 'snowgun', 'groomer', 'restaurant', 'rental', 'school', 'parking', 'lodge', 'lights', 'shop', 'onsen'];
 
 // v72 ピクトグラム（24 の枠の線画）。1 文字の漢字のマークの代わり。キャンバスでも Path2D で同じ形を描く
@@ -1739,12 +1743,12 @@ const FAC = {
     val: [0.6, 0.75, 0.86, 0.96, 1.05, 1.14, 1.28, 1.45, 1.65, 1.82, 1.98],
     eff: l => `集客力 ×${FAC.course.val[l].toFixed(2)}`,
     note: 'コースが多いほど遠くからも人が来る。満足度も上がる。' },
-  snowgun: { k: '雪', name: '造雪機', max: 8, start: 1, up: 7,
+  snowgun: { k: '雪', name: '造雪機', max: 8, start: 1, up: 2,  // v86 維持費 7 → 2 万円/日・段。造雪の費用の大半は動かした日の電気代（奥神鍋で電気代・保守費あわせて 1 シーズン約 2,000 万円）
     cost: [500, 900, 1500, 2200, 3200, 4500, 6500, 9000],
     names: ['なし', '造雪機 2 台（ヤンキ HP-2）', '造雪機 4 台（ヤンキ HP-4）', '造雪機 8 台（テクノ・アルパカ）', '造雪機 12 台（デマクレンコ風 DX）', '全面造雪システム（テクノ・アルパカ 自動制御）', '造雪機 20 台（全山ネットワーク）', '造雪機 30 台＋水循環', '全山完全造雪＋夜間運転'],
     val: [0, 2.5, 5, 8, 11, 15, 19, 24, 30],
     eff: l => `造雪 ${FAC.snowgun.val[l]} cm/日（−2 ℃以下）`,
-    note: '氷点下の日に自動で雪をつくる。電気代がかかる。' },
+    note: '氷点下の日に自動で雪をつくる。電気代は動かした日だけかかる。雪の少ない冬に開けられる日が増え、まわりが雪不足の日は客が集まる。豪雪地では元が取りにくい。' },
   groomer: { k: '圧', name: '圧雪車', max: 8, start: 1, up: 11,
     cost: [600, 1000, 1600, 2400, 3600, 5000, 7000, 9500],
     names: ['なし', '圧雪車 1 台（ピステンボーリー 400）', '圧雪車 2 台（ピステンボーリー 400）', '圧雪車 3 台（ピステンボーリー 600）', '圧雪車 4 台＋GPS（プリノス ライトウルフ）', '圧雪車 5 台＋自動化（プリノス ライトウルフ）', '圧雪車 6 台＋ウインチ車', '圧雪車 8 台＋自動運転', '圧雪車 10 台＋AI最適化'],
@@ -2208,15 +2212,22 @@ function dayInfo(date) {
   else if (dow === 5) { tag = '平日'; f = 0.62; }
   else { tag = '平日'; f = 0.48; }
   let sm;
-  if (m === 12) sm = d < 15 ? 0.75 : d < 25 ? 0.88 : 0.97;
+  /* v86 月ごとの客足。長野県の統計で 12〜3 月の延べ利用者は 12 月 12〜14 %、1 月 32〜33 %、2 月 32〜36 %、3 月 20〜21 %（平成 21-22 年・令和 5-6 年）。
+     12 月の前半は雪を待って客がほとんど来ない。年末年始（f 1.9）で 12 月の数字が立つ */
+  if (m === 12) sm = d < 15 ? 0.16 : d < 25 ? 0.4 : 0.97;
   else if (m === 1) sm = d <= 10 ? 1.15 : 1.05;
-  else if (m === 2) sm = d > 20 ? 1.07 : 1.15;
-  else sm = 0.9 - 0.5 * (d / 31);
+  else if (m === 2) sm = d > 20 ? 1.16 : 1.28;
+  else sm = 0.82 - 0.5 * (d / 31);
   return { tag, f, sm };
 }
 
 /* ---------- 天気 ---------- */
-function newClimate(s) {
+/* v86 開幕（12/1）の積雪は、その冬の気温と降雪で変わる。暖冬の年は根雪が遅れ、オープンが遅れる
+   （長野県：令和元-2 年は「暖冬の影響で降雪が少なく、オープンが遅れたり、一部滑走不可のスキー場が多く」12 月の利用者 −12.7 %。
+   新潟県：令和 7-8 年は暖冬・少雪で営業開始が遅れ、営業日数 94.1 %） */
+function snowStart(s) { const L = LOCS[s.loc]; s.depth = Math.round(L.snow0 * (0.8 + R() * 0.4) * clamp(1 - 0.3 * (s.yrT || 0), 0.4, 1.5) * (s.yrW || 1)); s.ndepth = s.depth; s.scarOn = 0; }
+function newClimate(s) { newClimate0(s); if (s.phase !== 'green') snowStart(s); }
+function newClimate0(s) {
   newMarket(s); tickTrends(s);
   if (s.scn) { const sc = scnOf(s.scn.id), c = sc && sc.climate && sc.climate[Math.min(s.season - 1, sc.climate.length - 1)]; if (c) { s.yrT = Math.round((c[0] + gauss() * 0.15) * 10) / 10; s.yrW = Math.round((c[1] + gauss() * 0.03) * 100) / 100; return; } }
   s.yrT = Math.round((clamp(gauss() * 0.8, -1.8, 1.8) + trendSum(s, 'temp')) * 10) / 10; s.yrW = Math.round(clamp(1 + gauss() * 0.09, 0.8, 1.2) * trendK(s, 'snow') * 100) / 100;
@@ -2242,7 +2253,7 @@ function genDay(s, prev, idx) {
 function initForecast(s) { s.anom = 0; s.forecast = []; let prev = null; for (let i = 0; i < 4; i++) { prev = genDay(s, prev, i); s.forecast.push(prev); } }
 
 /* ---------- 目標 ---------- */
-function goalsFor(n, s) { const df = dfOf(s), k = (n - 1) * (df.gr == null ? 1 : df.gr),  /* v84 gr：目標の伸び方（難易度ごと） */ gk = 1 + 0.15 * (((s && s.gen) || 1) - 1); return { profit: Math.round((1200 + 450 * k + 40 * k * k) * (df.gp == null ? df.goal : df.gp) * gk), rep: clamp(Math.min(75, 52 + 2 * k) + (df.goal > 1 ? 3 : df.goal < 1 ? -3 : 0), 40, 96), visitors: Math.round((48000 + 2500 * k + 150 * k * k) * df.goal * gk) }; }
+function goalsFor(n, s) { const df = dfOf(s), k = (n - 1) * (df.gr == null ? 1 : df.gr),  /* v84 gr：目標の伸び方（難易度ごと） */ gk = 1 + 0.15 * (((s && s.gen) || 1) - 1); return { profit: Math.round((1200 + 450 * k + 40 * k * k) * (df.gp == null ? df.goal : df.gp) * gk), rep: clamp(Math.min(72, 50 + 2 * k) + (df.goal > 1 ? 3 : df.goal < 1 ? -3 : 0), 40, 96), visitors: Math.round((48000 + 2500 * k + 150 * k * k) * df.goal * gk) }; }
 function totalUp(s) { return ORDER.reduce((a, id) => a + FAC[id].up * lvOf(s, id), 0) + s.lifts.reduce((a, l) => a + liftUp(s, l), 0); }
 
 /* ---------- 状態 ---------- */
@@ -2296,7 +2307,7 @@ function lifecycle(s) {
 function nextSeason(s) {
   const L = LOCS[s.loc];
   finishWorks(s); s.season++; s.startYear = 2026 + s.season - 1; s.phase = 'pre'; s.day = 0;
-  s.depth = Math.round(L.snow0 * (0.8 + R() * 0.4)); s.fresh = 0; s.rep = clamp(s.rep * dfOf(s).decay, 0, 100);
+  s.fresh = 0; s.rep = clamp(s.rep * dfOf(s).decay, 0, 100);
   s.mods = []; s.cool = {}; s.hist = []; s.rhist = []; s.last = null; s.result = null; s.pendingEvent = null; s.evCool = 0;
   newClimate(s); ensureMgmt(s); s.spons = []; s.sponsPaid = []; s.pass = null; s.lifts.forEach(l => { l.age = (l.age | 0) + 1; });
   s.stats = { visitors: 0, revenue: 0, cost: 0, best: 0, bestDay: '', closed: 0, capex: 0, loan: 0, m0: s.money, m0v: 2 };
@@ -2326,6 +2337,11 @@ function lvOf(s, id) { return s.lv[id] == null ? FAC[id].start : s.lv[id]; }
    米国の大手は 8 %の値上げで販売数が約 2 %減っただけ（弾力性 約 0.25、シーズン券）。1 日券は日帰り客が多くもう少し敏感とみて 0.6 にする */
 const PRICE_EL = 0.6;
 function liftNewF(s) { let k = 0; s.lifts.forEach(l => { if (l.cons || l.type === 'carpet') return; const a = l.age | 0; if (a < 5) k += 0.041 * (1 - a / 5); }); return 1 + Math.min(0.08, k); }
+/* v86 雪の少ない日は、滑れるスキー場に客が集まる。まわりのスキー場（自然の積雪 s.ndepth）より滑れる状態がよいほど客が増える。
+   長野県の 2015 年末年始は雪不足で県全体 −16.9 %だったが、一部のコースを開けた開田高原マイアは +47.4 %、上部を開けたつがいけ高原は +13.8 %（トラベルボイス）。
+   新潟県の令和元年度も「オープンが行えたスキー場に利用客が集中」。まわりにも造雪するところはあるので、効きは最大 +45 % */
+function depthMulOf(d) { return d < 20 ? 0 : d < 35 ? 0.35 : d < 60 ? 0.7 : 1; }
+function scarF(s, mine) { const nd = s.ndepth == null ? s.depth : s.ndepth; return 1 + 0.45 * Math.max(0, mine - depthMulOf(nd)); }
 function simulateDay(s) {
   const L = LOCS[s.loc], date = dateOf(s, s.day), info = dayInfo(date), c = s.cfg, rs = s.rental;
   const f = s.forecast[0], w = f.w, temp = f.t + modSum(s, 'temp');
@@ -2337,11 +2353,12 @@ function simulateDay(s) {
   let melt = 0;
   if (temp > 0) melt = temp * 1.8 + (w === 'rain' ? 6 : 0) + (w === 'clear' ? 1.5 : 0);
   else if (temp > -2 && (w === 'clear' || w === 'fine')) melt = 0.5;
-  const gl = s.lv.snowgun;
+  const gl = s.lv.snowgun;  // v86 ふつうの造雪は積雪 100 cmまで（下地ができたら止める。前は 160 cmで、雪の多い山でも電気代がかかり続けた）
   let made = 0, running = false;
   const gMax = c.gun === 2, gOn = c.gun >= 1;
-  if (gl > 0 && gOn && temp <= (gMax ? -1 : -2) + (techOn(s, 'gun') ? 1 : 0) + (techOn(s, 'factory') ? 3 : 0) && s.depth < (gMax ? 260 : 160)) { running = true; made = FAC.snowgun.val[gl] * clamp((-temp - 1) / 4, 0.5, 1.5) * (gMax ? 1.35 : 1) * (techOn(s, 'factory') ? 1.25 : 1); }
+  if (gl > 0 && gOn && temp <= (gMax ? -1 : -2) + (techOn(s, 'gun') ? 1 : 0) + (techOn(s, 'factory') ? 3 : 0) && s.depth < (gMax ? 260 : 100)) { running = true; made = FAC.snowgun.val[gl] * clamp((-temp - 1) / 4, 0.5, 1.5) * (gMax ? 1.35 : 1) * (techOn(s, 'factory') ? 1.25 : 1); }
   s.depth = clamp(s.depth * 0.994 + snowfall + made - melt, 0, 400);
+  s.ndepth = clamp((s.ndepth == null ? s.depth : s.ndepth) * 0.994 + snowfall - melt, 0, 400);  // v86 造雪しない場合の積雪（まわりのスキー場の目安）
   s.fresh = snowfall >= 8 ? 1 : s.fresh * 0.4;
 
   const gq = FAC.groomer.val[s.lv.groomer] + (s.lv.groomer > 0 ? GROOM[c.groom].q : 0) + (s.lv.groomer > 0 ? staffFx(s, 'groom') : 0);
@@ -2359,8 +2376,8 @@ function simulateDay(s) {
   });
 
   // 需要
-  const depthMult = s.depth < 20 ? 0 : s.depth < 35 ? 0.35 : s.depth < 60 ? 0.7 : 1;
-  const snowF = depthMult * (0.75 + Q / 200);
+  const depthMult = depthMulOf(s.depth);
+  const scar = open ? scarF(s, depthMult) : 1, snowF = depthMult * (0.75 + Q / 200) * scar;
   const priceF = clamp(Math.pow(5500 / Math.max(1500, c.price), PRICE_EL * (1 - 0.5 * locp(L, 'inb')) * trendK(s, 'el') * (techOn(s, 'lux') ? 0.75 : 1) * (techOn(s, 'mass') ? 1.1 : 1)), 0.08, 1.6);
   const repF = 0.55 + s.rep / 100;
   const kd = c.kids / 100, hoursF = (0.7 + 0.3 * c.hours / 7) * (techOn(s, 'dawn') ? 1.06 : 1), adF = 1 + 0.2 * (1 - Math.exp(-c.ad / 25)), parkF = 1 - c.park / 10000 * 0.7;
@@ -2480,7 +2497,7 @@ function simulateDay(s) {
 
   const r = {
     day: s.day, label: dlabel(date), tag: info.tag, w, temp: Math.round(temp * 10) / 10, depth: s.depth, Q, D, V, dayV, nightV, ratio, open,
-    passV, lc, lcNominal, access, snowfall, made, melt, running, sat, guests,
+    passV, lc, lcNominal, access, snowfall, made, melt, running, sat, guests, scar, nd: Math.round(s.ndepth),
     rent: { R0, Rs: Rg, acc: Rs, lost: lostR, items, rev: rental, cost: rentCost },
     rev: { ticket, night, park, food, rental, school, lodge, shop, onsen, spons }, costs: { ops, upk, power, ad, other },
     revenue: rev, costT: cost, profit
@@ -2493,6 +2510,8 @@ function simulateDay(s) {
   // 記録
   broke.forEach(m => log(s, `故障：${m}`, 'bad'));
   if (incident) log(s, 'コース内で事故が発生。対応に追われた（評判 −3）。', 'bad');
+  if (scar > 1.05 && !s.scarOn) log(s, `まわりのスキー場は雪不足（造雪なしなら積雪 ${Math.floor(s.ndepth)} cm）。滑れるこちらに客が集まっている（客足 +${Math.round((scar - 1) * 100)}%）。`, 'good');
+  s.scarOn = scar > 1.05 ? 1 : 0;
   if (!open && (s.day === 0 || !(s.hist[s.hist.length - 2] && !s.hist[s.hist.length - 2].open))) log(s, `積雪不足で休業（${Math.round(s.depth)} cm）。`, 'bad');
   else if (snowfall >= 25) log(s, `まとまった降雪、+${Math.round(snowfall)} cm。`, 'good');
   else if (ratio > 1.5 && open && lc > 0) log(s, `リフト待ちが長蛇の列。需要は輸送力の${ratio.toFixed(1)}倍。`, 'warn');
@@ -3412,7 +3431,7 @@ function knobOK(s, id) { const k = KNOBS[(s && s.diff) || 'normal'] || KNOBS.nor
 function knobSimple(id) { return KNOBS.easy.only.includes(id); }
 // 料金おまかせ：前日の混み具合を見て 1 日券を 100 円ずつ動かす（混雑なら上げ、空いていれば下げる）
 // v85 シーズン初めの値段を基準に、上は +20 %、下は −15 %まで。混めば上げ、がらがらなら下げ、ふつうの日は基準へ戻す（前は空いていると 3,800 円まで下げ続け、索道を足すほど売上が落ちていた）
-function autoPrice(s, r) { if (!r || !r.open) return; const p = s.cfg.price, b = s.pBase || p, hi = Math.min(9000, Math.round(b * 1.2 / 100) * 100), lo = Math.max(2000, Math.round(b * 0.85 / 100) * 100); if (r.ratio > 1.12 && p < hi) setCfg(s, 'price', p + 100); else if (r.ratio < 0.3 && p > lo) setCfg(s, 'price', p - 100); else if (r.ratio >= 0.45 && r.ratio <= 1 && p !== b) setCfg(s, 'price', p + (p < b ? 100 : -100)); }  // ふだんの混み具合ならシーズン初めの値段へ戻す  // 索道の使用率は実際でも平均 20 %ほど（野沢温泉 20.2 %・週末 27.3 %）。空いているだけでは下げない
+function autoPrice(s, r) { if (!r || !r.open) return; const p = s.cfg.price, b = s.pBase || p, hi = Math.min(9000, Math.round(b * 1.2 / 100) * 100), lo = Math.max(2000, Math.round(b * 0.85 / 100) * 100); if (r.ratio > 1.12 && p < hi) setCfg(s, 'price', p + 100); else if (r.ratio < 0.12 && p > lo) setCfg(s, 'price', p - 100); else if (r.ratio >= 0.2 && r.ratio <= 1 && p !== b) setCfg(s, 'price', p + (p < b ? 100 : -100)); }  // ふだんの混み具合ならシーズン初めの値段へ戻す  // 索道の使用率は実際でも平均 20 %ほど（野沢温泉 20.2 %・週末 27.3 %）。空いているだけでは下げない。v86 平日の 0.2〜0.3 倍はふつうなので、下げるのは 0.12 倍を割ったときだけ（前は 0.3 倍で、索道を足すと値下がりして元が取れなかった）
 function autoRental(s) {
   if (s.phase !== 'season') return;
   const V = s.last && s.last.V ? s.last.V : Math.max(300, liftCap(s, false) * 0.4);
@@ -5249,7 +5268,7 @@ const PARAMS = [
   { grp: 'prmPrice', id: 'price', t: 'r', step: 100, label: '1 日券（昼）', fmt: v => nf(v) + ' 円',
     hint: s => { const pf = clamp(1 + (1 - s.cfg.price / 5500) * 0.8, 0.15, 1.8), sg = clamp((5500 - s.cfg.price) / 500 * 1.2, -10, 8); const l = s.last; const x = l && l.open ? (l.ratio > 1.15 ? ' ・ 前日は混雑。値上げの余地あり' : l.ratio < 0.6 ? ' ・ 前日は空いていた。値下げで集客を' : '') : ''; return `基準 5,500 円 ・ 集客 ${Math.round(pf * 100)}% ・ 満足度 ${sg >= 0 ? '+' : ''}${sg.toFixed(0)}${x}`; } },
   { grp: 'prmPrice', id: 'auto', t: 's', opts: ['自分で決める', 'おまかせ'], label: '1 日券の値付け',
-    hint: s => s.cfg.auto ? `おまかせ中：前日がリフト輸送力の 1.12倍より混んだら 100 円上げ、0.3倍より空いたら 100 円下げ、ふつうの日はシーズン初めの値段へ戻す（シーズン初めの −15〜+20 %）。いまは ${nf(s.cfg.price)} 円` : '混み具合を見て自分で値付けする。慣れないうちは「おまかせ」が安心' },
+    hint: s => s.cfg.auto ? `おまかせ中：前日がリフト輸送力の 1.12倍より混んだら 100 円上げ、0.12倍より空いたら 100 円下げ、ふつうの日はシーズン初めの値段へ戻す（シーズン初めの −15〜+20 %）。いまは ${nf(s.cfg.price)} 円` : '混み具合を見て自分で値付けする。慣れないうちは「おまかせ」が安心' },
   { grp: 'prmPrice', id: 'wkd', t: 'r', step: 5, label: '平日割引（1 日券）', fmt: v => v ? v + '%引き' : 'なし',
     hint: s => { const w = (s.cfg.wkd | 0) / 100; if (!w) return '平日だけ 1 日券を値引きする。週末は満員でも平日がガラガラなときの打ち手'; const up = Math.pow(1 / (1 - w), 0.8); return `平日の客足 ×${up.toFixed(2)}、平日の 1 日券収入 ×${(up * (1 - w)).toFixed(2)}。食事・レンタルの売上は客足に比例して増える`; } },
   { grp: 'prmPrice', id: 'night', t: 'r', step: 100, label: 'ナイター券', fmt: v => nf(v) + ' 円',
@@ -5271,7 +5290,7 @@ const PARAMS = [
   { grp: 'prmOps', id: 'groom', t: 's', opts: GROOM.map(g => g.n), label: '圧雪の強さ',
     hint: s => s.lv.groomer > 0 ? `雪質 ${GROOM[s.cfg.groom].q >= 0 ? '+' : ''}${GROOM[s.cfg.groom].q}、圧雪車の燃料費 ${GROOM[s.cfg.groom].fuel >= 0 ? '+' : ''}${GROOM[s.cfg.groom].fuel * s.lv.groomer} 万円/日` : '圧雪車を導入すると効果が出ます' },
   { grp: 'prmOps', id: 'gun', t: 's', opts: GUNMODE.map(g => g.n), label: '造雪の方針',
-    hint: s => s.lv.snowgun > 0 ? ['造雪しない。電気代はかからない。', '−2 ℃以下の日に、積雪 160 cmまでつくる。', '−1 ℃以下でも、積雪 260 cmまで。造雪量 +35%、電気代 +60%。'][s.cfg.gun] : '造雪機を導入すると効果が出ます' },
+    hint: s => s.lv.snowgun > 0 ? ['造雪しない。電気代はかからない。', '−2 ℃以下の日に、積雪 100 cmまでつくる。', '−1 ℃以下でも、積雪 260 cmまで。造雪量 +35%、電気代 +60%。'][s.cfg.gun] : '造雪機を導入すると効果が出ます' },
   { grp: 'prmOps', id: 'staff', t: 's', opts: STAFF.map(g => g.n), label: 'スタッフ配置',
     hint: s => `人件費 ×${STAFF[s.cfg.staff].cost.toFixed(2)}、満足度 ${STAFF[s.cfg.staff].sat >= 0 ? '+' : ''}${STAFF[s.cfg.staff].sat}、事故の確率 1 日${(STAFF[s.cfg.staff].inc * 100).toFixed(1)}%（吹雪の日は 2倍）` },
   { grp: 'prmOps', id: 'reserve', t: 'r', step: 5, label: '更新積立（利益の割合）', fmt: v => v ? v + '%' : '積み立てない',

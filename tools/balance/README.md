@@ -21,4 +21,14 @@ Playwright（Chromium）が要る。_s.html はコミットしない。
 python3 mks.py
 DIFF=normal node runroi.js                       # 施設を 1 段・索道を足したとき、4 シーズン平均で営業利益がどれだけ変わり何期で回収できるか
 LOCS=ng_karui,niigata ONLY=snowgun node runroi.js
+NOAUTO=1 ONLY=pair node runroi.js               # 料金おまかせを切って比べる
+```
+
+投資した側としない側で天気の乱数をそろえてから比べる（v86 から。前は工事費の超過判定で乱数がずれ、1 立地の結果が ±1,500 万円ぶれていた）。
+
+## 雪と月ごとの客足を見る
+
+```
+GL=0,1,3 node runsnow.js                 # 造雪機の段ごとに、休業日・雪の薄い日・初営業日・来場・暖冬の年の利益
+LOCS=nagano,niigata GL=1 node runmon.js  # 12〜3 月の来場の割合と、12/1・12/15・12/31・1/30 の積雪
 ```
