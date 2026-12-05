@@ -1,0 +1,16 @@
+# 難易度のバランス確認
+
+立地 11 か所 × 乱数 3 通り × 6 シーズンを、2 通りの遊び方で自動で回して、破産率・ランク・利益・目標の達成率を出す。
+
+- `idle`：何もしない（できごとは最初に選べる答えを選ぶ）
+- `lift`：資金に余裕があれば索道（クワッド→ペア）・コース・造雪・圧雪を足す。料金おまかせが使える難易度では使う
+- `smart`・`play`：施設を順に増やす（比較用）
+
+```
+python3 mks.py          # index.html から計測用の _s.html を作る（エンジンを window.__E に出す）
+node runsim.js          # 既定：DIFFS=easy,normal,hard,real POLS=idle,play SEEDS=3
+POLS=idle,lift SEEDS=3 node runsim.js
+OVER='{"normal":{"sK":2.2}}' node runsim.js   # 難易度の値を試しに変えて回す
+```
+
+Playwright（Chromium）が要る。_s.html はコミットしない。
