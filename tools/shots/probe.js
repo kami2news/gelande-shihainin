@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+module.exports.open=async(vw=1280,vh=800)=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await (await b.newContext({viewport:{width:vw,height:vh}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.route('http://game.local/**',r=>{const u=new URL(r.request().url());let f=u.pathname==='/'?'/game.html':u.pathname;f=f.startsWith('/three/')?path.join(__dirname,'node_modules',f):path.join(__dirname,f);if(fs.existsSync(f))r.fulfill({path:f,contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':undefined});else r.fulfill({status:404,body:''});});
+await p.addInitScript(()=>{try{localStorage.setItem('gelande-3d','1');localStorage.setItem('gelande-tutdone','1')}catch(e){}});
+await p.goto('http://game.local/');await p.waitForTimeout(800);
+await p.click('#goBtn');await p.waitForTimeout(500);await p.evaluate(()=>document.getElementById('startBtn')&&document.getElementById('startBtn').click());await p.waitForTimeout(12000);
+return {b,p,errs};};
+if(require.main===module)(async()=>{const {b,p,errs}=await module.exports.open();
+const r=await p.evaluate(()=>({r:!!window.G3R,keys:window.G3R?Object.keys(G3R).filter(k=>/carr|stat|lift|seat|cam|contr|cr/i.test(k)):null}));
+console.log(JSON.stringify(r),errs.slice(0,5));await p.screenshot({path:'probe.png'});await b.close();})();
