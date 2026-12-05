@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v90（2026-12-05）
+<!-- ゲレンデ支配人 v91（2026-12-05）
+  v91 3D：索道の下の木をよける幅を 10 → 13（20 まではまばらに）。ペアリフトの線のすぐ脇に木が立ち、林の中を通って見えていた。
   v90 2 本目の索道（始めの T バー）をコース 2 の横へ。前は右の林の中に立っていて、下にコースがなかった（索道の置き場所の 2 番目と 3 番目を入れ替え）。
   v89 リフト 1 本あたりの来場とレンタル料金を実際に近づける：始めのスキー場はペア＋T バーの 2 本（前はペア 1 本に年 5 万人で、半分近くの日が頭打ち）。
        レンタルはセット 4,500 円（板 3,000・靴 1,500。前は 3,000 円）。需要 1100 → 950、固定費 72 → 82 万円/日、目標の出発点を 利益 1,800・評判 54・来場 52,000 に。
@@ -7284,7 +7285,7 @@ function buildForest(st) {
       let dm = 1e9; for (let j = 1; j < q.length; j++) { const dd = segD(X, Z, q[j - 1][0], q[j - 1][1], q[j][0], q[j][1]); if (dd < dm) dm = dd; } const e = dm - c.w / 2 - 2.6;
       if (e < 0) { ok = false; break; } if (e < 14) { const wob = fbm(X * 0.08, Z * 0.08, 2) * 10; if (e + wob < 2 || rnd() > (e + wob) / 14) { ok = false; break; } edgeK = Math.min(edgeK, 0.55 + 0.45 * clamp((e + wob) / 14, 0, 1)); } }
     if (!ok) continue;
-    for (const L of lifts) if (segD(X, Z, ...L) < 10) { ok = false; break; } if (!ok) continue; if (R.sumClear && R.sumClear.some(c => Math.hypot(X - c[0], Z - c[1]) < c[2])) continue; if (nbrRun(X, Z, y) || nbrRun(X + 6, Z, y) || nbrRun(X - 6, Z, y)) continue;
+    for (const L of lifts) { const dl = segD(X, Z, ...L); if (dl < 13 || (dl < 20 && rnd() > (dl - 13) / 7)) { ok = false; break; } } if (!ok) continue;  // v91 索道の下は伐り開く（実際のリフト線のように幅を取り、縁はまばらに） if (R.sumClear && R.sumClear.some(c => Math.hypot(X - c[0], Z - c[1]) < c[2])) continue; if (nbrRun(X, Z, y) || nbrRun(X + 6, Z, y) || nbrRun(X - 6, Z, y)) continue;
     { const patch = fbm(X * 0.006 + 40, Z * 0.006, 3), vr = patch > 0.12 ? 1 : (y > 200 && rnd() < 0.5) || patch < -0.15 ? 2 : 0, age = 0.55 + 0.5 * clamp(fbm(X * 0.02, Z * 0.02, 2) + 0.5, 0, 1); const decid = clamp(RGf.decid - (y - 120) / 420 + fbm(X * 0.004 + 21, Z * 0.004, 3) * 1.1, 0.04, 0.85), sz = (0.55 + rnd() * 0.55 + age * 0.35) * (1 - y / 700) * edgeK; const juh = RGf.juhyo > 0 && y > 150 - RGf.juhyo * 60 && rnd() < RGf.juhyo * smooth(90, 170, y) * 1.2; (!juh && rnd() < decid ? br : con).push([X, yA - 0.3, Z, juh ? sz * 1.45 : sz, rnd() * Math.PI * 2, juh ? 3 : vr, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12, rnd() < RGf.birch ? 1 : rnd() < RGf.larch / Math.max(0.05, RGf.decid) ? 2 : 0]); }
   }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
