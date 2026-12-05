@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v92（2026-12-05）
+<!-- ゲレンデ支配人 v93（2026-12-05）
+  v93 ペア以外の索道を全面強化：型式を 3 つ追加（固定トリプル・固定クワッド・フニテル）、性能を実際の国内の索道に合わせる（8 人乗りゴンドラ 2,000 → 2,400 人/時、
+       100 人乗りロープウェイ 1,500 → 800 人/時）、メーカーと機種を各型式に追加（高速トリプル・屋根付きベルト・小型ゴンドラ・小型ロープウェイ・ポマ／ガラベンタの高速クワッド、
+       泰平の中古クワッド・中古ゴンドラなど）。2D・3D とも新しい型式を描く。
   v92 索道メーカーを 2 社追加：東亰索道（東京索道：1919 年創業の小さな老舗、ペアの「一本吊り」搬器）、JFメカニカル（JFE メカニカル：川鉄系、ギラク提携、
        解散した泰平索道の図面と保守を引き継いだ）。泰平索道の中古移設は、部品が JFメカニカル経由で手に入るので「部品待ち」が少し軽くなった。
   v91 3D：索道の下の木をよける幅を 10 → 13（20 まではまばらに）。ペアリフトの線のすぐ脇に木が立ち、林の中を通って見えていた。
@@ -1819,17 +1822,23 @@ const FAC = {
 /* ---------- 索道（リフト）の種類 ---------- */
 const RIDES = 14; // 1 人が 1 日に乗る回数の想定
 const LIFT_TYPES = {
+  /* v93 型式の性能は実際の国内の索道に合わせる（skiresort.info の諸元）：固定ペア 1,000〜1,200 人/時、固定トリプル 1,500（蔵王）、
+     固定クワッド 1,800（2016 年のポマ製）〜2,400、高速クワッド 2,000〜2,400（5 m/秒）、6 人乗りフード 2,600〜3,085、8 人乗りゴンドラ 2,000〜2,400（杉ノ原 3,074 m・約 11 分）、
+     4 人乗りゴンドラ 1,200（蔵王スカイケーブル）、フニテル 18 人乗り 1,200（蔵王）、交走式 100 人乗り 800（蔵王中央ロープウェイ）・121 人乗り 1,000、屋根付きベルト 1,000（川場） */
   carpet:  { name: 'マジックカーペット', maker: 'サンキット工業', model: 'ムービングマット MM-120', mnote: 'サンキッドに似た名の帯式搬器メーカー。ヨーロッパ製ベルトの国内代理', seats: 'ベルト式', hourly: 800,  len: 120,  drop: 12,  ride: 2, cost: 250,  up: 4,  wind: 1.0, desc: '初心者・子ども向けの動く歩道。ファミリー客が増え、満足度も少し上がる。' },
   rope:    { name: 'ロープトウ', maker: 'ニッポンケーボー', model: 'ロープトウ RT-250', mnote: '国産索道の老舗。小型簡易索道に強い',         seats: 'つかまり式', hourly: 600,  len: 250,  drop: 35,  ride: 3, cost: 300,  up: 6,  wind: 0.5, desc: 'ロープにつかまって登る簡易索道。安いが、吹雪にはとても弱い。' },
   tbar:    { name: 'Tバーリフト', maker: 'ポムマ・リフト', model: 'Tバー TB-600', mnote: 'フランス系のT/Jバー専業メーカー',        seats: '2名/1基', hourly: 1000, len: 600,  drop: 120, ride: 5, cost: 800,  up: 11, wind: 0.6, desc: 'T字のバーに 2 人でつかまる。建設費の割に運べるが、風に弱い。' },
   pair:    { name: 'ペアリフト', maker: 'レイトナ・アルペ', model: 'DPL-700 固定循環式', mnote: 'イタリア系。固定循環式ペアの定番機種',         seats: '2名乗り', hourly: 1200, len: 700,  drop: 140, ride: 7, cost: 1500, up: 18, wind: 0.7, desc: '標準的な 2 人乗りリフト。' },
+  triple:  { name: 'トリプルリフト', maker: 'x', model: 'x', mnote: 'x', seats: '3名乗り', hourly: 1500, len: 800, drop: 170, ride: 8, cost: 2000, up: 22, wind: 0.7, desc: '固定循環式の 3 人乗り。ペアの 1.25 倍運べて、値段はペアと高速クワッドの間。乗り場で減速しないので、乗車はペアと同じくゆっくり。' },
+  fquad:   { name: '固定クワッド', maker: 'x', model: 'x', mnote: 'x', seats: '4名乗り', hourly: 2000, len: 900, drop: 190, ride: 9, cost: 2500, up: 26, wind: 0.7, desc: '高速でない 4 人乗り。高速クワッドの 8 割ほどの値段でほぼ同じだけ運べるが、乗り場で減速しないので初心者は乗りにくく、乗車も長い（満足度が少し下がる）。' },
   quad:    { name: '高速クワッド', maker: 'ダブルマイヤー', model: 'DX-4 スピード', mnote: 'オーストリア系の最大手。デタッチャブル高速クワッド',       seats: '4名乗り', hourly: 2400, len: 1100, drop: 260, ride: 5, cost: 3200, up: 32, wind: 0.75, desc: '4 人乗りの高速リフト。1 本で大きく輸送力が伸びる。' },
   six:     { name: '6 人乗りフード付き', maker: 'ダブルマイヤー', model: 'Dライン 6B（フード付）', mnote: '同社の上位ライン。ベンチヒーター付きも選べる',  seats: '6名乗り', hourly: 3000, len: 1400, drop: 320, ride: 5, cost: 5200, up: 45, wind: 0.9, desc: '風防フード付きの高速リフト。吹雪でも比較的動く。' },
-  gondola: { name: 'ゴンドラ', maker: 'ガラベッタ・ケーブルカー', model: 'OMEGA-V 8 人用', mnote: 'スイス系。いまはダブルマイヤーの一員',           seats: '8名乗り', hourly: 2000, len: 2200, drop: 480, ride: 9, cost: 7500, up: 60, wind: 1.0, desc: '屋根付きの箱形。悪天候でも止まりにくく、評判が上がりやすい。' },
+  gondola: { name: 'ゴンドラ', maker: 'ガラベッタ・ケーブルカー', model: 'OMEGA-V 8 人用', mnote: 'スイス系。いまはダブルマイヤーの一員',           seats: '8名乗り', hourly: 2400, len: 2200, drop: 480, ride: 9, cost: 7500, up: 60, wind: 1.0, desc: '屋根付きの箱形。悪天候でも止まりにくく、評判が上がりやすい。' },
+  funitel: { name: 'フニテル', seats: '18名乗り', hourly: 1800, len: 1900, drop: 420, ride: 7, cost: 9500, up: 80, wind: 1.0, desc: '2 本の索で大きな箱を両側から吊る。横風に最も強く、強風でもほぼ止まらない。国内では蔵王に 18 人乗り（毎時 1,200 人）がある。', maker: 'x', model: 'x', mnote: 'x' },
   gondola10: { name: '10 人乗りゴンドラ', seats: '10名乗り', hourly: 4000, len: 3000, drop: 650, ride: 8, cost: 12000, up: 90, wind: 1.0, desc: '大型の高速ゴンドラ。1 本で山の輸送力が一変し、評判も上がりやすい。', maker: 'x', model: 'x', mnote: 'x' },
-  ropeway: { name: 'ロープウェイ', seats: '100名乗り', hourly: 1500, len: 3800, drop: 900, ride: 12, cost: 16000, up: 115, wind: 1.0, desc: '大型の往復式。輸送力は控えめだが、山頂までの特別感で評判が大きく上がる。', maker: 'x', model: 'x', mnote: 'x' }
+  ropeway: { name: 'ロープウェイ', seats: '100名乗り', hourly: 800, len: 3800, drop: 900, ride: 12, cost: 16000, up: 115, wind: 1.0, desc: '大型の往復式。輸送力は控えめだが、山頂までの特別感で評判が大きく上がる。', maker: 'x', model: 'x', mnote: 'x' }
 };
-const LIFT_ORDER = ['carpet', 'rope', 'tbar', 'pair', 'quad', 'six', 'gondola', 'gondola10', 'ropeway'];
+const LIFT_ORDER = ['carpet', 'rope', 'tbar', 'pair', 'triple', 'fquad', 'quad', 'six', 'gondola', 'funitel', 'gondola10', 'ropeway'];
 const SPD = [
   { n: '低速', cap: 0.8, up: 0.8, brk: 0.002, txt: '輸送力 −20%、電気代 −20%、故障しにくい。ゆったり乗れて満足度は少し上がる。' },
   { n: '標準', cap: 1.0, up: 1.0, brk: 0.004, txt: '標準の運転。' },
@@ -1866,7 +1875,8 @@ const RENT_ITEMS = [
 const LIFT_MAKERS = {
   carpet: [
     { mk: 'サンキット工業', model: 'ムービングマット MM-120', share: 55, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: '帯式搬器の定番。実績が多く手堅い。' },
-    { mk: 'ベルトン精機', model: 'キッズロード KR-80', share: 12, cm: 0.8, um: 1.1, bm: 1.6, cap: 0.95, sat: -0.2, note: '格安の新興。ベルトの交換が早め。' }
+    { mk: 'ベルトン精機', model: 'キッズロード KR-80', share: 12, cm: 0.8, um: 1.1, bm: 1.6, cap: 0.95, sat: -0.2, note: '格安の新興。ベルトの交換が早め。' },
+    { mk: 'サンキット工業', model: 'ギャラリー付き MM-150（屋根付き）', share: 55, cm: 1.35, um: 1.05, bm: 0.9, cap: 1.25, sat: 0.3, note: '透明な屋根で帯を覆う。雪や風でも乗りやすく、毎時 約 1,000 人（群馬・川場の例）。', feat: '透明な屋根のトンネル' }
   ],
   rope: [
     { mk: 'ニッポンケーボー', model: 'ロープトウ RT-250', share: 60, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: '国産の老舗。小型索道に強い。' },
@@ -1897,6 +1907,8 @@ const LIFT_MAKERS = {
   //    1994 年 川鉄マシナリー、NKK と川鉄の統合（JFE）を経て 2004 年 JFEメカニカル。太平索道の解散時に技術データ（図面）が JFE に引き継がれ、営業地盤と一部の人員も移った。
   //    主要納入先に太平索道のユーザーが並び、太平製リフトの保守を請け負う。1991 年に川鉄鉄構工業が建てたリフトは太平製とそっくり（OEM とみられる）。
   //    （出典：索道観察日記「索道メーカー JFEメカニカル」「太平索道」、村山徹「日本統一、リフト業界の話」）
+  //  v93 各型式のメーカーは、skiresort.info の国内の索道一覧に載るメーカー名と諸元から（例：猪苗代の高速クワッドはガラベンタ、夕張はポマ、6 人乗りフード 3,085 人/時はポマ、
+  //    蔵王中央ロープウェイ 100 人・800 人/時は日本ケーブル、蔵王スカイケーブル 4 人乗り 1,200 人/時は日本ケーブル、川場の屋根付きベルトはサンキッド）
   //  ポムマ ← ポマ：フランス。T/J バーの元祖。国内は安善索道と提携、2014 年から樫谷商会が代理。
   //  v: 見た目（hang 吊り金具 k=く字/arc=（形/bar=まっすぐ、tw 支柱 tube=鋼管/pyr=鋼板方錐形、arm 腕 trap=逆台形/flat=一直線、
   //     fx 固定循環の原動所 2col/kama/cover/old、dt デタッチャブル駅 uni/dline/poma/pinin、cab ゴンドラ omega/dline/b2b/egg/sym、hood フード full/half/split）
@@ -1908,18 +1920,39 @@ const LIFT_MAKERS = {
     { mk: '東亰索道', model: 'ペア 固定循環（一本吊り）', share: 3, sv: 25, cm: 0.95, um: 1.0, bm: 0.95, cap: 1.0, sat: 0, note: '1919 年創業の老舗（略して東索）。いまは社員 20 人ほどで、自社が建てたリフトの保守とダム工事用のケーブルクレーンが中心。新設は少ないが、部品は自社で手配でき、北海道にも営業所がある。', feat: '座席を中央の 1 本の吊り金具で吊る「一本吊り」の搬器。支柱は丸い鋼管で、作業アームはメッキ', v: { hang: 'bar', tw: 'tube', arm: 'flat', fx: 'old' } },
     { mk: 'JFメカニカル', model: 'ペア 固定循環（泰平の図面を継ぐ）', share: 3, sv: 15, cm: 1.0, um: 1.0, bm: 0.95, cap: 1.0, sat: 0, note: '鉄鋼大手 JF 系の機械会社。1987 年に墺ギラク社と提携して索道に参入し、のちに解散した泰平索道の図面・営業地盤と一部の技術者を引き継いだ。泰平製リフトの保守も受け持つ。', feat: '角張って下が直線に絞られた機械カバーと、作業アームの中心に縦材が入った支柱（泰平索道と同じ形）', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'old' } }
   ],
+  // v93 固定トリプル・固定クワッド（実在の例：蔵王の固定トリプル 1,500 人/時、2016 年にポマ製の固定クワッド 1,800 人/時、ピラタス蓼科の固定クワッド 2,400 人/時）
+  triple: [
+    { mk: 'ニッポンケーボー', model: 'モデル E トリプル 固定循環', share: 55, cm: 1.04, um: 0.95, bm: 0.85, cap: 1.0, sat: 0.1, note: '国内最大手の固定トリプル。修理網が厚い。', feat: '搬器はモデル E、吊り金具は「く」の字', v: { hang: 'k', tw: 'tube', arm: 'trap', fx: '2col' } },
+    { mk: '安善索道', model: '固定トリプル', share: 35, cm: 0.98, um: 1.0, bm: 0.9, cap: 1.0, sat: 0, note: '老舗の 2 番手。標準搬器を 3 人掛けにした手堅い機種。', feat: 'ゆるい「（」形の吊り金具と、かまぼこ形の機械室', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'kama' } },
+    { mk: '安善索道', model: '高速トリプル（デタッチャブル）', share: 35, cm: 1.45, um: 1.1, bm: 0.95, cap: 1.0, sat: 0.35, note: '国内初の 3 人乗りデタッチャブル（1983 年）を作った会社。乗り場で減速するので乗りやすく、乗車も短い（栂池・舞子に毎時 1,500 人の例）。', feat: '低く長い機械カバーの駅', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'cover' } },
+    { mk: '泰平索道', model: '中古移設トリプル（築 28 年）', share: 1, cm: 0.45, um: 1.15, bm: 1.45, cap: 0.95, sat: -0.3, used: 28, defunct: 1, heir: 'JFメカニカル', note: 'よそで廃止されたトリプルを移設する。新設の半値以下。部品は JFメカニカル経由で、やや遅く高い。', feat: '角張って下が直線に絞られた機械カバー', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'old' } }
+  ],
+  fquad: [
+    { mk: 'ニッポンケーボー', model: '固定クワッド（毎時 2,400 人）', share: 55, cm: 1.05, um: 0.95, bm: 0.85, cap: 1.2, sat: -0.15, note: '長い搬器を詰めて走らせ、高速クワッド並みに運ぶ（ピラタス蓼科に例）。', feat: '「く」の字の吊り金具、2 コラム形の機械カバー', v: { hang: 'k', tw: 'tube', arm: 'trap', fx: '2col' } },
+    { mk: 'ポムマ', model: '固定クワッド（毎時 1,800 人）', share: 10, sv: 20, cm: 0.92, um: 0.95, bm: 0.85, cap: 0.9, sat: -0.15, note: '仏系。2016 年に国内で新設された固定クワッドがこの会社の製品。国内は樫谷商会が代理。', feat: 'まっすぐな吊り金具と曲面の機械カバー', v: { hang: 'bar', tw: 'tube', arm: 'flat', fx: 'cover' } },
+    { mk: '安善索道', model: '固定クワッド', share: 35, cm: 1.0, um: 1.0, bm: 0.9, cap: 1.0, sat: -0.15, note: '標準搬器を 4 人掛けにした機種。部品の互換が利く。', feat: 'かまぼこ形の機械室', v: { hang: 'arc', tw: 'tube', arm: 'flat', fx: 'kama' } }
+  ],
   quad: [
     { mk: 'ダブルマイヤー', model: 'D ライン 4（ニッポンケーボー施工）', share: 25, sv: 55, cm: 1.15, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.5, note: '墺系の最大手。国内はニッポンケーボーが施工と保守を受け持つ。高価だが信頼性が高い。', feat: '角張ったガラス張りの駅と、まっすぐな吊り金具', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline' } },
     { mk: 'ニッポンケーボー', model: '高速クワッド モデル E', share: 55, cm: 1.0, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.2, note: '国産の標準機。国内初の 4 人乗りデタッチャブルを試した会社。', feat: '支柱は鋼板方錐形、駅は丸みのある覆い。吊り金具は「く」の字', v: { hang: 'k', tw: 'pyr', arm: 'trap', dt: 'uni' } },
     { mk: '安善索道', model: 'SD-4（ポムマ式握索機）', share: 30, cm: 0.95, um: 1.0, bm: 0.9, cap: 1.0, sat: 0.05, note: '国内初の 3 人乗りデタッチャブルを作った老舗。搬器は長くモデルチェンジしていない。', feat: '低く長い機械カバーの駅と「（」形の吊り金具', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma' } },
     { mk: 'レイトナ・アルペ', model: 'LPA デタッチャブル 直結駆動', dd: 1, share: 4, sv: 12, cm: 1.08, um: 0.85, bm: 0.8, cap: 1.0, sat: 0.3, note: '減速機のない直結駆動で静か。電気代と油の手入れが少ない。部品は代理店経由。', feat: '流線形の駅舎（工業デザイナーの覆い）', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin' } },
-    { mk: 'JFメカニカル', model: 'ギラク式デタッチャブル 4', share: 3, sv: 15, cm: 0.98, um: 1.0, bm: 0.95, cap: 1.0, sat: 0.1, note: '1988 年、索道参入の第 1 号として新しいスキー場にデタッチャブル・クワッドを架けた（墺ギラク社の技術）。数は少ないが、川鉄系の工場で作り、泰平索道の保守網も持つ。', feat: '角ばった機械カバーの駅と、形に特徴のある初期型の搬器', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma' } }
+    { mk: 'JFメカニカル', model: 'ギラク式デタッチャブル 4', share: 3, sv: 15, cm: 0.98, um: 1.0, bm: 0.95, cap: 1.0, sat: 0.1, note: '1988 年、索道参入の第 1 号として新しいスキー場にデタッチャブル・クワッドを架けた（墺ギラク社の技術）。数は少ないが、川鉄系の工場で作り、泰平索道の保守網も持つ。', feat: '角ばった機械カバーの駅と、形に特徴のある初期型の搬器', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma' } },
+    { mk: 'ポムマ', model: 'デタッチャブル 4（夕張の例）', share: 10, sv: 20, cm: 1.02, um: 1.0, bm: 0.85, cap: 1.0, sat: 0.15, note: '仏系。夕張（マウントレースイ）に高速クワッドが並ぶ。国内は樫谷商会が代理。', feat: '低く長い駅舎と「（」形の吊り金具', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma' } },
+    { mk: 'ガラベッタ・ケーブルカー', model: 'デタッチャブル 4（猪苗代の例）', share: 3, sv: 55, cm: 1.12, um: 1.0, bm: 0.65, cap: 1.0, sat: 0.35, note: '瑞系（いまはダブルマイヤーの一員）。国内では猪苗代に高速クワッド。保守はダブルマイヤーの網が使える。', feat: '角張ったガラス張りの駅', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline' } },
+    { mk: '泰平索道', model: '中古移設クワッド（ミュラー式握索機、築 25 年）', share: 1, cm: 0.45, um: 1.15, bm: 1.5, cap: 0.95, sat: -0.2, used: 25, defunct: 1, heir: 'JFメカニカル', note: 'よそで廃止された高速クワッドを移設する。新設の半値以下だが古く、握索機は瑞ミュラー社の方式。部品は JFメカニカル経由。', feat: 'フードの補修跡が残る古い搬器', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'uni' } }
   ],
   six: [
     { mk: 'ダブルマイヤー', model: 'D ライン 6 フード・シートヒーター', share: 25, sv: 55, cm: 1.12, um: 1.0, bm: 0.65, cap: 1.0, sat: 0.6, note: 'シートヒーター標準。乗り心地で評判が上がる。', feat: '色付きの全面フード、角張ったガラス張りの駅', v: { hang: 'bar', tw: 'tube', arm: 'trap', dt: 'dline', hood: 'full' } },
     { mk: 'ニッポンケーボー', model: 'モデル E フード付き', share: 55, cm: 0.98, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.35, note: '国産の標準機。フードは後付けもできる設計。', feat: 'フードの下半分が不透明、背中の下側はフードなしで布のカーテン。支柱は鋼板方錐形', v: { hang: 'k', tw: 'pyr', arm: 'trap', dt: 'uni', hood: 'half' } },
     { mk: '安善索道', model: 'フード付き 6（1 人ずつの座板）', share: 30, cm: 0.95, um: 1.0, bm: 0.9, cap: 0.97, sat: 0.3, note: 'フード付きは独自の設計で、座板が 1 人ずつ分かれる。', feat: '座板が 1 人ずつ分かれたフード付き搬器、低く長い駅', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma', hood: 'split' } },
-    { mk: 'レイトナ・アルペ', model: 'Evo 6 バブル 直結駆動', dd: 1, share: 4, sv: 12, cm: 1.02, um: 0.88, bm: 0.85, cap: 1.0, sat: 0.4, note: '静かな直結駆動と透明なバブル。部品は代理店経由。', feat: '透明なバブルと流線形の駅舎', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin', hood: 'full' } }
+    { mk: 'レイトナ・アルペ', model: 'Evo 6 バブル 直結駆動', dd: 1, share: 4, sv: 12, cm: 1.02, um: 0.88, bm: 0.85, cap: 1.0, sat: 0.4, note: '静かな直結駆動と透明なバブル。部品は代理店経由。', feat: '透明なバブルと流線形の駅舎', v: { hang: 'bar', tw: 'tube', arm: 'flat', dt: 'pinin', hood: 'full' } },
+    { mk: 'ポムマ', model: '6 人乗り バブル・シートヒーター', share: 10, sv: 20, cm: 1.05, um: 1.0, bm: 0.75, cap: 1.03, sat: 0.55, note: '国内に 4 本しかない 6 人乗りのひとつがこの会社の製品（毎時 3,085 人）。座面が温かい。国内は樫谷商会が代理。', feat: '色付きのバブルと低く長い駅', v: { hang: 'arc', tw: 'tube', arm: 'flat', dt: 'poma', hood: 'full' } }
+  ],
+  funitel: [
+    { mk: 'ダブルマイヤー', model: 'フニテル 24（DMC 方式）', share: 25, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.1, sat: 0.9, note: '仏のクレセル（DMC）が考えた 2 本索の方式を大手が作る。毎時 2,000 人前後。', feat: '2 本の索に吊られた横長のキャビン', v: { tw: 'tube', cab: 'dline' } },
+    { mk: 'ポムマ', model: 'フニテル 20', share: 10, sv: 20, cm: 1.0, um: 1.0, bm: 0.7, cap: 1.0, sat: 0.8, note: '仏系。フニテルの本場で実績が多い。国内は樫谷商会が代理。', feat: '丸みのある横長のキャビン', v: { tw: 'tube', cab: 'sym' } },
+    { mk: 'ニッポンケーボー', model: 'フニテル 18（蔵王と同じ規模）', share: 55, cm: 0.92, um: 0.95, bm: 0.7, cap: 0.67, sat: 0.7, note: '18 人乗りで毎時 約 1,200 人。輸送力は控えめだが、国内の保守網で直しやすい。', feat: '箱形のキャビン、鋼板方錐形の支柱', v: { tw: 'pyr', cab: 'omega' } }
   ],
   gondola10: [
     { mk: 'ダブルマイヤー', model: 'D ライン 10MGD', share: 25, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.0, note: '10 人乗りの大型ゴンドラ。静かで速い。', feat: '窓の大きい角形の新型キャビン', v: { tw: 'tube', cab: 'dline' } },
@@ -1929,13 +1962,17 @@ const LIFT_MAKERS = {
   ropeway: [
     { mk: 'ガラベッタ・ケーブルカー', model: 'ジグバック 100', share: 20, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.5, note: '瑞系の大型ロープウェイ（いまはダブルマイヤーの一員）。山頂展望が人気。', feat: '大きな窓の 100 人乗り', v: {} },
     { mk: '安善索道', model: '交走式 100（大スパン）', share: 35, cm: 0.95, um: 0.95, bm: 0.85, cap: 1.0, sat: 1.2, note: '戦前から旅客索道を作る老舗。世界最長スパンの実績がある。支柱を減らせる。', feat: '支柱の少ない大スパン', v: {} },
-    { mk: 'ニッポンケーボー', model: '交走式 166（大型搬器）', seats: '166名乗り', share: 55, cm: 1.25, um: 1.05, bm: 0.7, cap: 1.3, sat: 1.8, note: '世界最大級の 166 人乗り搬器。輸送力と特別感が大きい。', feat: '166 人乗りの大型搬器', v: {} }
+    { mk: 'ニッポンケーボー', model: '交走式 166（大型搬器）', seats: '166名乗り', share: 55, cm: 1.25, um: 1.05, bm: 0.7, cap: 1.3, sat: 1.8, note: '世界最大級の 166 人乗り搬器。輸送力と特別感が大きい。', feat: '166 人乗りの大型搬器', v: {} },
+    { mk: 'ニッポンケーボー', model: '交走式 61（小型・高山向け）', seats: '61名乗り', share: 55, cm: 0.62, um: 0.85, bm: 0.75, cap: 0.57, sat: 1.0, note: '61 人乗りで毎時 約 460 人（中央アルプス駒ヶ岳ロープウェイの例、標高差 950 m）。安いが運べる人は少ない。', feat: '小ぶりの搬器と高い支柱', v: {} }
   ],
   gondola: [
     { mk: 'ニッポンケーボー', model: 'CWB オメガ 8', share: 55, cm: 1.05, um: 0.95, bm: 0.7, cap: 1.0, sat: 0.7, note: '国内で最も多い形。キャビンは CWB（瑞系）のオメガ。', feat: 'オメガ形キャビン、鋼板方錐形の支柱', v: { tw: 'pyr', cab: 'omega' } },
     { mk: 'ダブルマイヤー', model: 'D ライン 8G', share: 25, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 0.8, note: '大手の新型。国内はニッポンケーボーが施工と保守。', feat: '窓の大きい角形の新型キャビン', v: { tw: 'tube', cab: 'dline' } },
     { mk: '安善索道', model: 'ポムマ式 6 人乗り（背中合わせ）', seats: '6名乗り', share: 30, cm: 0.85, um: 0.95, bm: 0.85, cap: 0.85, sat: 0.45, note: '国内初の 6 人乗りゴンドラを作った老舗。背中合わせに座る。', feat: '背の高い背中合わせ 6 人乗りキャビン', v: { tw: 'tube', cab: 'b2b' } },
-    { mk: '安善索道', model: 'テレキャビン 卵形 4 人乗り', seats: '4名乗り', share: 30, cm: 0.62, um: 0.9, bm: 0.85, cap: 0.6, sat: 0.25, note: '国内初の単線自動循環式ゴンドラと同じ形。安いが輸送力は小さい。', feat: '小さな卵形の 4 人乗りキャビン', v: { tw: 'tube', cab: 'egg' } }
+    { mk: '安善索道', model: 'テレキャビン 卵形 4 人乗り', seats: '4名乗り', share: 30, cm: 0.62, um: 0.9, bm: 0.85, cap: 0.6, sat: 0.25, note: '国内初の単線自動循環式ゴンドラと同じ形。安いが輸送力は小さい。', feat: '小さな卵形の 4 人乗りキャビン', v: { tw: 'tube', cab: 'egg' } },
+    { mk: 'ニッポンケーボー', model: 'CWA オメガ 4（小型）', seats: '4名乗り', share: 55, cm: 0.6, um: 0.9, bm: 0.7, cap: 0.5, sat: 0.3, note: '4 人乗りの小型ゴンドラ。毎時 約 1,200 人（蔵王スカイケーブルの例）。安いが運べる人は半分。', feat: '小さなオメガ形キャビン', v: { tw: 'pyr', cab: 'omega' } },
+    { mk: 'レイトナ・アルペ', model: 'シンフォニー 8', share: 4, sv: 12, cm: 1.06, um: 0.88, bm: 0.75, cap: 1.0, sat: 0.85, note: '工業デザイナーの丸い全面ガラス。部品は代理店経由。', feat: '丸みのある全面ガラスのキャビン', v: { tw: 'tube', cab: 'sym' } },
+    { mk: '泰平索道', model: '中古移設 シュテーデリ式 6 人乗り（築 30 年）', seats: '6名乗り', share: 1, cm: 0.4, um: 1.2, bm: 1.5, cap: 0.75, sat: 0.15, used: 30, defunct: 1, heir: 'JFメカニカル', note: '瑞シュテーデリ社と組んだ泰平索道のゴンドラ（IOX アローザに例）を移設する。とても安いが古い。部品は JFメカニカル経由。', feat: '背の高い古い形のキャビン', v: { tw: 'tube', cab: 'b2b' } }
   ]
 };
 // v67 旧版のメーカー番号を新しい並びへ（旧：pair レイトナ/ニッポン/長白、quad・six ダブル/レイトナ/日立、gondola ガラベッタ/ダブル/日立、gondola10 ダブル/ガラベッタ/日立、ropeway ガラベッタ/日立）
@@ -1950,7 +1987,7 @@ const FAULTS = [
   { k: 'derail', n: '強風で脱索検知が働いて停止', d: [1, 1], c: 0.3, parts: false, w: (l, M, wx) => wx === 'blizzard' ? 1.4 : 0.25 },
   { k: 'rope', n: '索の素線切れで張り替え', d: [5, 8], c: 3.0, parts: true, w: l => 0.12 * (1 + (l.age | 0) / 30) }
 ];
-const DETACH = ['quad', 'six', 'gondola', 'gondola10'];
+const DETACH = ['quad', 'six', 'gondola', 'funitel', 'gondola10'];
 function faultW(l, wx) { const M = lmk(l); return FAULTS.map(f => [f, Math.max(0, f.w(l, M, wx))]); }
 function pickFault(l, wx) { const ws = faultW(l, wx), tot = ws.reduce((a, x) => a + x[1], 0); let r = R() * tot; for (const [f, w] of ws) { if ((r -= w) <= 0) return f; } return ws[0][0]; }
 function faultTop(l) { return faultW(l, 'fine').sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0].n.replace(/の.*$|で.*$/, '')).join('・'); }
@@ -2868,7 +2905,7 @@ function evalLift(s, A, B, skip) {
 // 長さで建設費が変わる（駅舎は固定、索と支柱は長さに比例）
 function liftLenCost(type, mk, lenF) { return Math.round(liftCost(type, mk) * (0.4 + 0.6 * (lenF == null ? 1 : lenF))); }
 const GN = { g: '初級', r: '中級', k: '上級' };
-const LDAYS = { carpet: 3, rope: 4, tbar: 4, pair: 6, triple: 7, quad: 8, six: 10, gondola: 12, gondola10: 14, ropeway: 16 };
+const LDAYS = { carpet: 3, rope: 4, tbar: 4, pair: 6, triple: 7, fquad: 7, funitel: 13, quad: 8, six: 10, gondola: 12, gondola10: 14, ropeway: 16 };
 function offSeason(s) { return !(s.phase === 'season' || s.phase === 'green'); }
 function facDays(l) { return Math.min(10, 2 + l * 2); }
 function workOf(s, k, id) { return (s.works || []).find(w => w.k === k && w.id === id); }
@@ -3078,7 +3115,7 @@ function buyExpand(s) {
   s.money -= e.cost; s.stats.capex += e.cost; s.exp = i + 1; if (e.rep) addRep(s, e.rep);
   log(s, `山の拡張：${e.name}。${e.desc}`, 'build'); return { ok: true, msg: `${e.name}が完成しました` };
 }
-const LIFT_REQ = { gondola: 'cable', gondola10: 'cable2', ropeway: 'cable2' };
+const LIFT_REQ = { gondola: 'cable', funitel: 'cable2', gondola10: 'cable2', ropeway: 'cable2' };
 function techOn(s, id) { return !!(s.tech && s.tech[id]); }
 function techOf(id) { return TECHS.find(t => t.id === id); }
 /* ---------- 設備投資の規模 ----------
@@ -3153,7 +3190,7 @@ function segMix(s) {
   const core = Math.max(0.1, 1 - inbS - fam - youth);
   const sh = { family: fam, youth, core, inb: inbS };
   const kd = c.kids / 100, carp = s.lifts.filter(l => l.type === 'carpet').length;
-  const fast = s.lifts.filter(l => ['quad', 'six', 'gondola', 'gondola10', 'ropeway'].includes(l.type)).length;
+  const fast = s.lifts.filter(l => ['quad', 'six', 'gondola', 'funitel', 'gondola10', 'ropeway'].includes(l.type)).length;
   const cg = courseGrades(s), nCo = cg.g + cg.r + cg.k, cgF = nCo ? 0.04 * Math.min(3, cg.g) - (cg.g ? 0 : 0.05) : 0, cgY = 0.02 * Math.min(3, cg.k + cg.r), cgC = nCo ? 0.035 * Math.min(3, cg.k) - (cg.k ? 0 : 0.04) : 0;
   const aff = {
     family: 0.9 + 0.02 * lv('school') + 0.015 * lv('restaurant') + 0.01 * lv('lodge') + 0.04 * kd + 0.015 * Math.min(2, carp) + (techOn(s, 'fam') ? 0.08 : 0) + cgF,
@@ -3286,10 +3323,10 @@ function runTourn(s, id) {
 
 /* --- 通年事業（グリーンシーズン） --- */
 const GREENS = [
-  { id: 'terrace', name: '山頂テラス・カフェ', unit: 0.3, cost: 2000, inc: 1800, upk: 350, cap: true, desc: '絶景を商品化。夏の観光客が索道の輸送力に比例して来る', need: s => s.lifts.some(l => ['gondola', 'gondola10', 'ropeway'].includes(l.type)), needTxt: 'ゴンドラかロープウェイ' },
+  { id: 'terrace', name: '山頂テラス・カフェ', unit: 0.3, cost: 2000, inc: 1800, upk: 350, cap: true, desc: '絶景を商品化。夏の観光客が索道の輸送力に比例して来る', need: s => s.lifts.some(l => ['gondola', 'funitel', 'gondola10', 'ropeway'].includes(l.type)), needTxt: 'ゴンドラかロープウェイ' },
   { id: 'camp', name: 'オートキャンプ場', unit: 1.2, cost: 800, inc: 450, upk: 120, desc: '夏の宿泊・飲食。宿泊棟(Lv1以上)が必要', need: s => lvOf(s, 'lodge') >= 1, needTxt: '宿泊施設Lv1以上' },
   { id: 'mtb', name: 'マウンテンバイクパーク', unit: 0.6, cost: 1500, inc: 900, upk: 260, desc: 'ゲレンデを夏に開放。コースLv3以上', need: s => lvOf(s, 'course') >= 3, needTxt: 'コースLv3以上' },
-  { id: 'view', name: '夏山ゴンドラ観光', unit: 0.3, cost: 1800, inc: 1500, upk: 420, desc: 'ゴンドラ・ロープウェイで高原散策', need: s => s.lifts.some(l => ['gondola', 'gondola10', 'ropeway'].includes(l.type)), needTxt: 'ゴンドラかロープウェイ' },
+  { id: 'view', name: '夏山ゴンドラ観光', unit: 0.3, cost: 1800, inc: 1500, upk: 420, desc: 'ゴンドラ・ロープウェイで高原散策', need: s => s.lifts.some(l => ['gondola', 'funitel', 'gondola10', 'ropeway'].includes(l.type)), needTxt: 'ゴンドラかロープウェイ' },
   { id: 'fes', name: '夏フェス', unit: 1.0, event: true, cost: 2500, inc: 2600, upk: 800, desc: '大規模な音楽イベント。評判が高いほど集客', need: s => s.rep >= 55, needTxt: '評判 55以上' }
 ];
 function buyGreen(s, id) {
@@ -4218,10 +4255,10 @@ function tapPin(x, y, sc) {
 /* ===== 冬の来場者の行動：駐車場→リフト待ち→乗車→降り場→滑走→（食事など）→リフト待ち ===== */
 const PLEN = new WeakMap(), LPH = [], PTK = [], RIDN = [], LBT = [];
 function plenOf(p) { let v = PLEN.get(p); if (v == null) { v = 0; for (let i = 1; i < p.length; i++) v += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); PLEN.set(p, v); } return v; }
-const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gondola10') ? 7 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 7 : Math.max(8, Math.round(l.len / 14));
+const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 7 : Math.max(8, Math.round(l.len / 14));
 const chairT = (ty, lph, k, N) => ty === 'ropeway' ? (lph * 0.5 + k * 0.5) % 1 : (lph + k / N) % 1;
-const SEATN = { pair: 2, triple: 3, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
-const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
+const SEATN = { pair: 2, triple: 3, fquad: 4, funitel: 10, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
+const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
 function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
 // v80 乗り場の列：ロープで仕切った折り返しの列（ふもとは 1 列 18 人、中腹は 8 人）
 const QPER = 18, QDX = 2.3, QDY = 4.4, QN = [];
@@ -4440,7 +4477,7 @@ function winterSkiers(c, dt, T, ctx) {
       if (ty === 'carpet') { s.u += (ctx.run[s.li] || RIDN[s.li] > 0 && ls.down <= 0 ? 7 : 0) * dt / l.len; t = s.u; arrived = s.u >= 1; }
       else { t = chairT(ty, LPH[s.li] || 0, s.k, N); if (t < s.pt - 0.5) arrived = true; s.pt = t; }
       if (arrived) { if (s.bT != null && T > s.bT) { const d = T - s.bT; RIDET[s.li] = RIDET[s.li] ? RIDET[s.li] * 0.9 + d * 0.1 : d; } s.bT = null; planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
-      const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway', tow = ty === 'rope' || ty === 'tbar', car = ty === 'carpet';
+      const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel' || ty === 'ropeway', tow = ty === 'rope' || ty === 'tbar', car = ty === 'carpet';
       if (gond) { s.x = l.x0 + (l.x1 - l.x0) * t; s.y = l.y0 + (l.y1 - l.y0) * t; return; }
       if (tow || car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawSkiFig(c, s, x, y, 0.2, 0, l.x1 >= l.x0 ? 1 : -1, T); return; }
       const q = liftPos(l, ty, t, 2.4); s.x = q[0]; s.y = q[1]; drawSeated(c, s, q[0], q[1], l.x1 >= l.x0 ? 1 : -1, SEATN[ty] || 2); return;
@@ -4760,7 +4797,7 @@ function drawScene(dt, T) {
   backdrop(c, { seed: terrSeen | 0, summer, autumn, sA, sc: el._tf.sc });
 
   // 山頂テラス
-  if (S.green && S.green.terrace || S.lifts.some(l => l.type === 'gondola10' || l.type === 'ropeway')) {
+  if (S.green && S.green.terrace || S.lifts.some(l => l.type === 'gondola10' || l.type === 'funitel' || l.type === 'ropeway')) {
     const tx = RIDGE[5][0] - 1, ty = ridgeY(tx) + 3; c.fillStyle = '#5a4636'; c.fillRect(tx - 7, ty - 5, 14, 6); c.fillStyle = '#d9d2c4'; c.fillRect(tx - 9, ty - 7, 18, 2.4); if (S.green && S.green.terrace) { c.fillStyle = '#e0540c'; c.fillRect(tx - 5, ty - 11, 1.6, 4); c.fillRect(tx + 2, ty - 11, 1.6, 4); }
   }
 
@@ -4865,7 +4902,7 @@ function drawScene(dt, T) {
   for (let i = 0; i < nL; i++) {
     const ls = S.lifts[i], l = liftSlot(i), run = (active || (!summer && dayOpen && RIDN[i] > 0)) && ls.on && ls.down <= 0, lspd = run ? 0.075 : 0, ty = ls.type;
     const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd;
-    const gond = ty === 'gondola' || ty === 'gondola10', rope = ty === 'ropeway', carpet = ty === 'carpet', tow = ty === 'rope' || ty === 'tbar';
+    const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel', rope = ty === 'ropeway', carpet = ty === 'carpet', tow = ty === 'rope' || ty === 'tbar';
     const cable = ls.down > 0 ? 'rgba(208,56,56,.95)' : 'rgba(28,38,48,.85)';
     const CH = rope ? 10 : gond ? 7.5 : carpet ? 0 : tow ? 6 : 5.8, SAG = rope ? 1.7 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
     const LP = (t, o) => { const f = t * nT; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CH - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; };
@@ -4944,7 +4981,7 @@ function drawScene(dt, T) {
         const q = LP(t, o), x = q[0], y = q[1], sway = run ? Math.sin(T * 1.4 + k * 1.9 + dirI) * 0.5 : 0;
         const pax = dirI === 0 ? (occOn ? clamp(fill * rd, 0.15, 1) : 0) : (occOn ? 0.12 : 0), seed = (k * 7 + i * 13 + dirI * 5);
         if (rope) drawTram(c, x, y, sway, LV, pax, seed, nite, snowy, k);
-        else if (gond) drawCabin(c, x, y, sway, LV, ty === 'gondola10', pax, seed, nite, snowy, k);
+        else if (gond) drawCabin(c, x, y, sway, LV, ty === 'gondola10' || ty === 'funitel', pax, seed, nite, snowy, k);
         else if (tow) drawTowCarrier(c, x, y, ty, LV, dirI, snowy);
         else {
           const hx = x + sway * 0.6, w = SEAT * 1.9 + 0.8;
@@ -5952,7 +5989,7 @@ function liftWaits() {
 }
 // 夏は観光用（ゴンドラ・ロープウェイ）だけが、夏山ゴンドラ観光か山頂テラスを営業しているときに動く
 function liftStatOf(l) { return l.cons ? 'c' : liftState(l, (V65.W || {})[l.id] || 0)[0]; }
-function summerLift(l) { return ['gondola', 'gondola10', 'ropeway'].includes(l.type) && ['view', 'terrace'].some(id => S.green && S.green[id] && S.gopen[id] !== false); }
+function summerLift(l) { return ['gondola', 'funitel', 'gondola10', 'ropeway'].includes(l.type) && ['view', 'terrace'].some(id => S.green && S.green[id] && S.gopen[id] !== false); }
 function liftState(l, w) {
   if (l.cons) return ['stop', '工事中'];
   if (l.down > 0) return ['bad', '故障'];
@@ -7337,8 +7374,10 @@ function outerForest(st, RGf, grp) {
 
 /* ---------- 索道（型式ごとに支柱・駅・搬器を作り分ける） ---------- */
 const LIFT_SIGN = { gondola: 'ゴンドラ のりば', gondola10: 'ゴンドラ のりば', ropeway: 'ロープウェイ のりば' };
-const TYH = { pair: 9, quad: 11, six: 12, gondola: 15, gondola10: 17, ropeway: 30, tbar: 6, rope: 2.2, carpet: 0 }, TSEP = { pair: 2.3, quad: 2.9, six: 3.4, gondola: 3.4, gondola10: 3.9, ropeway: 6, tbar: 1.6, rope: 0.9, carpet: 0 };
-function liftDefs() { const S = G.S, out = []; for (let i = 0; i < S.lifts.length; i++) { const ls = S.lifts[i], l = G.liftSlot(i); if (!l) continue; out.push({ i, ls, l, ty: ls.type, A: to3(l.x0, l.y0), B: to3(l.x1, l.y1), L: G.livery(ls) }); } return out; }
+const TYH = { pair: 9, triple: 10, fquad: 10.5, quad: 11, six: 12, gondola: 15, gondola10: 17, ropeway: 30, tbar: 6, rope: 2.2, carpet: 0 }, TSEP = { pair: 2.3, triple: 2.6, fquad: 2.9, quad: 2.9, six: 3.4, gondola: 3.4, gondola10: 3.9, ropeway: 6, tbar: 1.6, rope: 0.9, carpet: 0 };
+// v93 フニテルは 3D では大きなゴンドラの形で描く
+const VT = t => t === 'funitel' ? 'gondola10' : t, CHN = { pair: 2, triple: 3, fquad: 4, quad: 4, six: 6 };
+function liftDefs() { const S = G.S, out = []; for (let i = 0; i < S.lifts.length; i++) { const ls = S.lifts[i], l = G.liftSlot(i); if (!l) continue; out.push({ i, ls, l, ty: VT(ls.type), A: to3(l.x0, l.y0), B: to3(l.x1, l.y1), L: G.livery(ls) }); } return out; }
 function cableFn(d) {
   const ty = d.ty, dx = d.B[0] - d.A[0], dz = d.B[1] - d.A[1], len = Math.hypot(dx, dz) || 1, dir = [dx / len, dz / len], perp = [-dir[1], dir[0]], spacing = ty === 'ropeway' ? 260 : ty === 'gondola' || ty === 'gondola10' ? 110 : ty === 'rope' ? 25 : 60, NT = Math.max(2, Math.round(len / spacing)), th = TYH[ty], term = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : ty === 'ropeway' ? 12 : 6.5;
   const tw = []; for (let k = 0; k <= NT; k++) { const t = k / NT, x = d.A[0] + dx * t, z = d.A[1] + dz * t, g = H(x, z); tw.push({ t, x, z, g, top: g + (k === 0 || k === NT ? term : th) }); }
@@ -7357,8 +7396,8 @@ function carrierGeo(ty, L) {
     if (hg === 'k') { SEG([0, -0.1, -0.2], [0, -1.6, -0.95], r, fr); SEG([0, -1.6, -0.95], [0, y1, -0.35], r, fr); parts.push([new THREE.SphereGeometry(r * 1.4, 6, 4).translate(0, -1.6, -0.95), fr]); }
     else if (hg === 'arc') { let pv = [0, -0.1, -0.2]; for (let k = 1; k <= 6; k++) { const t = k / 6, nx = [0, -0.1 + (y1 + 0.1) * t, -0.2 - 0.62 * Math.sin(t * Math.PI) - 0.15 * t]; SEG(pv, nx, r, fr); pv = nx; } }
     else parts.push([new THREE.CylinderGeometry(r, r, -y1, 6).translate(0, y1 / 2, -0.2), fr]); };
-  if (ty === 'pair' || ty === 'quad' || ty === 'six') {
-    const n = ty === 'pair' ? 2 : ty === 'quad' ? 4 : 6, w = n * 0.82 + 0.4, det = ty !== 'pair';
+  if (CHN[ty]) {
+    const n = CHN[ty], w = n * 0.82 + 0.4, det = ty === 'quad' || ty === 'six';
     B(det ? 0.7 : 0.4, det ? 0.55 : 0.35, det ? 1.1 : 0.6, 0, 0, 0, 0x2a3036); HANG(det ? 0.07 : 0.05, -3.8);
     B(w + 0.2, 0.1, 0.1, 0, -3.75, -0.35, fr); B(0.08, 1.5, 0.08, -w / 2 - 0.1, -3.2, -0.35, fr); B(0.08, 1.5, 0.08, w / 2 + 0.1, -3.2, -0.35, fr);
     B(w, det ? 0.22 : 0.12, 0.85, 0, -3.85, 0.05, det ? ac : 0x8a7258); B(w, det ? 1.1 : 0.6, det ? 0.18 : 0.06, 0, det ? -3.15 : -3.3, -0.42, det ? ac : fr, -0.18);
@@ -7624,7 +7663,7 @@ function updPeople(dt, st) {
     if (!st.summer && s.st === 'q' && R.stations && R.stations[s.li] && S.lifts[s.li] && BIGT[S.lifts[s.li].type]) { const stn = R.stations[s.li], k = qk[s.li] = (qk[s.li] || 0) + 1, cols = 7, lx = -stn.w / 2 + 2 + ((k - 1) % cols) * (stn.w - 4) / (cols - 1), lz = -stn.open * (stn.dd / 2 - 5) + stn.open * Math.floor((k - 1) / cols) * 1.7; if (Math.abs(lz) < stn.dd / 2 - 1) { const p = stn.g.localToWorld(new THREE.Vector3(lx + Math.sin(k * 7.3) * 0.3, 2.4, lz)); _e.setFromQuaternion(stn.g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); s._p3 = p.clone(); s._spd = 0; put('stand', s, p, _e.y + (stn.open > 0 ? 0 : Math.PI), 0, 0); continue; } }
     if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); const bike = Math.floor((s.ph || 0) * 997) % 3 === 0;
       if (bike && nb < 200) { _q.setFromEuler(_e.set(0, s._yaw || 0, 0, 'YXZ')); _m.compose(p, _q, PS); R.bikeIM.setMatrixAt(nb++, _m); put('stand', s, p.clone().setY(p.y + 0.75), s._yaw || 0, 0.25, 0); } else put('stand', s, p, s._yaw || 0, 0, 0); continue; }
-    if (s.st === 'ride') { const ty = S.lifts[s.li] && S.lifts[s.li].type; if (ty === 'pair' || ty === 'quad' || ty === 'six' || ty === 'triple') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = { pair: 2, triple: 3, quad: 4, six: 6 }[ty], off = (s.z - (n - 1) / 2) * 0.82; const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
+    if (s.st === 'ride') { const ty = S.lifts[s.li] && VT(S.lifts[s.li].type); if (CHN[ty]) { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = CHN[ty], off = (s.z - (n - 1) / 2) * 0.82; const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
       if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k | 0]; if (!sp) continue; const rw = ty === 'ropeway', big = ty === 'gondola10', key = s.li + ':' + (s.k | 0), slot = gk[key] = (gk[key] || 0) + 1;
         if (slot > (rw ? 24 : big ? 6 : 4)) continue; const cols = rw ? 8 : 2, cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? 0.95 : 0.85), cz = (Math.floor((slot - 1) / cols) % (rw ? 3 : 2) - (rw ? 1 : 0.5)) * (rw ? 1.1 : 0.8), fy = rw ? -9.75 : big ? -5.1 : -4.65;
         const p = new THREE.Vector3(cx, fy, cz).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); s._spd = 0; put('stand', s, p, _e.y + (slot % 2 ? 0.4 : -0.4), 0, 0, 0.62); continue; } }
