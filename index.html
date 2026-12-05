@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v86（2026-12-05）
+<!-- ゲレンデ支配人 v87（2026-12-05）
+  v87 圧雪車は台数とコースの広さの釣り合いで効く：1 台で一晩 約 8 ha（コース幅 40 m）。足りない割合だけ雪質の上乗せが減り、
+       圧雪されないコースは客を呼ぶ力が 4 割に。足りないとログで知らせる。施設の説明にいまのコースの広さを出す。
   v86 雪と季節を実際に合わせる（根拠はコード内のコメントと docs/開発計画進捗表.md）：
        月ごとの客足を長野県の統計（12 月 12〜14 %・1 月 32〜33 %・2 月 32〜36 %・3 月 20〜21 %）に合わせ、12 月前半はほとんど客が来ないように。
        暖冬の年は開幕時の積雪が少なくなる。造雪しない場合の積雪（＝まわりのスキー場）を並べて追い、まわりより滑れる日は客が集まる（最大 +45 %）。
@@ -1753,8 +1755,8 @@ const FAC = {
     cost: [600, 1000, 1600, 2400, 3600, 5000, 7000, 9500],
     names: ['なし', '圧雪車 1 台（ピステンボーリー 400）', '圧雪車 2 台（ピステンボーリー 400）', '圧雪車 3 台（ピステンボーリー 600）', '圧雪車 4 台＋GPS（プリノス ライトウルフ）', '圧雪車 5 台＋自動化（プリノス ライトウルフ）', '圧雪車 6 台＋ウインチ車', '圧雪車 8 台＋自動運転', '圧雪車 10 台＋AI最適化'],
     val: [0, 10, 20, 28, 36, 44, 52, 60, 68],
-    eff: l => `雪質 +${FAC.groomer.val[l]}`,
-    note: '雪質が良いと満足度と集客が上がる。' },
+    eff: l => `雪質 +${FAC.groomer.val[l]}${GR_M[l] ? `・一晩 ${GR_M[l] * GR_HA} ha` : ''}`,
+    get note() { const a = typeof S !== 'undefined' && S && S.lv ? groomNeedHa(S, false) : 0; return '雪質が良いと満足度と集客が上がる。1 台で一晩 約 8 ha 圧雪できる。' + (a ? `いまのコースは ${a.toFixed(1)} ha（非圧雪のコースを除く）。` : '') + '足りない分は圧雪されず、雪質と客足が落ちる。'; } },
   restaurant: { k: '食', name: 'レストラン', max: 8, start: 1, up: 8,
     cost: [500, 800, 1200, 2000, 3000, 4200, 6000, 8500],
     names: ['なし', '山小屋食堂（名物ゲレカレー）', 'レストハウス（ココ弐番屋 監修カレー）', '展望レストラン（ドトーン珈琲 併設）', 'フードコート棟（ミニストロップ ソフト）', '複合センター（吉野屋 ゆきの家・ほか 5店）', 'レストラン棟×2（山麓・山頂）', '山頂ガーデンテラス', 'ゲレ飯ストリート（15店）'],
@@ -2361,7 +2363,7 @@ function simulateDay(s) {
   s.ndepth = clamp((s.ndepth == null ? s.depth : s.ndepth) * 0.994 + snowfall - melt, 0, 400);  // v86 造雪しない場合の積雪（まわりのスキー場の目安）
   s.fresh = snowfall >= 8 ? 1 : s.fresh * 0.4;
 
-  const gq = FAC.groomer.val[s.lv.groomer] + (s.lv.groomer > 0 ? GROOM[c.groom].q : 0) + (s.lv.groomer > 0 ? staffFx(s, 'groom') : 0);
+  const gcov = groomCov(s, true), gq = (FAC.groomer.val[s.lv.groomer] + (s.lv.groomer > 0 ? GROOM[c.groom].q : 0) + (s.lv.groomer > 0 ? staffFx(s, 'groom') : 0)) * gcov;
   const dScore = s.depth < 20 ? 0 : s.depth < 60 ? (s.depth - 20) / 40 * 18 : 18 + Math.min(1, (s.depth - 60) / 140) * 8;
   const cds = cdevStats(s), open = cds.open > 0;  // v66：コースごとに開けられる積雪が違う。1 本も開けなければ休業
   // 切り開きだけのコースはでこぼこで雪質が落ちる。非圧雪のコースは新雪の日は上がり、ふだんは下がる
@@ -2384,7 +2386,7 @@ function simulateDay(s) {
   const carpets = s.lifts.filter(l => l.type === 'carpet').length, carpetF = 1 + Math.min(2, carpets) * 0.03;
   const wkdF = info.tag === '平日' && knobOK(s, 'wkd') ? 1 - (c.wkd | 0) / 100 : 1; // 平日割引：平日の 1 日券を値引きして平日の客足を増やす（平日は休みを取りにくいので効きは控えめ）
   const D0 = liftNewF(s) * ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
-    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
+    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n * (0.4 + 0.6 * gcov) : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
   const MKT = 7000 * L.demand * (1 + 0.3 * locp(L, 'inb')) * expF(s, 'mkt') * (techOn(s, 'pass2') ? (s.exp ? 1.3 : 1.15) : 1); // 地域の市場規模。大きくなるほど伸びが鈍る（エリア拡張・共通券で広がる）
   const pz = s.pass && s.pass.sold ? s.pass : null;
   const Db = D0 / Math.sqrt(1 + (D0 / MKT) * (D0 / MKT));
@@ -2497,7 +2499,7 @@ function simulateDay(s) {
 
   const r = {
     day: s.day, label: dlabel(date), tag: info.tag, w, temp: Math.round(temp * 10) / 10, depth: s.depth, Q, D, V, dayV, nightV, ratio, open,
-    passV, lc, lcNominal, access, snowfall, made, melt, running, sat, guests, scar, nd: Math.round(s.ndepth),
+    passV, lc, lcNominal, access, snowfall, made, melt, running, sat, guests, scar, nd: Math.round(s.ndepth), gcov,
     rent: { R0, Rs: Rg, acc: Rs, lost: lostR, items, rev: rental, cost: rentCost },
     rev: { ticket, night, park, food, rental, school, lodge, shop, onsen, spons }, costs: { ops, upk, power, ad, other },
     revenue: rev, costT: cost, profit
@@ -2512,6 +2514,7 @@ function simulateDay(s) {
   if (incident) log(s, 'コース内で事故が発生。対応に追われた（評判 −3）。', 'bad');
   if (scar > 1.05 && !s.scarOn) log(s, `まわりのスキー場は雪不足（造雪なしなら積雪 ${Math.floor(s.ndepth)} cm）。滑れるこちらに客が集まっている（客足 +${Math.round((scar - 1) * 100)}%）。`, 'good');
   s.scarOn = scar > 1.05 ? 1 : 0;
+  if (open && s.lv.groomer > 0 && gcov < 0.85 && s.gcovW !== s.season) { s.gcovW = s.season; log(s, `圧雪車が足りず、開いているコースの約 ${Math.round((1 - gcov) * 100)}%を圧雪できなかった（一晩 ${GR_M[s.lv.groomer] * GR_HA} ha・コース ${groomNeedHa(s, true).toFixed(1)} ha）。雪質が下がっている。`, 'warn'); }
   if (!open && (s.day === 0 || !(s.hist[s.hist.length - 2] && !s.hist[s.hist.length - 2].open))) log(s, `積雪不足で休業（${Math.round(s.depth)} cm）。`, 'bad');
   else if (snowfall >= 25) log(s, `まとまった降雪、+${Math.round(snowfall)} cm。`, 'good');
   else if (ratio > 1.5 && open && lc > 0) log(s, `リフト待ちが長蛇の列。需要は輸送力の${ratio.toFixed(1)}倍。`, 'warn');
@@ -2904,6 +2907,13 @@ function nCourses(s) { return COURSE_N[lvOf(s, 'course')] || lvOf(s, 'course'); 
 function cdevInit(s) { if (s.cdev) return; const p = lvOf(s, 'snowgun') > 0 ? 1 : 0; s.cdev = []; for (let i = 0; i < nCourses(s); i++) s.cdev[i] = { st: 1, pipe: p, f: '' }; }
 function cdevOf(s, i) { if (!s.cdev) cdevInit(s); return s.cdev[i] || (s.cdev[i] = { st: 0, pipe: 0, f: '' }); }
 function courseNeed(s, i) { const d = cdevOf(s, i); return d.pipe && lvOf(s, 'snowgun') > 0 && d.st > 0 ? 20 : CST[d.st].need; }
+/* v87 圧雪車は台数とコースの広さの釣り合いで効く。カタログの圧雪能力は平らな雪面で 1 時間に約 3 万 m²（北大 低温科学 28 輯）、
+   斜面では落ちるので、一晩（6〜7 時間）で 1 台 約 8 ha とする。アルプスのフィス（460 ha・19 台）は 1 台あたり約 24 ha だが毎晩すべては圧雪しない。
+   コースの幅は 40 m とみる。足りない分は圧雪されない斜面が残り、雪質の上乗せがその割合で減る。
+   圧雪されていないコースは初心者・中級者が滑りにくいので、客を呼ぶ力は 4 割とみる（推定） */
+const GR_M = [0, 1, 2, 3, 4, 5, 6, 8, 10], GR_HA = 8;
+function groomNeedHa(s, openOnly) { const n = nCourses(s); let a = 0; for (let i = 0; i < n; i++) { const d = cdevOf(s, i); if (d.f === 'powder') continue; if (openOnly && !courseOpen(s, i)) continue; a += courseLenM(s, i) * 40 / 10000; } return a; }
+function groomCov(s, openOnly) { const m = GR_M[lvOf(s, 'groomer')] || 0; if (!m) return 0; const need = groomNeedHa(s, openOnly); return need > 0 ? Math.min(1, m * GR_HA / need) : 1; }
 function courseOpen(s, i) { return s.depth >= courseNeed(s, i); }
 // コースの長さ（m）：画面の 1 単位をおよそ 3 m とみる（標準のコースで 700〜800 m）
 function courseLenM(s, i) { if (i >= 5) return 750; const c = courseOf(s, i); let L = c.len; if (!L) { L = 0; const p = c.pts; for (let k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); } return Math.round(L * 3 / 10) * 10; }

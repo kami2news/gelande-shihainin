@@ -32,3 +32,9 @@ NOAUTO=1 ONLY=pair node runroi.js               # 料金おまかせを切って
 GL=0,1,3 node runsnow.js                 # 造雪機の段ごとに、休業日・雪の薄い日・初営業日・来場・暖冬の年の利益
 LOCS=nagano,niigata GL=1 node runmon.js  # 12〜3 月の来場の割合と、12/1・12/15・12/31・1/30 の積雪
 ```
+
+## 先に施設を足してから回収を見る
+
+```
+PRE=course,course,course ONLY=groomer node runroi.js   # コースを 5 本にしてから、圧雪車を 1 台足したときの回収
+```

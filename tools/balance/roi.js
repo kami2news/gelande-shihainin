@@ -1,6 +1,6 @@
 (CFG)=>{const E=window.__E;let seed=1;function mul(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}window.__RNG=mul;
 function pickEv(s){const ev=E.EVENTS.find(e=>e.id===s.pendingEvent);if(!ev){s.pendingEvent=null;return;}let i=ev.choices.findIndex(c=>!c.ok||c.ok(s));if(i<0)i=ev.choices.length-1;try{E.resolveEvent(s,i);}catch(e){s.pendingEvent=null;}}
-function run(loc,sd,act,diff){seed=sd*7919+loc.length*31;const s=E.newState(loc,'T','normal',diff);s.money+=200000;if(diff!=='hard'&&diff!=='real'&&!CFG.noauto)s.cfg.auto=1;let cost=0;
+function run(loc,sd,act,diff){seed=sd*7919+loc.length*31;const s=E.newState(loc,'T','normal',diff);s.money+=200000;if(diff!=='hard'&&diff!=='real'&&!CFG.noauto)s.cfg.auto=1;(CFG.pre||[]).forEach(id=>{try{if(id==='quad'||id==='pair')E.buildLift(s,id,0);else E.build(s,id);}catch(e){}});let cost=0;
  if(act){const m0=s.money;act(s);cost=m0-s.money;}seed=sd*7919+loc.length*31+12345;
  let op=0,vis=0,rev=0,cst=0;for(let n=0;n<CFG.N;n++){E.startSeason(s);let r='ok',g=0;while(r!=='end'&&r!=='over'&&g++<400){r=E.advanceDay(s);if(r==='event')pickEv(s);}const h=s.history[s.history.length-1];op+=h?h.op:0;vis+=s.stats.visitors;rev+=s.stats.revenue;cst+=s.stats.cost;E.nextSeason(s);}
  return {op:op/CFG.N,vis:vis/CFG.N,rev:rev/CFG.N,cst:cst/CFG.N,cost};}
