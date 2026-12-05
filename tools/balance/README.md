@@ -38,3 +38,11 @@ LOCS=nagano,niigata GL=1 node runmon.js  # 12〜3 月の来場の割合と、12/
 ```
 PRE=course,course,course ONLY=groomer node runroi.js   # コースを 5 本にしてから、圧雪車を 1 台足したときの回収
 ```
+
+## 何が客足を止めているか・売上の内訳
+
+```
+PRE=quad node util.js      # 需要／輸送力、索道・駐車場で頭打ちになった日の割合
+PRE=quad node rev.js       # 売上と費用の内訳（客 1 人あたり）
+ONLY=onsen2,rental_st node runroi.js   # 温泉を Lv2 まで（有料の湯）／レンタルを増強して在庫も足す
+```

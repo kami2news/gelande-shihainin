@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v87（2026-12-05）
+<!-- ゲレンデ支配人 v88（2026-12-05）
+  v88 売店と温泉の費用を実際の業種の数字に合わせる：売店は原価 0.62・維持費 4 → 1.5 万円/日・段（小売業の平均）、温泉は維持費 7 → 3（銭湯の収支）。
+       駐車場が満車で客を帰した日はログで知らせる（7 日に 1 回まで）。
   v87 圧雪車は台数とコースの広さの釣り合いで効く：1 台で一晩 約 8 ha（コース幅 40 m）。足りない割合だけ雪質の上乗せが減り、
        圧雪されないコースは客を呼ぶ力が 4 割に。足りないとログで知らせる。施設の説明にいまのコースの広さを出す。
   v86 雪と季節を実際に合わせる（根拠はコード内のコメントと docs/開発計画進捗表.md）：
@@ -1793,13 +1795,13 @@ const FAC = {
     val: [0, 0.06, 0.12, 0.20, 0.28, 0.38, 0.46, 0.54, 0.62],
     eff: l => `夜の来場 日中の +${Math.round(FAC.lights.val[l] * 100)}%`,
     note: '夜の来場者が増える。仕事帰りの人が主役。' },
-  shop: { k: '店', name: 'ショップ・物販', max: 6, start: 0, up: 4,
+  shop: { k: '店', name: 'ショップ・物販', max: 6, start: 0, up: 1.5,  // v88 小売業の平均は粗利 37.7 %・販管費 33.4 %（うち人件費 14.1 %）・営業利益 4.3 %（中小企業庁「中小企業の経営指標」）。原価 0.55 → 0.62、維持費 4 → 1.5 万円/日・段（前は売上のほぼ全部が維持費で消えた）
     cost: [300, 600, 1000, 1800, 3000, 5000],
     names: ['なし', '売店（お土産・グッズ）', 'ショップ（ウェア小物）', 'ロジニョル直営風 ブランドショップ', 'ゲレンデモール（3店）', 'アウトドアモール（10店）', 'フラッグシップストア＋免税カウンター'],
     val: [0, 0.012, 0.02, 0.03, 0.045, 0.065, 0.09],
     eff: l => `来場者 1 人あたり ${nf(FAC.shop.val[l] * 10000)} 円（評判・外国客で増減）`,
     note: 'お土産やウェア小物の売上。来場者が多く、評判が高いほど伸びる。' },
-  onsen: { k: '湯', name: '日帰り温泉・スパ', max: 6, start: 0, up: 7,
+  onsen: { k: '湯', name: '日帰り温泉・スパ', max: 6, start: 0, up: 3,  // v88 東京都の銭湯の収支では、人件費 33 %・燃料費 14〜16 %・光熱費 7 %・用水費 4 %（入浴料収入に対して）。補助金がなければほぼ収支とんとん。維持費 7 → 3 万円/日・段（前は満員でも赤字だった）
     cost: [800, 1500, 2600, 4200, 6500, 10000],
     names: ['なし', '足湯（無料）', '日帰り温泉', '温泉＋休憩処', 'スパリゾート棟', 'ホテル併設大浴場＆サウナ', '天空露天風呂＋サウナ施設'],
     val: [0, 0, 0.10, 0.13, 0.16, 0.19, 0.22], cap: [0, 0, 150, 300, 500, 800, 1200],
@@ -2448,7 +2450,7 @@ function simulateDay(s) {
   const rev = ticket + night + park + food + rental + school + lodge + shop + onsen + spons;
 
   // 費用
-  const cogs = food * ECON.COGS.food + school * ECON.COGS.school + lodge * ECON.COGS.lodge + shop * 0.55 + onsen * 0.35;
+  const cogs = food * ECON.COGS.food + school * ECON.COGS.school + lodge * ECON.COGS.lodge + shop * 0.62 + onsen * 0.35;
   let ops = (open ? ECON.F_OPEN * (0.4 + 0.6 * c.hours / 7) * STAFF[c.staff].cost * (hasGreen(s) ? 0.97 : 1) * locp(L, 'cost') : ECON.F_CLOSED) + V * ECON.VAR * (1 + Math.max(0, V - 1500) / 4000) + cogs + rentCost;
   let upk = 0;
   ORDER.forEach(id => { if (id === 'lights' && !open) return; upk += FAC[id].up * lvOf(s, id); });
@@ -2514,6 +2516,7 @@ function simulateDay(s) {
   if (incident) log(s, 'コース内で事故が発生。対応に追われた（評判 −3）。', 'bad');
   if (scar > 1.05 && !s.scarOn) log(s, `まわりのスキー場は雪不足（造雪なしなら積雪 ${Math.floor(s.ndepth)} cm）。滑れるこちらに客が集まっている（客足 +${Math.round((scar - 1) * 100)}%）。`, 'good');
   s.scarOn = scar > 1.05 ? 1 : 0;
+  if (open && access < lc * 1.12 && D > access * 1.02 && !(s.parkLog >= s.day - 6 && s.parkLog <= s.day)) { s.parkLog = s.day; log(s, `駐車場が満車。入れずに帰った人が約${nf(Math.round(D - access))} 人。駐車場・送迎を増強すると受け入れが増える。`, 'warn'); }  // v88
   if (open && s.lv.groomer > 0 && gcov < 0.85 && s.gcovW !== s.season) { s.gcovW = s.season; log(s, `圧雪車が足りず、開いているコースの約 ${Math.round((1 - gcov) * 100)}%を圧雪できなかった（一晩 ${GR_M[s.lv.groomer] * GR_HA} ha・コース ${groomNeedHa(s, true).toFixed(1)} ha）。雪質が下がっている。`, 'warn'); }
   if (!open && (s.day === 0 || !(s.hist[s.hist.length - 2] && !s.hist[s.hist.length - 2].open))) log(s, `積雪不足で休業（${Math.round(s.depth)} cm）。`, 'bad');
   else if (snowfall >= 25) log(s, `まとまった降雪、+${Math.round(snowfall)} cm。`, 'good');
