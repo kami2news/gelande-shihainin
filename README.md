@@ -73,3 +73,13 @@
 
 このリポジトリは非公開のソース置き場です。遊ぶための公開版は [kami2news/gelande](https://github.com/kami2news/gelande)（GitHub Pages）。
 公開版には `index.html` を圧縮したものと `audio/m4a/` だけを置きます（ライセンスは付けず All rights reserved）。
+
+## 配信（2026-12-06〜）
+
+| 版 | 中身 | 置き場所 |
+|---|---|---|
+| Web | 無料の体験版（3 シーズン目の冬まで） | kami2news/gelande（GitHub Pages） |
+| PC | 完全版（Electron・オフライン） | `desktop/` → Steam |
+| スマホ | 無料で始めて買い切りで完全版（Flutter の WebView） | `mobile/` → App Store・Google Play |
+
+組み立ては `tools/build`（README あり）。PC 版とスマホ版は GitHub Actions の「desktop」「mobile」で組める。Steam のストアページの素材は `docs/steam/`。
