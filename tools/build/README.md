@@ -26,6 +26,6 @@ node build.mjs all
 ```
 node build.mjs web
 cp dist/web/index.html ../../../gelande/index.html
-rsync -a --delete dist/web/audio/ ../../../gelande/audio/
+rm -rf ../../../gelande/audio && cp -r dist/web/audio ../../../gelande/audio
 # gelande で commit・push
 ```

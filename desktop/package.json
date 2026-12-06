@@ -1,0 +1,65 @@
+{
+  "name": "gelande-shihainin",
+  "productName": "ゲレンデ支配人",
+  "version": "1.0.0",
+  "description": "スキー場経営シミュレーション ゲレンデ支配人（PC 版）",
+  "author": "神谷彩月",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "game": "node scripts/copy-game.mjs",
+    "start": "npm run game && electron .",
+    "dist:win": "npm run game && electron-builder --win --x64",
+    "dist:mac": "npm run game && electron-builder --mac --universal",
+    "dist:linux": "npm run game && electron-builder --linux dir"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "jp.kami2news.gelande",
+    "productName": "ゲレンデ支配人",
+    "copyright": "© 2026 神谷彩月",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "executableName": "Gelande"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir"
+        }
+      ],
+      "category": "public.app-category.simulation-games",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "executableName": "gelande",
+      "category": "Game"
+    },
+    "publish": null
+  }
+}

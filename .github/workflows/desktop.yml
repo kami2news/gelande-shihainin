@@ -1,0 +1,43 @@
+# PC 版（Electron）を Windows と Mac で組み立てて、成果物（Steam に上げるフォルダ）を残す
+# 手動（Actions の「Run workflow」）か、v で始まるタグを push したときに動く
+name: desktop
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: dist:win
+            out: release/win-unpacked
+            name: gelande-windows
+          - os: macos-latest
+            cmd: dist:mac
+            out: release/mac-universal
+            name: gelande-mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: ゲームを組み立てる（完全版・オフライン）
+        working-directory: tools/build
+        run: npm ci || npm install && node build.mjs desktop
+        shell: bash
+      - name: Electron で包む
+        working-directory: desktop
+        run: npm ci || npm install && npm run ${{ matrix.cmd }}
+        shell: bash
+      - name: Mac は自分で署名（ad-hoc。Apple Developer の証明書が用意できたら公証に切り替える）
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        run: codesign --force --deep --sign - "${{ matrix.out }}/ゲレンデ支配人.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: desktop/${{ matrix.out }}
+          retention-days: 30
