@@ -1,0 +1,18 @@
+{
+  "name": "gelande-build",
+  "private": true,
+  "type": "module",
+  "description": "ゲレンデ支配人の配信用ビルド（Web 体験版・PC 版・スマホ版）",
+  "scripts": {
+    "build": "node build.mjs all",
+    "web": "node build.mjs web",
+    "desktop": "node build.mjs desktop",
+    "mobile": "node build.mjs mobile"
+  },
+  "devDependencies": {
+    "html-minifier-terser": "^7.2.0",
+    "three": "0.160.0",
+    "@fontsource/zen-kaku-gothic-new": "^5.1.0",
+    "@fontsource/barlow-semi-condensed": "^5.1.0"
+  }
+}

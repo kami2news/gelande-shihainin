@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v93（2026-12-05）
+<!-- ゲレンデ支配人 v94（2026-12-06）
+  v94 配信の準備：版を包む側が決める（window.GELANDE_EDITION）。Web 版は体験版で 3 シーズン目の冬まで（お題は最後まで）、グループ経営は製品版。
+       終わりに製品版（Steam・アプリ）への案内。セーブの書き出しを「引き継ぎ用」（スキー場＋グループ＋実績）にし、ファイルにも保存できる。
+       PC 版（Electron）はセーブをファイルにも書き、スマホ版はアプリの購入で完全版になる（window.gelandeUnlock）。
   v93 ペア以外の索道を全面強化：型式を 3 つ追加（固定トリプル・固定クワッド・フニテル）、性能を実際の国内の索道に合わせる（8 人乗りゴンドラ 2,000 → 2,400 人/時、
        100 人乗りロープウェイ 1,500 → 800 人/時）、メーカーと機種を各型式に追加（高速トリプル・屋根付きベルト・小型ゴンドラ・小型ロープウェイ・ポマ／ガラベンタの高速クワッド、
        泰平の中古クワッド・中古ゴンドラなど）。2D・3D とも新しい型式を描く。
@@ -1644,6 +1647,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
       <svg class="st-ridge" id="stRidge" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><polyline id="stRidgeL" fill="none" stroke="currentColor" stroke-width="1.25" vector-effect="non-scaling-stroke"/></svg>
       <h1 class="ttl">ゲレンデ支配人</h1>
       <p class="st-gen" id="genNote" hidden></p>
+      <p class="st-gen" id="trialNote" hidden></p>
       <p class="st-lead">雪と天気と人の流れを読みながら、小さなスキー場を育てる。12 月 1 日の開幕から 3 月末までの 121 日間が、1 シーズンです。</p>
       <button class="st-cont" id="contBtn" type="button" hidden><span>続きから遊ぶ</span><small id="contSub">前回のセーブデータ</small></button>
       <div class="field"><label for="inName">スキー場の名前</label><input type="text" id="inName" maxlength="16" value="ましろ高原スキー場" autocomplete="off"></div>
@@ -3894,7 +3898,15 @@ let S = null, playing = false, speed = 15, tab = 'ops', resume = false, acc = 0;
 const STEP = { 300: 300000, 60: 60000, 30: 30000, 15: 15000, 10: 10000, 5: 5000 };  // キー＝1 日あたりの秒数
 
 /* ---------- 保存 ---------- */
-function save() { try { if (S) S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } gSync(); }
+function save() { try { if (S) S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } gSync(); deskPersist(); }
+/* v94 PC 版（Electron）：セーブをファイルにも書く（Steam クラウドで同期できるように）。起動時、ブラウザ側が空ならファイルから戻す */
+let deskT = 0;
+function deskPersist() { const d = window.gelandeDesktop; if (!d || !S) return; clearTimeout(deskT); deskT = setTimeout(() => { try { d.persist(JSON.stringify(saveBundle())); } catch (e) { } }, 1500); }
+(function deskRestore() {
+  const d = window.gelandeDesktop; if (!d) return;
+  try { if (localStorage.getItem(KEY)) return; const t = d.restore(); if (!t) return; const b = JSON.parse(t); if (!b || b.kind !== 'gelande-save' || !b.S) return;
+    localStorage.setItem(KEY, JSON.stringify(b.S)); if (b.G) localStorage.setItem('gelande-group', JSON.stringify(b.G)); if (b.ach) localStorage.setItem('gelande-ach', JSON.stringify(b.ach)); if (b.rec) localStorage.setItem('gelande-rec', JSON.stringify(b.rec)); } catch (e) { }
+})();
 /* ================= グループ経営（何か所ものスキー場）と 2周目 =================
    グループの記録はセーブとは別に保存する。経営中でないスキー場は時間が止まっている。
    星の合計で次の立地を開ける（2 か所目は星 2つ、3 か所目は星 4つ…）。本部資金で行き来できる。
@@ -3914,6 +3926,7 @@ function gSeed(loc) { return Math.round(LOCS[loc].money * dfOf(S).money * 0.5); 
 // 本部のノウハウ：いまのスキー場で研究済みの基本研究から、価値の高い 2つを新しいスキー場へ持っていく
 function gCarry() { return TECHS.filter(t => !t.ex && !t.rank && techOn(S, t.id) && t.id !== 'cable2').sort((a, b) => b.rp - a.rp).slice(0, 2); }
 function gOpen(loc) {
+  if (isTrial()) return { ok: false, msg: 'グループ経営は製品版で遊べます' };
   const g = loadG(); if (g.res[loc]) return { ok: false, msg: 'すでにグループのスキー場です' };
   if (gStars(g) < gNeed(g)) return { ok: false, msg: `星があと${gNeed(g) - gStars(g)}つ必要です` };
   const c = gSeed(loc), fromFund = Math.min(g.fund, c); if (S.money + fromFund < c) return { ok: false, msg: '出資金が足りません' };
@@ -3939,7 +3952,7 @@ function gNext() {
   const g = loadG(); if (!g.honors.some(h => h.gen === g.gen)) return { ok: false, msg: '名誉認定がまだありません' };
   g.bonus = { money: Math.round(Math.min(Math.max(0, g.fund + Object.values(g.res).reduce((a, r) => a + Math.max(0, r.money || 0), 0)), 200000) * 0.1), gen: g.gen + 1 };
   g.gen++; g.fund = 0; g.res = {}; g.cur = null; saveG(g);
-  try { localStorage.removeItem(KEY); } catch (e) { } S = null; return { ok: true, msg: `${g.gen}周目を始めます` };
+  try { localStorage.removeItem(KEY); if (window.gelandeDesktop) window.gelandeDesktop.persist(''); } catch (e) { } S = null; return { ok: true, msg: `${g.gen}周目を始めます` };
 }
 // 2周目以降の新しいゲームに引き継ぎボーナスを付ける
 function gApplyGen(s) {
@@ -6142,6 +6155,7 @@ function showAch() {
 function showSeasonEnd() {
   const got = checkAch(); sfx(got && got.length ? 'ach' : 'end'); let endExtra = surveyHtml() + achHtml(got), ten = false;
   if (S.history.length >= 10 && !(S.tenShown)) { S.tenShown = true; ten = true; addRecord('ten'); endExtra += `<div class="card"><b>10 シーズンを走り切りました</b><div class="rankrow"><div class="rank" style="font-size:22px">${esc(careerTitle(S))}</div></div><p class="hint">累計の来場 ${nf(S.history.reduce((a, h) => a + (h.visitors || 0), 0))} 人、資金 ${fmtM(S.money)}。このまま経営を続けることもできます。</p></div>`; }
+  if (trialOver(S)) endExtra = `<div class="card"><b>体験版の最後のシーズンでした</b><p class="hint" style="margin-top:6px">体験版は ${TRIAL_SEASONS} シーズン目の冬までです。次へ進むと、製品版への引き継ぎ方をご案内します。</p></div>` + endExtra;
   bgmSeasonEnd(S.result, ten);
   const r = S.result, msg = { S: '文句なしの大成功です。', A: '目標をすべて達成しました。', B: 'あと一歩。次のシーズンに期待。', C: '苦しいシーズンでした。', D: '立て直しが必要です。' }[r.rank];
   sheet.innerHTML = `<div class="eyebrow">第 ${r.season} シーズン 終了</div><h2>${esc(S.name)}の成績</h2>
@@ -6199,12 +6213,56 @@ function showMenu(confirm) {
     <button class="btn wide" type="button" data-act="ach">実績と記録</button>
     <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button><button class="btn small" type="button" data-act="nippo-menu" aria-pressed="${nippoOn()}">朝の日報：${nippoOn() ? '入' : '切'}</button></div>
     <div class="prm"><div class="prm-h"><label for="bgmVol">BGMの音量</label><output class="num" id="bgmVolO">${Math.round(SND.st.vol * 100)}%</output></div><input type="range" id="bgmVol" min="0" max="100" step="5" value="${Math.round(SND.st.vol * 100)}"></div>
+    ${isTrial() ? '<button class="btn wide" type="button" data-act="trial-info">体験版と製品版について</button>' : ''}
     <button class="btn wide" type="button" data-act="credits">クレジットと意見・ふぐあい報告</button>
     <button class="btn wide" type="button" data-act="saveio">セーブの書き出し・読み込み</button>
     <button class="btn wide" type="button" data-act="close">閉じる</button>`;
   openModal();
 }
 const FEEDBACK_URL = 'https://github.com/kami2news/gelande/issues';
+/* ================= v94 配信の版（体験版と完全版） =================
+   Web 版は体験版：TRIAL_SEASONS シーズン目の冬が終わったところで止まり、製品版（Steam・アプリ）へ案内する。
+   版は包む側が決める：公開版のビルドは window.GELANDE_EDITION='trial'、PC 版（Electron）は 'full'、
+   スマホ版は購入するまで 'trial'（購入・復元できたらアプリが window.gelandeUnlock() を呼ぶ）。指定がなければ完全版。
+   セーブは「引き継ぎ用ファイル」（いまのスキー場＋グループの記録＋実績）に書き出し、製品版で読み込めば続きから遊べる。 */
+const TRIAL_SEASONS = 3;
+const STORE = Object.assign({ steam: '', appStore: '', googlePlay: '' }, window.GELANDE_STORE || {});
+let EDITION = window.GELANDE_EDITION === 'trial' ? 'trial' : 'full';
+const isTrial = () => EDITION === 'trial';
+const trialOver = s => isTrial() && !!s && s.season >= Math.max(TRIAL_SEASONS, (s.scn && s.scn.seasons) || 0);  // お題は最後まで遊べる
+// スマホ版のアプリとのやりとり（Flutter の JavaScriptChannel「GelandeHost」）
+const appHost = () => (window.GelandeHost && typeof window.GelandeHost.postMessage === 'function') ? window.GelandeHost : null;
+window.gelandeUnlock = () => { const was = isTrial(); EDITION = 'full'; renderTrialNote(); if (was) { if (modalOpen() && sheet.querySelector('[data-trial]')) closeModal(); toast('完全版になりました。続きを遊べます'); } };
+function renderTrialNote() {
+  const el = $('trialNote'); if (!el) return; el.hidden = !isTrial();
+  if (isTrial()) el.innerHTML = `<b>体験版</b>：${TRIAL_SEASONS} シーズン目の冬まで遊べます。続きは製品版（${[STORE.steam && 'Steam', (STORE.appStore || STORE.googlePlay) && 'スマホのアプリ'].filter(Boolean).join('・') || 'PC 版・スマホ版を準備中'}）で、セーブを引き継いで遊べます。`;
+}
+function storeLinks() {
+  const L = [['steam', 'PC 版（Steam）'], ['appStore', 'iPhone 版（App Store）'], ['googlePlay', 'Android 版（Google Play）']];
+  return L.map(([k, n]) => STORE[k] ? `<a class="btn wide" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px" href="${esc(STORE[k])}" target="_blank" rel="noopener noreferrer">${n}を見る</a>` : `<div class="chk"><span>${n}</span><span class="muted">準備中</span></div>`).join('');
+}
+function showTrialEnd(info) {
+  if (!S) { info = true; }
+  const h = (S && S.history) || [], vis = h.reduce((a, x) => a + (x.visitors || 0), 0), host = appHost();
+  sheet.innerHTML = `<div class="eyebrow">体験版</div><h2 data-trial="1">${info ? '体験版と製品版' : '体験版はここまでです'}</h2>
+    ${info ? `<p>この体験版は ${TRIAL_SEASONS} シーズン目の冬まで遊べます（お題は最後まで）。製品版では続きから 10 シーズンの名誉認定、グループ経営、2周目まで遊べます。セーブは引き継げます。</p>` : `<p>${esc(S.name)}の ${S.season} シーズンを遊んでいただき、ありがとうございました。製品版では、この続きから 10 シーズンの名誉認定、グループ経営、2周目まで遊べます。</p>`}
+    ${info ? '' : `<table class="tbl"><tbody><tr><td>経営したシーズン</td><td>${h.length} シーズン</td></tr><tr><td>累計の来場</td><td>${nf(vis)} 人</td></tr><tr><td>いまの資金</td><td>${fmtM(S.money)}</td></tr><tr><td>この立地の星</td><td>${'★'.repeat(starsOf(S))}${'☆'.repeat(3 - starsOf(S))}</td></tr></tbody></table>`}
+    ${host ? `<div class="card"><b>完全版を買う（買い切り）</b><p class="hint" style="margin:6px 0">一度買えば、このアプリでずっと続きを遊べます。広告はありません。</p><button class="btn primary wide" type="button" data-act="trial-buy">完全版を買う</button><button class="btn wide" type="button" data-act="trial-restore" style="margin-top:8px">購入を復元する</button></div>`
+      : `<div class="card"><b>続きは製品版で</b><p class="hint" style="margin:6px 0">先に「引き継ぎ用ファイルを保存」しておけば、製品版のメニュー「セーブの書き出し・読み込み」から読み込んで続きを遊べます。</p>${S ? '<button class="btn primary wide" type="button" data-act="io-file">引き継ぎ用ファイルを保存</button>' : ''}${storeLinks()}</div>`}
+    ${info ? '' : '<button class="btn wide" type="button" data-act="askRestart">別の立地で最初から遊ぶ</button>'}
+    <button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`;
+  openModal();
+}
+/* 引き継ぎ用のまとめ（いまのスキー場・グループ・実績と記録） */
+function saveBundle() { return { kind: 'gelande-save', v: 1, at: Date.now(), S, G: loadG(), ach: loadJ(ACHKEY, null), rec: loadJ(RECKEY, null) }; }
+function bundleText() { return btoa(unescape(encodeURIComponent(JSON.stringify(saveBundle())))); }
+function downloadSave() {
+  const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const name = `gelande-save-${ymd}.txt`, txt = bundleText();
+  if (appHost()) { appHost().postMessage(JSON.stringify({ t: 'saveFile', name, data: txt })); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('引き継ぎ用ファイルを保存しました');
+}
 function showCredits() {
   sheet.innerHTML = `<div class="eyebrow">クレジット</div><h2>ゲレンデ支配人</h2>
     <p class="muted">スキー場の経営をモデルにしたフィクションです。登場するスキー場名・人物・できごとは架空で、実在の事業者や施設とは関係ありません。数値は実際の経営データを参考に、ゲーム用に簡略化しています。</p>
@@ -6216,9 +6274,9 @@ function showCredits() {
   openModal();
 }
 function showSaveIO(msg) {
-  const txt = S ? btoa(unescape(encodeURIComponent(JSON.stringify(S)))) : '';
-  sheet.innerHTML = `<div class="eyebrow">セーブデータ</div><h2>書き出し・読み込み</h2><p class="hint">機種変更やブラウザの変更に備えて、文字列をコピーして、メモなどに保存しておけます。</p>
-    ${S ? `<label class="small muted" for="ioOut">いまのデータ</label><textarea id="ioOut" class="io" readonly rows="3">${txt}</textarea><div class="zdb"><button class="btn small" type="button" data-act="io-copy">コピー</button></div>` : ''}
+  const txt = S ? bundleText() : '';
+  sheet.innerHTML = `<div class="eyebrow">セーブデータ</div><h2>書き出し・読み込み</h2><p class="hint">機種変更やブラウザの変更、体験版から製品版への引き継ぎに使えます。ファイルに保存するか、文字列をコピーしてメモなどに残してください。グループの記録と実績もいっしょに引き継ぎます。</p>
+    ${S ? `<label class="small muted" for="ioOut">いまのデータ</label><textarea id="ioOut" class="io" readonly rows="3">${txt}</textarea><div class="zdb"><button class="btn small" type="button" data-act="io-file">ファイルに保存</button><button class="btn small" type="button" data-act="io-copy">コピー</button></div>` : ''}
     <label class="small muted" for="ioIn" style="margin-top:10px;display:block">読み込む</label><textarea id="ioIn" class="io" rows="3" placeholder="書き出した文字列を貼り付け"></textarea>
     <div class="zdb"><label class="btn small" for="ioFile">ファイルを選ぶ</label><input type="file" id="ioFile" accept=".json,.txt,text/plain,application/json" hidden><button class="btn primary small" type="button" data-act="io-load">読み込む（いまのデータは置き換わります）</button></div>
     ${msg ? `<p class="hint warnt">${esc(msg)}</p>` : ''}<button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`;
@@ -6227,8 +6285,12 @@ function showSaveIO(msg) {
 }
 function parseSave(txt) {
   txt = String(txt || '').trim(); if (!txt) throw new Error('empty');
-  let o; try { o = JSON.parse(txt); } catch (e) { o = JSON.parse(decodeURIComponent(escape(atob(txt)))); }
-  if (!(o && o.v === 2 && o.lv && o.phase && o.forecast)) throw new Error('bad'); return ensureMgmt(o);
+  let o; try { o = JSON.parse(txt); } catch (e) { o = JSON.parse(decodeURIComponent(escape(atob(txt.replace(/\s+/g, ''))))); }
+  // v94 引き継ぎ用のまとめ（スキー場＋グループ＋実績）。前の版の「スキー場だけ」の文字列も読める
+  const b = o && o.kind === 'gelande-save' ? o : null; if (b) o = b.S;
+  if (!(o && o.v === 2 && o.lv && o.phase && o.forecast)) throw new Error('bad'); ensureMgmt(o);
+  if (b) { if (b.G && b.G.v === 1) saveG(b.G); if (b.ach) saveJ(ACHKEY, b.ach); if (b.rec) saveJ(RECKEY, b.rec); }
+  return o;
 }
 function offlineCatchUp() {
   if (!S || !S.seen || !(S.phase === 'season' || S.phase === 'green') || S.pendingEvent) return;
@@ -6291,7 +6353,7 @@ function buildRidge() {
   for (let i = 0; i <= n; i++) { v = v * 0.55 + (Math.random() - 0.5) * 22; y = Math.max(8, Math.min(50, y * 0.8 + 30 * 0.2 + v)); pts.push((i / n * 400).toFixed(1) + ',' + y.toFixed(1)); }
   $('stRidgeL').setAttribute('points', pts.join(' '));
 }
-function showStart() { buildScns(); buildStart(); buildRidge(); renderStart(); $('start').hidden = false; }
+function showStart() { buildScns(); buildStart(); buildRidge(); renderStart(); renderTrialNote(); $('start').hidden = false; }
 
 /* ================= 進行 ================= */
 function advance() {
@@ -6429,9 +6491,12 @@ sheet.addEventListener('click', e => {
     const renew = RPL.type === l.type && RPL.mk === (l.mk | 0), r = renew ? renewLift(S, l.id) : swapLift(S, l.id, RPL.type, RPL.mk); sfx(r.ok === false ? 'bad' : 'build'); if (r.msg) toast(r.msg); if (r.ok !== false) { RPL = null; closeModal(); } else sheet.innerHTML = rplHTML(); renderAll(); save(); if (ITEM) renderItemBox(); return; }
   if (a === 'choice') { const msg = resolveEvent(S, +b.dataset.i); closeModal(); toast(msg); renderAll(); save(); if (resume && (S.phase === 'season' || S.phase === 'green')) setPlaying(true); resume = false; }
   else if (a === 'toGreen') { startGreen(S); closeModal(); renderAll(); save(); toast('グリーンシーズン開幕。夏の料金水準を調整できます'); }
-  else if (a === 'nextSeason') { nextSeason(S); closeModal(); renderAll(); save(); toast(`第 ${S.season} シーズンの準備を始めよう`); }
+  else if (a === 'nextSeason') { if (trialOver(S)) { showTrialEnd(); return; } nextSeason(S); closeModal(); renderAll(); save(); toast(`第 ${S.season} シーズンの準備を始めよう`); }
   else if (a.startsWith('it-')) itAct(a, b, false);
   else if (a === 'saveio') showSaveIO();
+  else if (a === 'io-file') downloadSave();
+  else if (a === 'trial-info') showTrialEnd(true);
+  else if (a === 'trial-buy' || a === 'trial-restore') { const h = appHost(); if (h) h.postMessage(JSON.stringify({ t: a === 'trial-buy' ? 'buy' : 'restore' })); }
   else if (a === 'ach') showAch();
   else if (a === 'credits') showCredits();
   else if (a === 'snd-sfx') { SND.toggle('sfx'); showMenu(false); }
@@ -6445,7 +6510,7 @@ sheet.addEventListener('click', e => {
   else if (a === 'nippo-tog' || a === 'nippo-menu') { try { localStorage.setItem('gelande-nippo', nippoOn() ? '0' : '1'); } catch (er) { } if (a === 'nippo-menu') showMenu(false); else { b.setAttribute('aria-pressed', String(nippoOn())); b.textContent = '毎朝この日報を出す：' + (nippoOn() ? '入' : '切'); } }
   else if (a === 'close') closeModal();
   else if (a === 'askRestart') showMenu(true);
-  else if (a === 'restart') { try { localStorage.removeItem(KEY); } catch (er) { } { const g = loadG(); g.res = {}; g.fund = 0; g.cur = null; saveG(g); } closeModal(); playing = false; showStart(); }
+  else if (a === 'restart') { try { localStorage.removeItem(KEY); if (window.gelandeDesktop) window.gelandeDesktop.persist(''); } catch (er) { } { const g = loadG(); g.res = {}; g.fund = 0; g.cur = null; saveG(g); } closeModal(); playing = false; showStart(); }
 });
 $('locs').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (!b) return; pickLoc = b.dataset.loc; renderStart(); });
 $('scns').addEventListener('click', e => { const b = e.target.closest('[data-scn]'); if (!b) return; lastScn = b.dataset.scn; pickMode = 'scn:' + lastScn; renderStart(); });
@@ -6693,7 +6758,7 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && S && (S.ph
 /* ================= 起動 ================= */
 S = newState('nagano', 'ましろ高原スキー場');
 S.log = [];
-window.__dbgUI = { showOver, showAch, showSeasonEnd, state: () => S };
+window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION };
 buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
