@@ -6213,7 +6213,7 @@ function showMenu(confirm) {
     <button class="btn wide" type="button" data-act="ach">実績と記録</button>
     <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button><button class="btn small" type="button" data-act="nippo-menu" aria-pressed="${nippoOn()}">朝の日報：${nippoOn() ? '入' : '切'}</button></div>
     <div class="prm"><div class="prm-h"><label for="bgmVol">BGMの音量</label><output class="num" id="bgmVolO">${Math.round(SND.st.vol * 100)}%</output></div><input type="range" id="bgmVol" min="0" max="100" step="5" value="${Math.round(SND.st.vol * 100)}"></div>
-    ${isTrial() ? '<button class="btn wide" type="button" data-act="trial-info">体験版と製品版について</button>' : ''}
+    ${isTrial() ? `<button class="btn wide" type="button" data-act="trial-info">${appHost() ? '完全版について' : '体験版と製品版について'}</button>` : ''}
     <button class="btn wide" type="button" data-act="credits">クレジットと意見・ふぐあい報告</button>
     <button class="btn wide" type="button" data-act="saveio">セーブの書き出し・読み込み</button>
     <button class="btn wide" type="button" data-act="close">閉じる</button>`;
@@ -6232,9 +6232,11 @@ const isTrial = () => EDITION === 'trial';
 const trialOver = s => isTrial() && !!s && s.season >= Math.max(TRIAL_SEASONS, (s.scn && s.scn.seasons) || 0);  // お題は最後まで遊べる
 // スマホ版のアプリとのやりとり（Flutter の JavaScriptChannel「GelandeHost」）
 const appHost = () => (window.GelandeHost && typeof window.GelandeHost.postMessage === 'function') ? window.GelandeHost : null;
+window.gelandeToast = m => toast(String(m || ''));  // スマホ版のアプリから知らせを出す
 window.gelandeUnlock = () => { const was = isTrial(); EDITION = 'full'; renderTrialNote(); if (was) { if (modalOpen() && sheet.querySelector('[data-trial]')) closeModal(); toast('完全版になりました。続きを遊べます'); } };
 function renderTrialNote() {
   const el = $('trialNote'); if (!el) return; el.hidden = !isTrial();
+  if (isTrial() && appHost()) { el.innerHTML = `<b>無料版</b>：${TRIAL_SEASONS} シーズン目の冬まで遊べます。続きは完全版（買い切り）で、セーブはそのまま続きから遊べます。`; return; }  // アプリの中では他の店に触れない
   if (isTrial()) el.innerHTML = `<b>体験版</b>：${TRIAL_SEASONS} シーズン目の冬まで遊べます。続きは製品版（${[STORE.steam && 'Steam', (STORE.appStore || STORE.googlePlay) && 'スマホのアプリ'].filter(Boolean).join('・') || 'PC 版・スマホ版を準備中'}）で、セーブを引き継いで遊べます。`;
 }
 function storeLinks() {
@@ -6243,9 +6245,10 @@ function storeLinks() {
 }
 function showTrialEnd(info) {
   if (!S) { info = true; }
+  const W = appHost() ? { t: '無料版', p: '完全版' } : { t: '体験版', p: '製品版' };
   const h = (S && S.history) || [], vis = h.reduce((a, x) => a + (x.visitors || 0), 0), host = appHost();
-  sheet.innerHTML = `<div class="eyebrow">体験版</div><h2 data-trial="1">${info ? '体験版と製品版' : '体験版はここまでです'}</h2>
-    ${info ? `<p>この体験版は ${TRIAL_SEASONS} シーズン目の冬まで遊べます（お題は最後まで）。製品版では続きから 10 シーズンの名誉認定、グループ経営、2周目まで遊べます。セーブは引き継げます。</p>` : `<p>${esc(S.name)}の ${S.season} シーズンを遊んでいただき、ありがとうございました。製品版では、この続きから 10 シーズンの名誉認定、グループ経営、2周目まで遊べます。</p>`}
+  sheet.innerHTML = `<div class="eyebrow">${W.t}</div><h2 data-trial="1">${info ? `${W.t}と${W.p}` : `${W.t}はここまでです`}</h2>
+    ${info ? `<p>この${W.t}は ${TRIAL_SEASONS} シーズン目の冬まで遊べます（お題は最後まで）。${W.p}では続きから 10 シーズンの名誉認定、グループ経営、2周目まで遊べます。セーブは引き継げます。</p>` : `<p>${esc(S.name)}の ${S.season} シーズンを遊んでいただき、ありがとうございました。${W.p}では、この続きから 10 シーズンの名誉認定、グループ経営、2周目まで遊べます。</p>`}
     ${info ? '' : `<table class="tbl"><tbody><tr><td>経営したシーズン</td><td>${h.length} シーズン</td></tr><tr><td>累計の来場</td><td>${nf(vis)} 人</td></tr><tr><td>いまの資金</td><td>${fmtM(S.money)}</td></tr><tr><td>この立地の星</td><td>${'★'.repeat(starsOf(S))}${'☆'.repeat(3 - starsOf(S))}</td></tr></tbody></table>`}
     ${host ? `<div class="card"><b>完全版を買う（買い切り）</b><p class="hint" style="margin:6px 0">一度買えば、このアプリでずっと続きを遊べます。広告はありません。</p><button class="btn primary wide" type="button" data-act="trial-buy">完全版を買う</button><button class="btn wide" type="button" data-act="trial-restore" style="margin-top:8px">購入を復元する</button></div>`
       : `<div class="card"><b>続きは製品版で</b><p class="hint" style="margin:6px 0">先に「引き継ぎ用ファイルを保存」しておけば、製品版のメニュー「セーブの書き出し・読み込み」から読み込んで続きを遊べます。</p>${S ? '<button class="btn primary wide" type="button" data-act="io-file">引き継ぎ用ファイルを保存</button>' : ''}${storeLinks()}</div>`}

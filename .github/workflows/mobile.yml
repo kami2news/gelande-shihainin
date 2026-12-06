@@ -1,0 +1,47 @@
+# スマホ版（Flutter）を組み立てる。Android は APK と AAB、iOS は署名なしで組めるかの確認
+name: mobile
+on:
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: ゲームを組み立てて写す
+        run: |
+          cd tools/build && (npm ci || npm install) && node build.mjs mobile
+          cd ../../mobile && node scripts/copy_game.mjs
+      - name: Android
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build apk --release
+          flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gelande-android
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            mobile/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: ゲームを組み立てて写す
+        run: |
+          cd tools/build && (npm ci || npm install) && node build.mjs mobile
+          cd ../../mobile && node scripts/copy_game.mjs
+      - name: iOS（署名なし）
+        working-directory: mobile
+        run: flutter pub get && flutter build ios --release --no-codesign

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- ゲレンデ支配人のアイコン：上の帯の山のピクトグラムに、山頂へ登るリフト（KG1 の墨色 #0f2630・雪 #e9f2f4・注意の橙） -->
+  <g transform="translate(512 512) scale(0.62) translate(-512 -470)">
+  <path d="M120 820 L420 306 L590 563 L718 392 L904 820 Z" fill="#e9f2f4" stroke="#e9f2f4" stroke-width="36" stroke-linejoin="round"/>
+  <path d="M560 820 C600 700 640 640 690 560 M700 820 C720 740 750 690 790 640" fill="none" stroke="#93aab3" stroke-width="20" stroke-linecap="round"/>
+  <path d="M250 780 L430 360" stroke="#0f2630" stroke-width="14" stroke-linecap="round"/>
+  <path d="M300 663 l-34 -14 M360 523 l-34 -14" stroke="#0f2630" stroke-width="14" stroke-linecap="round"/>
+  <rect x="226" y="772" width="48" height="36" fill="#e2591f"/>
+  <rect x="408" y="340" width="44" height="30" fill="#0f2630"/>
+</g></svg>

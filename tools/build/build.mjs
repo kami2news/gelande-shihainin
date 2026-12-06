@@ -37,7 +37,8 @@ function copyDir(a, b, filter = () => true) {
 }
 
 function inject(html, edition) {
-  const cfg = `<script>window.GELANDE_EDITION=${JSON.stringify(edition)};window.GELANDE_STORE=${JSON.stringify(STORE)};</script>`;
+  // スマホ版はアプリが購入済みなら先に 'full' を入れておくので、上書きしない
+  const cfg = `<script>window.GELANDE_EDITION=window.GELANDE_EDITION||${JSON.stringify(edition)};window.GELANDE_STORE=${JSON.stringify(STORE)};</script>`;
   // importmap より前に置く（ゲームの本体より先に決まっているように）
   const i = html.indexOf('<script type="importmap">');
   if (i < 0) throw new Error('importmap が見つかりません');
