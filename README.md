@@ -55,7 +55,7 @@
 
 ## 意見・ふぐあい報告
 
-[GitHub Issues](https://github.com/kami2news/gelande-shihainin/issues) にお寄せください。ゲーム内のメニュー「クレジットと意見・ふぐあい報告」からも開けます。
+[GitHub Issues](https://github.com/kami2news/gelande/issues) にお寄せください。ゲーム内のメニュー「クレジットと意見・ふぐあい報告」からも開けます。
 
 ## 参考にした資料
 
@@ -67,4 +67,9 @@
 
 数値はゲーム用に簡略化・調整しており、実在の事業者や施設とは関係ありません。
 
-公開URL: https://kami2news.github.io/gelande-shihainin/
+公開URL: https://kami2news.github.io/gelande/
+
+## 公開のしかた（2026-12-06〜）
+
+このリポジトリは非公開のソース置き場です。遊ぶための公開版は [kami2news/gelande](https://github.com/kami2news/gelande)（GitHub Pages）。
+公開版には `index.html` を圧縮したものと `audio/m4a/` だけを置きます（ライセンスは付けず All rights reserved）。
