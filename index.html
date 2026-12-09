@@ -1,5 +1,9 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v95（2026-12-09）
+<!-- ゲレンデ支配人 v96（2026-12-09）
+  v96 施設の組み合わせ（温泉付きの宿・スクールとレンタルのセット・ナイターの夕食）。施設の道具に効き目と足りない段を出す。
+       近くのスキー場（架空 4 か所）と前の季の来場で順位。地域で 1 位だと次の季の客足 +3 %。開業・閉鎖の市況で顔ぶれが変わる。
+       冬の催し（150 万円）：12/15〜25 はツリーと電飾で客足 +3〜8 %・満足度 +2、大みそかは年越しナイター（1.8 倍）と花火、元日は初滑り。2D・3D にツリー。
+       3D：ロープウェイの搬器をメーカーごとに（大窓・166 人乗り・61 人乗りと高い支柱・大スパン）、T バーは T 形と J 形と格子の支柱、ロープトウは木の支柱。
   v95 改善案まとめ（2026-12-09）の反映：
        取りこぼした客（目安）を日報と記録に。行列・駐車場で帰った人、料金・雪・天気で見送った人を分けて数える。
        造雪配管のあるコースが斜面の 3 割を超えると、雪の少ない日の客足の落ち込みが約 3 分の 2 減る（CRED Research Paper 45）。
@@ -154,6 +158,7 @@ h2, h3, p { margin: 0; }
 .spk polyline { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
 .spk.up { color: var(--good); } .spk.dn { color: var(--bad); }
 .np-lost { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; } .np-lost p { margin: 4px 0; }
+.tbl tr.me td { background: var(--surface2); }
 .lostt th { text-align: left; font-weight: 500; } .lostt td.bar { width: 40%; } .lostt td.bar i { display: block; height: 6px; background: var(--bad); opacity: .7; }
 
 .wx { display: flex; align-items: center; gap: 4px; }
@@ -1897,13 +1902,13 @@ const LIFT_MAKERS = {
     { mk: 'サンキット工業', model: 'ギャラリー付き MM-150（屋根付き）', share: 55, cm: 1.35, um: 1.05, bm: 0.9, cap: 1.25, sat: 0.3, note: '透明な屋根で帯を覆う。雪や風でも乗りやすく、毎時 約 1,000 人（群馬・川場の例）。', feat: '透明な屋根のトンネル' }
   ],
   rope: [
-    { mk: 'ニッポンケーボー', model: 'ロープトウ RT-250', share: 60, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: '国産の老舗。小型索道に強い。' },
-    { mk: '北辰索道', model: 'ホクシン RT-S', share: 8, cm: 0.85, um: 0.95, bm: 1.4, cap: 1.0, sat: -0.2, note: '地場の小さなメーカー。安いが部品待ちが長い。' }
+    { mk: 'ニッポンケーボー', model: 'ロープトウ RT-250', share: 60, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: '国産の老舗。小型索道に強い。', feat: '黄色の握り手つき、鋼管の支柱', v: {} },
+    { mk: '北辰索道', model: 'ホクシン RT-S', share: 8, cm: 0.85, um: 0.95, bm: 1.4, cap: 1.0, sat: -0.2, note: '地場の小さなメーカー。安いが部品待ちが長い。', feat: '木の支柱、握り手のない索', v: { tw: 'wood', bar: 'none' } }
   ],
   tbar: [
-    { mk: 'ポムマ・リフト', model: 'Tバー TB-600', share: 45, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: 'T/Jバー専業の仏系。標準品。' },
-    { mk: 'ニッポンケーボー', model: 'TB-S 国産仕様', share: 30, cm: 1.1, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.1, note: '雪質に合わせた国産仕様。故障が少ない。' },
-    { mk: 'ポムマ・リフト', model: 'TB-E 省電力型', share: 45, cm: 1.2, um: 0.8, bm: 1.0, cap: 0.95, sat: 0, note: '新型モーターで電気代を抑える。少し割高。' }
+    { mk: 'ポムマ・リフト', model: 'Tバー TB-600', share: 45, cm: 1.0, um: 1.0, bm: 1.0, cap: 1.0, sat: 0, note: 'T/Jバー専業の仏系。標準品。', feat: 'ばね箱つきの T 形バー、鋼管の支柱', v: { bar: 'T' } },
+    { mk: 'ニッポンケーボー', model: 'TB-S 国産仕様', share: 30, cm: 1.1, um: 0.95, bm: 0.8, cap: 1.0, sat: 0.1, note: '雪質に合わせた国産仕様。故障が少ない。', feat: '格子（トラス）の支柱', v: { tw: 'truss' } },
+    { mk: 'ポムマ・リフト', model: 'TB-E 省電力型', share: 45, cm: 1.2, um: 0.8, bm: 1.0, cap: 0.95, sat: 0, note: '新型モーターで電気代を抑える。少し割高。', feat: '片側だけの J 形バー', v: { bar: 'J' } }
   ],
   // v67 実在の索道会社の特徴を、名前を少し変えて写した（出典は README と下のメモ）。
   //  ニッポンケーボー ← 日本ケーブル：1953 年創業。1980 年代に国内首位。1977 年からダブルマイヤー（ドッペルマイヤー）と提携し、同社の全機種を国内で扱う。
@@ -1978,10 +1983,10 @@ const LIFT_MAKERS = {
     { mk: 'レイトナ・アルペ', model: 'シンフォニー 10', share: 4, sv: 12, cm: 1.08, um: 0.88, bm: 0.75, cap: 1.0, sat: 1.1, note: '工業デザイナーの丸い全面ガラス。部品は代理店経由。', feat: '丸みのある全面ガラスのキャビン', v: { tw: 'tube', cab: 'sym' } }
   ],
   ropeway: [
-    { mk: 'ガラベッタ・ケーブルカー', model: 'ジグバック 100', share: 20, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.5, note: '瑞系の大型ロープウェイ（いまはダブルマイヤーの一員）。山頂展望が人気。', feat: '大きな窓の 100 人乗り', v: {} },
-    { mk: '安善索道', model: '交走式 100（大スパン）', share: 35, cm: 0.95, um: 0.95, bm: 0.85, cap: 1.0, sat: 1.2, note: '戦前から旅客索道を作る老舗。世界最長スパンの実績がある。支柱を減らせる。', feat: '支柱の少ない大スパン', v: {} },
-    { mk: 'ニッポンケーボー', model: '交走式 166（大型搬器）', seats: '166名乗り', share: 55, cm: 1.25, um: 1.05, bm: 0.7, cap: 1.3, sat: 1.8, note: '世界最大級の 166 人乗り搬器。輸送力と特別感が大きい。', feat: '166 人乗りの大型搬器', v: {} },
-    { mk: 'ニッポンケーボー', model: '交走式 61（小型・高山向け）', seats: '61名乗り', share: 55, cm: 0.62, um: 0.85, bm: 0.75, cap: 0.57, sat: 1.0, note: '61 人乗りで毎時 約 460 人（中央アルプス駒ヶ岳ロープウェイの例、標高差 950 m）。安いが運べる人は少ない。', feat: '小ぶりの搬器と高い支柱', v: {} }
+    { mk: 'ガラベッタ・ケーブルカー', model: 'ジグバック 100', share: 20, sv: 55, cm: 1.1, um: 1.0, bm: 0.6, cap: 1.0, sat: 1.5, note: '瑞系の大型ロープウェイ（いまはダブルマイヤーの一員）。山頂展望が人気。', feat: '大きな窓の 100 人乗り', v: { rcab: 'pano' } },
+    { mk: '安善索道', model: '交走式 100（大スパン）', share: 35, cm: 0.95, um: 0.95, bm: 0.85, cap: 1.0, sat: 1.2, note: '戦前から旅客索道を作る老舗。世界最長スパンの実績がある。支柱を減らせる。', feat: '支柱の少ない大スパン', v: { span: 'long' } },
+    { mk: 'ニッポンケーボー', model: '交走式 166（大型搬器）', seats: '166名乗り', share: 55, cm: 1.25, um: 1.05, bm: 0.7, cap: 1.3, sat: 1.8, note: '世界最大級の 166 人乗り搬器。輸送力と特別感が大きい。', feat: '166 人乗りの大型搬器', v: { rcab: 'big' } },
+    { mk: 'ニッポンケーボー', model: '交走式 61（小型・高山向け）', seats: '61名乗り', share: 55, cm: 0.62, um: 0.85, bm: 0.75, cap: 0.57, sat: 1.0, note: '61 人乗りで毎時 約 460 人（中央アルプス駒ヶ岳ロープウェイの例、標高差 950 m）。安いが運べる人は少ない。', feat: '小ぶりの搬器と高い支柱', v: { rcab: 'small', tall: 1 } }
   ],
   gondola: [
     { mk: 'ニッポンケーボー', model: 'CWB オメガ 8', share: 55, cm: 1.05, um: 0.95, bm: 0.7, cap: 1.0, sat: 0.7, note: '国内で最も多い形。キャビンは CWB（瑞系）のオメガ。', feat: 'オメガ形キャビン、鋼板方錐形の支柱', v: { tw: 'pyr', cab: 'omega' } },
@@ -2287,6 +2292,15 @@ function isHoliday(date) {
   const p = new Date(y, m - 1, d - 1), n = new Date(y, m - 1, d + 1);   // 前後が祝日にはさまれた平日は「国民の休日」
   return date.getDay() !== 0 && holAt(p.getFullYear(), p.getMonth() + 1, p.getDate()) && holAt(n.getFullYear(), n.getMonth() + 1, n.getDate());
 }
+/* v96 冬の催し：クリスマスのイルミネーション（12/15〜12/25）、年越しナイターとカウントダウン花火（12/31）、初滑りの振る舞い（1/1）。
+   費用は飾り付け・電気・花火で約 150 万円（目安）。クリスマス前の週末から 25 日にかけて客足 +3〜8 %、満足度 +2。大みそかはナイターの客が 1.8 倍 */
+const DECO_COST = 150;
+function decoKind(s, off) { if (!s || s.deco !== s.season || s.phase !== 'season') return ''; const d = dateOf(s, s.day + (off || 0)),  /* 画面に出ている日は s.day - 1（s.day は次に計算する日） */ m = d.getMonth() + 1, dd = d.getDate(); if (m === 12 && dd >= 15 && dd <= 25) return 'xmas'; if ((m === 12 && dd >= 26) || (m === 1 && dd <= 7)) return 'ny'; return ''; }
+function decoF(s) { return decoKind(s) === 'xmas' ? (dateOf(s, s.day).getDate() >= 20 ? 1.08 : 1.03) : 1; }
+function decoNight(s) { const d = dateOf(s, s.day); return decoKind(s) === 'ny' && d.getMonth() === 11 && d.getDate() === 31 ? 1.8 : 1; }
+function decoSat(s) { const k = decoKind(s); if (!k) return 0; const d = dateOf(s, s.day); return k === 'xmas' ? 2 : (d.getMonth() === 0 && d.getDate() === 1 ? 3 : 1); }
+function decoOffer(s) { if (!s || s.scn || s.deco === s.season || !s.lifts.length) return false; if (s.phase === 'pre') return true; if (s.phase !== 'season') return false; const d = dateOf(s, s.day); return d.getMonth() === 11 && d.getDate() <= 19; }
+function setDeco(s) { if (!decoOffer(s)) return { ok: false, msg: 'いまは用意できません' }; if (s.money < DECO_COST) return { ok: false, msg: '資金が足りません' }; s.money -= DECO_COST; s.stats.cost += DECO_COST; s.deco = s.season; log(s, `クリスマスと年末年始の催しを用意した（${DECO_COST} 万円）。`, 'good'); return { ok: true, msg: '冬の催しを用意しました' }; }
 function dayInfo(date) {
   const m = date.getMonth() + 1, d = date.getDate(), dow = date.getDay(), y = date.getFullYear();
   let tag = '', f;
@@ -2421,6 +2435,13 @@ function peekRange(s, n) {
   return { n: out.length, profit: [q('profit', 0.1), q('profit', 0.5), q('profit', 0.9)], V: [q('V', 0.1), q('V', 0.5), q('V', 0.9)] };
 }
 /* ---------- 1 日のシミュレーション ---------- */
+// v96 施設の組み合わせ（相乗効果）。どちらの施設も一定の段にあると効く。効き目の大きさはゲームの目安
+const SYN = [
+  { id: 'onsenLodge', a: ['lodge', 2], b: ['onsen', 2], n: '温泉付きの宿', fx: '宿泊客 +12 %、宿泊客の 6 割が温泉にも入る', why: '温泉に入れる宿は選ばれやすく、泊まった人はそのまま湯に入る。' },
+  { id: 'schoolRental', a: ['school', 2], b: ['rental', 2], n: 'スクールとレンタルのセット', fx: 'スクールの受講者 +15 %', why: '初めての人は、道具とレッスンを一度に申し込めると始めやすい。' },
+  { id: 'nightDinner', a: ['lights', 1], b: ['restaurant', 2], n: 'ナイターの夕食', fx: 'ナイター客の 4 割がレストランで夕食', why: '夜まで滑る人は、山を下りる前に夕食をとる。' },
+];
+function synOn(s, id) { const x = SYN.find(q => q.id === id); return !!x && lvOf(s, x.a[0]) >= x.a[1] && lvOf(s, x.b[0]) >= x.b[1]; }
 function lvOf(s, id) { return s.lv[id] == null ? FAC[id].start : s.lv[id]; }
 /* v85 新しい（更新した）索道の効果：開業した冬は来場 +4.1 %、2 年目から薄れ、約 5 年で 0（スイスのスキー場の実証研究 CRED RP45, Univ. Bern）。
    客が増えるのは主に日帰り客。2 本同時でも +8 %まで */
@@ -2488,7 +2509,7 @@ function simulateDay(s) {
   const carpets = s.lifts.filter(l => l.type === 'carpet').length, carpetF = 1 + Math.min(2, carpets) * 0.03;
   const wkdF = info.tag === '平日' && knobOK(s, 'wkd') ? 1 - (c.wkd | 0) / 100 : 1; // 平日割引：平日の 1 日券を値引きして平日の客足を増やす（平日は休みを取りにくいので効きは控えめ）
   const D0 = liftNewF(s) * ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
-    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n * (0.4 + 0.6 * gcov) : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
+    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n * (0.4 + 0.6 * gcov) : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * decoF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
   const MKT = 7000 * L.demand * (1 + 0.3 * locp(L, 'inb')) * expF(s, 'mkt') * (techOn(s, 'pass2') ? (s.exp ? 1.3 : 1.15) : 1); // 地域の市場規模。大きくなるほど伸びが鈍る（エリア拡張・共通券で広がる）
   const pz = s.pass && s.pass.sold ? s.pass : null;
   const Db = D0 / Math.sqrt(1 + (D0 / MKT) * (D0 / MKT));
@@ -2503,7 +2524,7 @@ function simulateDay(s) {
   const nightPct = FAC.lights.val[s.lv.lights];
   const nightF = clamp(1 + (1 - c.night / 3000) * 0.8, 0.3, 1.8) * locp(L, 'nightM') * trendK(s, 'night') * (techOn(s, 'nfest') ? 1.25 : 1);
   const dayV = open ? Math.min(D, cap) : 0;
-  const nightV = open ? Math.min(D * nightPct * nightF * modMul(s, 'night'), lc * 0.3, Math.max(0, access - dayV)) : 0;
+  const nightV = open ? Math.min(D * nightPct * nightF * modMul(s, 'night') * decoNight(s), lc * 0.3, Math.max(0, access - dayV)) : 0;
   const V = Math.round(dayV + nightV);
   const ratio = open && lc > 0 ? D / lc : (open ? 9 : 0);
   // v95 取りこぼした客（目安）：来たのに入れず帰った人（輸送力・駐車場）と、料金・雪・天気で見送った人（その要因が基準どおりだった日と比べた差）
@@ -2517,7 +2538,7 @@ function simulateDay(s) {
   const night = Math.round(nightV) * c.night / 10000 * ECON.TKY * tk;
   const park = V * 0.7 * c.park / 10000;
   const foodCap = FAC.restaurant.cap[s.lv.restaurant], fp = c.food / 100;
-  const foodServed = Math.min(V * clamp(Math.pow(1 / fp, 0.9), 0.5, 1.3) * (techOn(s, 'mass') ? 1.1 : 1), foodCap);
+  const foodServed = Math.min(V * clamp(Math.pow(1 / fp, 0.9), 0.5, 1.3) * (techOn(s, 'mass') ? 1.1 : 1) + (synOn(s, 'nightDinner') ? nightV * 0.4 : 0), foodCap);
   const food = foodServed * FAC.restaurant.val[s.lv.restaurant] * fp * staffFx(s, 'chef') * prodFx(s, 'food') * (w === 'blizzard' || w === 'rain' ? 1.15 : 1);
 
   // レンタル（品目ごと）
@@ -2540,14 +2561,14 @@ function simulateDay(s) {
   rentCost += Rg * 0.06 + RI.reduce((a, it) => a + rs.stock[it.id], 0) * MAINT[rs.maint].cost;
 
   const lp = c.lesson / 100;
-  const learners = V * FAC.school.val[s.lv.school] * modMul(s, 'school') * clamp(1 / lp, 0.5, 1.4);
+  const learners = V * FAC.school.val[s.lv.school] * modMul(s, 'school') * clamp(1 / lp, 0.5, 1.4) * (synOn(s, 'schoolRental') ? 1.15 : 1);
   const school = Math.min(learners, FAC.school.cap[s.lv.school]) * (0.5 + 0.06 * s.lv.school) * lp * staffFx(s, 'inst') * prodFx(s, 'school');
   const gp = c.lodgeP / 100, guestCap = FAC.lodge.val[s.lv.lodge];
-  const guests = open ? Math.round(Math.min(guestCap, V * 0.22 * clamp(Math.pow(1 / gp, 1.2), 0.5, 1.4) * locp(L, 'lodge') * modMul(s, 'lodge')) * clamp(0.5 + s.rep / 200, 0.5, 1) * rampF(s, 'lodge')) : 0;
+  const guests = open ? Math.round(Math.min(guestCap, V * 0.22 * clamp(Math.pow(1 / gp, 1.2), 0.5, 1.4) * locp(L, 'lodge') * modMul(s, 'lodge') * (synOn(s, 'onsenLodge') ? 1.12 : 1)) * clamp(0.5 + s.rep / 200, 0.5, 1) * rampF(s, 'lodge')) : 0;
   const lodge = guests * FAC.lodge.rate[s.lv.lodge] * gp * (techOn(s, 'lux') ? 1.15 : 1);
   const lvShop = lvOf(s, 'shop'), lvOn = lvOf(s, 'onsen');
   const shop = open ? V * FAC.shop.val[lvShop] * (0.6 + s.rep / 200) * (1 + 0.5 * locp(L, 'inb')) * prodFx(s, 'shop') * rampF(s, 'shop') * trendK(s, 'shop') : 0;
-  const onsenN = open && lvOn >= 2 ? Math.min(V * 0.25 * (0.7 + 0.3 * (s.rep / 100)), FAC.onsen.cap[lvOn]) : 0;
+  const onsenN = open && lvOn >= 2 ? Math.min(V * 0.25 * (0.7 + 0.3 * (s.rep / 100)) + (synOn(s, 'onsenLodge') ? guests * 0.6 : 0), FAC.onsen.cap[lvOn]) : 0;
   const onsen = onsenN * FAC.onsen.val[lvOn] * prodFx(s, 'onsen') * rampF(s, 'onsen') * (techOn(s, 'lux') ? 1.15 : 1);
   const spons = sponsorDaily(s, V, open);
   const rev = ticket + night + park + food + rental + school + lodge + shop + onsen + spons;
@@ -2577,7 +2598,7 @@ function simulateDay(s) {
 
   // 満足度と評判
   const nLow = s.lifts.filter(l => l.spd === 0).length, nHigh = s.lifts.filter(l => l.spd === 2).length;
-  let sat = 45 + (moraleOf(s) - 60) / 12 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
+  let sat = 45 + decoSat(s) + (moraleOf(s) - 60) / 12 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
     clamp((5500 - c.price) / 500 * 1.2, -10, 8) + modSum(s, 'sat') +
     STAFF[c.staff].sat + (c.hours - 7) * 0.8 + kd * 4 - c.park / 1000 * 1.2 + clamp((100 - c.food) / 10 * 0.8, -4, 3) +
     MAINT[rs.maint].sat + rentSat(s) + liftSat(s) - Math.min(12, lostF * 20) + (carpets ? 1.5 : 0) + clamp(nLow * 0.5 - nHigh * 0.5, -2, 2) + s.lifts.filter(l => l.type === 'gondola').length * 1.5 + (rpOn(s, 'train') ? 3 : 0) + (techOn(s, 'powder') && snowfall >= 20 ? 6 : 0) + (cds.open ? -4 * cds.rough / cds.open : 0) + CFEAT.fam.sat * Math.min(2, cds.f.fam);
@@ -2700,6 +2721,7 @@ function finishSeason(s) {
   s.result = { tax, pre, sc, green: gy, rpGain, spend, prevSpend, spendUp, reserveAdd, scn, passSold: s.pass ? s.pass.sold : 0, passRev: s.pass ? s.pass.rev : 0, rate: loanRate(s), season: s.season, visitors: st.visitors, revenue: st.revenue, cost: st.cost, interest, offcost, profit, rep: s.rep, best: st.best, bestDay: st.bestDay, closed: st.closed, goals, met, rank, money: s.money };
   s.result.stars = evalStars(s, s.result); s.result.starN = starsOf(s);
   s.history.push({ season: s.season, profit, rank, op: st.revenue - st.cost, spend, closed: st.closed, visitors: st.visitors, money: s.money });
+  if (!s.scn) rivalsSeason(s, st.visitors);
   s.phase = s.money < dfOf(s).bk ? 'over' : 'end';
 }
 
@@ -2743,10 +2765,29 @@ function tickTrends(s) {
   ended.forEach(t => log(s, `市況：「${trendOf(t.id).name}」の流れが落ち着いた。`, 'info'));
   if (s.scn || s.season <= 2 || s.trends.length >= 2) return;
   for (const t of TRENDS) { if (s.trends.length >= 2) break; if (s.trends.some(x => x.id === t.id) || (t.id === 'rival' && s.trends.some(x => x.id === 'closure')) || (t.id === 'closure' && s.trends.some(x => x.id === 'rival'))) continue;
-    if (R() < t.p * (s.gen > 1 ? 1.3 : 1)) { const n = t.yrs[0] + Math.floor(R() * (t.yrs[1] - t.yrs[0] + 1)); s.trends.push({ id: t.id, left: n, n }); log(s, `市況：「${t.name}」（${n} シーズンほど続く見込み）。${t.note}`, 'warn'); } }
+    if (R() < t.p * (s.gen > 1 ? 1.3 : 1)) { const n = t.yrs[0] + Math.floor(R() * (t.yrs[1] - t.yrs[0] + 1)); s.trends.push({ id: t.id, left: n, n }); log(s, `市況：「${t.name}」（${n} シーズンほど続く見込み）。${t.note}`, 'warn'); if (!s.scn) rivalsOnTrend(s, t.id); } }
 }
 function trendText(s) { return (s.trends || []).map(t => `${trendOf(t.id).name}（あと${t.left}季）`).join('・'); }
-function mktF(s) { return (s.mkt && s.mkt.f ? s.mkt.f : 1) * trendK(s, 'dem'); }
+function mktF(s) { return (s.mkt && s.mkt.f ? s.mkt.f : 1) * trendK(s, 'dem') * (s.areaTop === s.season ? 1.03 : 1); }  // v96 前の季に地域で来場 1 位だと、評判が広まって客足 +3 %
+/* v96 近くのスキー場（架空）。同じ地域に 4 つ。前の季の延べ来場で並べる。
+   規模は国内のスキー場の幅に合わせた目安：小さいところで 1 季 5 万人前後、中くらいで 10〜30 万人、大きいところで 10 万人台後半まで（名前と数字は架空） */
+const RIVAL_NAMES = ['かもしか平', '白樺の森', '天狗原', '雪見台', '月見ヶ丘', '鷹ノ巣', '大日向', 'みずならの丘', '星見峠', '銀嶺', 'しらかば高原', '風越'];
+function ensureRivals(s) { if (s.rivals) return s.rivals; const rn = mkRnd([...String(s.loc)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)), sz = sizeOf(s), pick = RIVAL_NAMES.slice().sort(() => rn() - 0.5);
+  const base = [5, 12, 30, 60 + sz * 25]; s.rivals = base.map((v, i) => ({ name: pick[i] + 'スキー場', v: Math.round(v * (0.85 + rn() * 0.3) * 1000), rep: Math.round(45 + i * 6 + rn() * 12), prev: 0, open: true })); return s.rivals; }
+function rivalsOnTrend(s, id) { const rv = ensureRivals(s);
+  if (id === 'closure') { const x = rv.filter(r => r.open).sort((a, b) => a.v - b.v)[0]; if (x) { x.open = false; log(s, `近くの${x.name}が今季で営業をやめると発表した。`, 'warn'); } }
+  if (id === 'rival') { const used = rv.map(r => r.name), nm = RIVAL_NAMES.find(n => !used.includes(n + 'スキー場')) || '新雪ヶ原'; rv.push({ name: nm + 'スキー場', v: Math.round((60 + R() * 60) * 1000), rep: 62, prev: 0, open: true, fresh: true }); log(s, `近くに${nm}スキー場が開業する。`, 'warn'); } }
+function rivalsSeason(s, myV) { const rv = ensureRivals(s);
+  rv.forEach(r => { r.prev = r.v; if (!r.open) { r.v = 0; return; } r.v = Math.max(3000, Math.round(r.v * (0.99 + gauss() * 0.05) * (r.fresh ? 1.08 : 1) * trendK(s, 'dem'))); r.fresh = false; r.rep = clamp(Math.round(r.rep + gauss() * 3), 20, 95); });
+  const all = rv.filter(r => r.open).map(r => r.v).concat([myV]).sort((a, b) => b - a), rk = all.indexOf(myV) + 1, pr = s.areaRank;
+  s.areaRank = rk; s.areaN = all.length; if (rk === 1) s.areaTop = s.season + 1;
+  log(s, `地域の来場の順位：${all.length} か所中 ${rk} 位${pr ? `（前の季 ${pr} 位）` : ''}。${rk === 1 ? '地域でいちばん人が来るスキー場として評判が広まり、次の季の客足が少し増える。' : ''}`, rk === 1 || (pr && rk < pr) ? 'good' : 'info');
+  s.rivals = rv.filter(r => r.open || r.prev > 0); }
+function rivalHTML() { if (!S || S.scn) return ''; const rv = ensureRivals(S), my = S.history.length ? S.history[S.history.length - 1].visitors : 0;
+  const rows = rv.filter(r => r.open || r.prev).map(r => ({ n: r.name, v: r.open ? r.v : 0, p: r.prev, rep: r.rep, me: false, shut: !r.open }));
+  rows.push({ n: S.name || 'わがスキー場', v: my, p: S.history.length > 1 ? S.history[S.history.length - 2].visitors : 0, rep: Math.round(S.rep), me: true });
+  rows.sort((a, b) => b.v - a.v); let k = 0;
+  return `<h3 class="h">近くのスキー場</h3><div class="card"><table class="tbl"><thead><tr><th>順位</th><th>スキー場</th><th class="num">前の季の来場</th><th class="num">評判</th></tr></thead><tbody>${rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td class="num">${r.shut ? '—' : r.me && !my ? '—' : ++k}</td><td>${r.me ? `<b>${esc(r.n)}</b>` : esc(r.n)}${r.shut ? ' <span class="muted">（閉鎖）</span>' : ''}</td><td class="num">${r.shut ? '—' : r.me && !my ? '今季から' : nf(Math.round(r.v / 1000) * 1000) + ' 人'}</td><td class="num">${r.rep}</td></tr>`).join('')}</tbody></table><p class="hint">季が終わるたびに前の季の延べ来場で並べ直します。地域で 1 位になると、次の季の客足が 3 % 増えます。ほかのスキー場の名前と数字は架空です。</p></div>`; }
 function mktText(s) { const m = s.mkt; if (!m || !m.t) return '市場環境は平年並み'; return `市場環境：${m.t}（来場 ${m.f >= 1 ? '+' : '−'}${Math.abs(Math.round((m.f - 1) * 100))}%）。${m.n}`; }
 
 /* ---------- 操作 ---------- */
@@ -5164,6 +5205,15 @@ function drawScene(dt, T) {
   }
   // 建物
   const fy = BASEY + 32;
+  // v96 冬の催し：ベースのツリーとイルミネーション（光の粒は夜の暗さのあとで輝かせる）
+  const deco = !summer && S ? decoKind(S, -1) : '', TREE = [262, fy], treeLights = [];
+  if (deco) { const [tx, ty] = TREE; c.fillStyle = '#5a3e2c'; c.fillRect(tx - 0.8, ty - 3, 1.6, 3);
+    [[11, 7, 0], [9, 6.5, 5], [6.5, 6, 9.5]].forEach(([w2, h2, o]) => { c.fillStyle = '#1f5a3a'; c.beginPath(); c.moveTo(tx - w2 / 2, ty - 3 - o); c.lineTo(tx, ty - 3 - o - h2); c.lineTo(tx + w2 / 2, ty - 3 - o); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(tx - w2 / 2 + 0.6, ty - 3.4 - o, w2 - 1.2, 0.5); });
+    c.fillStyle = '#ffd23f'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.9 : 2; c.lineTo(tx + Math.cos(a) * r, ty - 21.5 + Math.sin(a) * r); } c.closePath(); c.fill();
+    const LC = ['#ff5a5a', '#ffd23f', '#6fd3ff', '#9bff8a'];
+    for (let k = 0; k < 14; k++) { const yy = ty - 4 - (k % 7) * 2.3, half = 5.2 - (k % 7) * 0.65, xx = tx + (k < 7 ? -1 : 1) * half * (0.35 + ((k * 37) % 10) / 16), on = ((Math.floor(T * 2.2) + k) % 3) !== 0; treeLights.push([xx, yy, LC[k % 4], on]); if (on) { c.fillStyle = LC[k % 4]; c.fillRect(xx - 0.5, yy - 0.5, 1, 1); } }
+    // 建物の軒先の電飾
+    for (let k = 0; k < 22; k++) { const xx = 276 + k * 3.4, yy = fy - 15 + Math.sin(k * 0.9) * 0.8, on = ((Math.floor(T * 1.6) + k) % 2) === 0; treeLights.push([xx, yy, LC[k % 4], on]); if (on) { c.fillStyle = LC[k % 4]; c.fillRect(xx - 0.4, yy - 0.4, 0.8, 0.8); } } }
   // 建物より奥にいる人を先に描く（屋根の上に立って見えないように）
   LATE.sort((a, b) => (a.y || 0) - (b.y || 0)); { const back = LATE.filter(f => (f.y == null ? 999 : f.y) < fy - 1); back.forEach(f => f()); for (let i = LATE.length - 1; i >= 0; i--) if ((LATE[i].y == null ? 999 : LATE[i].y) < fy - 1) LATE.splice(i, 1); }
   const bld = (x, w2, h2, body, roof, win, floors) => {
@@ -5261,6 +5311,11 @@ function drawScene(dt, T) {
   // 夜（ダークテーマ）と照明
   if (dark) { c.fillStyle = 'rgba(6,14,28,.46)'; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600); }
   else if (nightT > 0) { c.fillStyle = `rgba(12,20,50,${(0.52 * nightT).toFixed(2)})`; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600); }
+  if (deco && (dark || nightT > 0.3)) { treeLights.forEach(([x, y, col, on]) => { if (!on) return; glow(c, x, y, 3.2, 0.35); c.fillStyle = col; c.fillRect(x - 0.55, y - 0.55, 1.1, 1.1); }); glow(c, TREE[0], TREE[1] - 21.5, 7, 0.5); }
+  // v96 大みそかの夜：カウントダウン花火
+  if (deco === 'ny' && (dark || nightT > 0.5) && S.lv.lights > 0) { const d0 = dateOf(S, S.day - 1); if (d0.getMonth() === 11 && d0.getDate() === 31) { const FW = ['#ff5a5a', '#ffd23f', '#6fd3ff', '#ff9bf0', '#9bff8a'];
+    for (let b = 0; b < 3; b++) { const ph = (T * 0.5 + b / 3) % 1, bx = 380 + b * 140 + Math.sin(b * 7.3 + Math.floor(T * 0.5 + b / 3)) * 40, by = BASEY - 150 - b * 22, r = 4 + ph * 26, a = Math.max(0, 1 - ph);
+      for (let k = 0; k < 18; k++) { const an = k / 18 * Math.PI * 2, x = bx + Math.cos(an) * r, y = by + Math.sin(an) * r + ph * ph * 10; c.globalAlpha = a; c.fillStyle = FW[(b + k) % 5]; c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4); } c.globalAlpha = 1; glow(c, bx, by, 18 * a + 2, 0.25 * a); } } }
   if (S.lv.lights > 0) {
     for (let i = 0; i < Math.min(nC, S.lv.lights + 1); i++) {
       const p = pathOf(i);
@@ -5722,8 +5777,12 @@ function buildFac() {
   }).join('');
   // v77 コースを増やすカードは「コース」の道具へ（施設の中にあると探せない）
   { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList')); }
+  if (!$('synBox')) { const d = document.createElement('div'); d.id = 'synBox'; d.className = 'synbox'; d.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:14px'; $('facs').after(d); }
 }
+function synHTML() { return `<div class="h">施設の組み合わせ</div><p class="hint">2 つの施設がそろうと、片方だけのときより客が増えます。</p>` + SYN.map(x => { const on = synOn(S, x.id), need = [x.a, x.b].filter(([id, lv]) => lvOf(S, id) < lv).map(([id, lv]) => `${FAC[id].name}を ${lv}${'\u00a0'}段に`);
+  return `<div class="card mg"><div class="mg-h"><b>${x.n}</b><span class="st ${on ? 'on' : 'off'}">${on ? '効いている' : 'まだ'}</span></div><div class="spec muted">${FAC[x.a[0]].name} × ${FAC[x.b[0]].name}</div><div class="spec">${on ? x.fx : `あと${need.join('、')}と、${x.fx}`}</div><div class="spec muted">${x.why}</div></div>`; }).join(''); }
 function updateFac() {
+  { const sb = $('synBox'); if (sb) sb.innerHTML = synHTML(); }
   FACTAB.forEach(id => {
     const F = FAC[id], l = S.lv[id], root = $('fac-' + id), q = k => root.querySelector(`[data-r="${k}"]`);
     let nm = F.names[l];
@@ -5777,7 +5836,7 @@ function renderMgmt() {
   else h += `<p class="hint">最高ランクに到達しています。</p>`;
   h += `<p class="hint">昇格すると開発ポイント+2・評判+1。ランクはスポンサーや大会の条件にもなります。</p></div>`;
   // v79 目標（ランク・星）／市場（市況・土地・客層）／研究／会社／広げる／人と商品 に分ける
-  h = `<div data-sub="a"><h3 class="h">規模ランク</h3>` + h + starsHTML() + `</div><div data-sub="f">` + trendHTML() + locCardHTML(S);
+  h = `<div data-sub="a"><h3 class="h">規模ランク</h3>` + h + starsHTML() + `</div><div data-sub="f">` + rivalHTML() + trendHTML() + locCardHTML(S);
   h += `<h3 class="h">客層（来場者の構成）</h3><div class="card">` + SEGS.map(g => {
     const a = sg.aff[g.id], pct = Math.round(sg.sh[g.id] * 100);
     return `<div class="seg-row"><span class="sn">${g.name}</span><span class="sp num">${pct}%</span><div class="meter ${a >= 1 ? 'ok' : ''}"><i style="width:${clamp((a - 0.8) / 0.55 * 100, 4, 100).toFixed(0)}%"></i></div><span class="sa num">${a >= 1 ? '+' : '−'}${Math.abs(Math.round((a - 1) * 100))}%</span></div>`;
@@ -6096,6 +6155,7 @@ function renderBoard() {
 }
 function decideItems() {
   const out = [];
+  if (decoOffer(S)) out.push({ tag: '営業', tc: 'acc', title: 'クリスマスと年末年始の催し', body: `ベースにイルミネーションとツリーを飾り、大みそかは年越しナイターとカウントダウン花火、元日は初滑りの振る舞い。12/15〜25 は客足 +3〜8 %・満足度 +2、大みそかのナイター客 1.8 倍（12/19 まで用意できます）。`, b: `用意する（${DECO_COST} 万円）`, a: 'deco:1', dis: S.money < DECO_COST });
   // v96 故障の兆し
   S.lifts.filter(l => l.sign && !l.cons).forEach(l => { const x = signFix(S, l); if (!x) return;
     out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, l)}：${x.F.sg}`, body: `このままだと数日のうちに「${x.F.n}」で止まるおそれ。止まると修理の日数と費用が 3 割ほど増えます（4 回に 1 回は何も起きません）。前もって替えれば${x.days ? ` ${x.days} 日運休` : '夜間の作業で運休なし'}です。`, b: `部品を替える（${nf(x.c)} 万円）`, a: 'sign:' + l.id, dis: S.money < x.c, pri: true }); });
@@ -6134,6 +6194,7 @@ function decClick(e) {
   if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（設備 › 索道で戻せます）'); }
   else if (k === 'sign') toast(fixSign(S, +v).msg);
   else if (k === 'insp') toast(setInspDeep(S).msg);
+  else if (k === 'deco') toast(setDeco(S).msg);
   else if (k === 'gun') { setCfg(S, 'gun', +v); toast(+v ? '造雪機を動かします' : '造雪機を止めます'); }
   else if (k === 'renew') toast(renewLift(S, +v).msg || '資金が足りません');
   else if (k === 'loan') toast(loan(S, 1000).msg);
@@ -6845,7 +6906,7 @@ requestAnimationFrame(frame);
 /* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
 window.G3 = {
   get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
-  LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen,
+  LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen, decoKind: () => decoKind(S, -1), dateNow: () => S && S.phase === 'season' ? dateOf(S, S.day) : null,
   set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
 };
 window.dispatchEvent(new Event('g3-ready'));
@@ -7509,9 +7570,9 @@ const TYH = { pair: 9, triple: 10, fquad: 10.5, quad: 11, six: 12, gondola: 15, 
 const VT = t => t === 'funitel' ? 'gondola10' : t, CHN = { pair: 2, triple: 3, fquad: 4, quad: 4, six: 6 };
 function liftDefs() { const S = G.S, out = []; for (let i = 0; i < S.lifts.length; i++) { const ls = S.lifts[i], l = G.liftSlot(i); if (!l) continue; out.push({ i, ls, l, ty: VT(ls.type), A: to3(l.x0, l.y0), B: to3(l.x1, l.y1), L: G.livery(ls) }); } return out; }
 function cableFn(d) {
-  const ty = d.ty, dx = d.B[0] - d.A[0], dz = d.B[1] - d.A[1], len = Math.hypot(dx, dz) || 1, dir = [dx / len, dz / len], perp = [-dir[1], dir[0]], spacing = ty === 'ropeway' ? 260 : ty === 'gondola' || ty === 'gondola10' ? 110 : ty === 'rope' ? 25 : 60, NT = Math.max(2, Math.round(len / spacing)), th = TYH[ty], term = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : ty === 'ropeway' ? 12 : 6.5;
+  const ty = d.ty, dx = d.B[0] - d.A[0], dz = d.B[1] - d.A[1], len = Math.hypot(dx, dz) || 1, dir = [dx / len, dz / len], perp = [-dir[1], dir[0]], LV = (d.L && d.L.V) || {}, spacing = ty === 'ropeway' ? (LV.span === 'long' ? 520 : 260) : ty === 'gondola' || ty === 'gondola10' ? 110 : ty === 'rope' ? 25 : 60, NT = Math.max(LV.span === 'long' ? 1 : 2, Math.round(len / spacing)),  /* v96 大スパンは中間の支柱なしもある */ th = TYH[ty] * (LV.tall ? 1.35 : 1), term = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : ty === 'ropeway' ? 12 : 6.5;
   const tw = []; for (let k = 0; k <= NT; k++) { const t = k / NT, x = d.A[0] + dx * t, z = d.A[1] + dz * t, g = H(x, z); tw.push({ t, x, z, g, top: g + (k === 0 || k === NT ? term : th) }); }
-  const sag = ty === 'ropeway' ? 18 : ty === 'rope' ? 0.4 : 1.6;
+  const sag = ty === 'ropeway' ? (LV.span === 'long' ? 30 : 18) : ty === 'rope' ? 0.4 : 1.6;
   const cy = t => { t = clamp(t, 0, 1); const f = t * NT, k = Math.min(NT - 1, Math.floor(f)), u = f - k; return lerp(tw[k].top, tw[k + 1].top, u) - Math.sin(u * Math.PI) * sag; };
   const sep = TSEP[ty];
   return { len, dir, perp, NT, tw, sep, pos: (t, sd) => new THREE.Vector3(d.A[0] + dx * t + perp[0] * sd * sep, cy(t), d.A[1] + dz * t + perp[1] * sd * sep) };
@@ -7546,10 +7607,16 @@ function carrierGeo(ty, L) {
     if (big) { B(0.9, 0.3, 0.9, 0, -2.4, 0, 0xc9d0d6); [0, 1, 2, 3].forEach(k => B(0.06, 1.6, 0.06, cw / 2 + 0.06, -3.3 - ch * 0.2, -0.6 + k * 0.4, [0xe63946, 0x2b82c6, 0xffd23f, 0x2a9d63][k])); }
   } else if (ty === 'ropeway') {
     B(5, 0.8, 1.2, 0, 0.2, 0, 0x30373e); parts.push([new THREE.CylinderGeometry(0.15, 0.15, 6, 6).translate(-1.4, -3, 0), fr], [new THREE.CylinderGeometry(0.15, 0.15, 6, 6).translate(1.4, -3, 0), fr]);
-    B(8.5, 0.3, 4.2, 0, -6.1, 0, fr); B(8.4, 3.6, 4, 0, -8, 0, bd); B(8.45, 0.6, 4.05, 0, -6.9, 0, ac); B(8.45, 0.6, 4.05, 0, -9.3, 0, RC(ac));
-  } else if (ty === 'tbar') {
-    B(0.3, 0.3, 0.3, 0, 0, 0, 0x2a3036); parts.push([new THREE.CylinderGeometry(0.22, 0.22, 0.6, 8).translate(0, -0.5, 0), ac], [new THREE.CylinderGeometry(0.02, 0.02, 3.2, 4).translate(0, -2.4, 0), 0x5a646c]); B(1.4, 0.08, 0.08, 0, -4.0, 0, 0x2a3036);
-  } else if (ty === 'rope') { B(0.08, 0.5, 0.08, 0, -0.25, 0, 0x5a646c); B(0.18, 0.12, 0.12, 0, -0.55, 0, 0xf2c230); }
+    // v96 メーカーごとの搬器：pano=大きな窓（ガラス張りの帯）、big=166 人乗りの大型、small=61 人乗りの小型
+    const rc = V.rcab || 'std', [w, h, dp] = rc === 'big' ? [10.6, 4.6, 4.6] : rc === 'small' ? [6.2, 3.0, 3.2] : [8.4, 3.6, 4], yc = -6.2 - h / 2;
+    B(w + 0.1, 0.3, dp + 0.2, 0, -6.1, 0, fr); B(w, h, dp, 0, yc, 0, rc === 'pano' ? 0xa9cbe0 : bd); B(w + 0.05, rc === 'pano' ? 0.35 : 0.6, dp + 0.05, 0, -6.6, 0, ac); B(w + 0.05, 0.6, dp + 0.05, 0, -6.2 - h + 0.3, 0, RC(ac));
+    if (rc === 'big') B(w + 0.05, 0.25, dp + 0.05, 0, -6.2 - h * 0.55, 0, ac);
+    if (rc === 'pano') for (let k = 1; k < 6; k++) B(0.12, h * 0.6, dp + 0.08, -w / 2 + k * w / 6, yc - 0.1, 0, fr);
+  } else if (ty === 'tbar') { // v96 T 形（ばね箱つき）・J 形（片側だけ）・国産仕様（細いばね箱）
+    const bar = V.bar || 'T', boxR = bar === 'T' ? 0.28 : 0.2, boxH = bar === 'T' ? 0.9 : 0.6;
+    B(0.3, 0.3, 0.3, 0, 0, 0, 0x2a3036); parts.push([new THREE.CylinderGeometry(boxR, boxR, boxH, 8).translate(0, -0.25 - boxH / 2, 0), ac], [new THREE.CylinderGeometry(0.02, 0.02, 3.2, 4).translate(0, -2.4, 0), 0x5a646c]);
+    if (bar === 'J') { B(0.75, 0.08, 0.08, 0.33, -4.0, 0, 0x2a3036); B(0.08, 0.35, 0.08, 0.7, -3.85, 0, 0x2a3036); } else B(1.4, 0.08, 0.08, 0, -4.0, 0, 0x2a3036);
+  } else if (ty === 'rope') { if (V.bar !== 'none') { B(0.08, 0.5, 0.08, 0, -0.25, 0, 0x5a646c); B(0.18, 0.12, 0.12, 0, -0.55, 0, 0xf2c230); } }
   return parts.length ? mergeColored(parts) : null;
 }
 const RC = hex => { const c = new THREE.Color(hex).multiplyScalar(0.62); return c.getHex(); };
@@ -7583,6 +7650,8 @@ function buildLifts() {
       if (ty === 'ropeway') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 4, 1, true), new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.5, metalness: 0.6, wireframe: true })); m.position.set(tw.x, tw.g + h / 2, tw.z); m.rotation.y = ang + Math.PI / 4; lg.add(m); const m2 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 4), new THREE.MeshStandardMaterial({ color: 0x6d767e, transparent: true, opacity: 0.25 })); m2.position.copy(m.position); m2.rotation.y = m.rotation.y; lg.add(m2); }
       else if ((d.L.V || {}).tw === 'pyr') { // 鋼板方錐形：角すい形に絞った鋼板の支柱
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.95, h, 4), R.steel); pole.position.set(tw.x, tw.g + h / 2, tw.z); pole.rotation.y = ang + Math.PI / 4; pole.castShadow = true; lg.add(pole); }
+      else if ((d.L.V || {}).tw === 'truss') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.9, h, 4, Math.max(2, Math.round(h / 1.6)), true), new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.5, metalness: 0.6, wireframe: true })); m.position.set(tw.x, tw.g + h / 2, tw.z); m.rotation.y = ang + Math.PI / 4; lg.add(m); } // v96 格子の支柱
+      else if ((d.L.V || {}).tw === 'wood') { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, h, 7), R.woodMat); pole.position.set(tw.x, tw.g + h / 2, tw.z); pole.castShadow = true; lg.add(pole); } // v96 木の支柱
       else { const pole = new THREE.Mesh(new THREE.CylinderGeometry(ty === 'rope' ? 0.08 : 0.3, ty === 'rope' ? 0.1 : 0.55, h, 10), R.steel); pole.position.set(tw.x, tw.g + h / 2, tw.z); pole.castShadow = true; lg.add(pole); }
       const arm = new THREE.Mesh(new THREE.BoxGeometry(cf.sep * 2 + 1.4, 0.45, 0.5), R.steel); arm.position.set(tw.x, tw.top + 0.3, tw.z); arm.rotation.y = ang; arm.castShadow = true; lg.add(arm);
       if ((d.L.V || {}).arm === 'trap' && ty !== 'rope') { const tp = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.45, 0.9, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.4), R.steel); tp.position.set(tw.x, tw.top - 0.35, tw.z); tp.rotation.y = ang; tp.castShadow = true; lg.add(tp); } // 腕の付け根が逆台形
@@ -7717,6 +7786,17 @@ function buildSummer(st) {
 }
 function updSummer(now) { const b = R.bikes; if (!b) return; for (let k = 0; k < b.n; k++) { const t = ((now * 0.000018 + k / b.n) % 1), p = b.cur.getPointAt(t), p2 = b.cur.getPointAt(Math.min(1, t + 0.004)); _m2 = _m2 || new THREE.Matrix4(); const ang = Math.atan2(p2.x - p.x, p2.z - p.z) - Math.PI / 2; _m2.compose(p, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang), new THREE.Vector3(1.4, 1.4, 1.4)); b.im.setMatrixAt(k, _m2); } b.im.instanceMatrix.needsUpdate = true; }
 let _m2 = null;
+// v96 冬の催し：ベースにツリーと電飾（12/15〜1/7、催しを用意したときだけ）
+function buildDeco() { const grp = new THREE.Group(), P = to3(262, G.BASEY + 30), y = gH(P[0], P[1]); R.deco = grp; R.decoLights = [];
+  const green = new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 0.85 }), snow = new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.6 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 2, 8), new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 })); trunk.position.set(P[0], y + 1, P[1]); grp.add(trunk);
+  [[5.2, 6, 2], [4.1, 5.4, 6.2], [2.9, 4.6, 9.8]].forEach(([r, h, o]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 12), green); m.position.set(P[0], y + o + h / 2, P[1]); m.castShadow = true; grp.add(m); const sn = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, h * 0.18, 12), snow); sn.position.set(P[0], y + o + h * 0.1, P[1]); grp.add(sn); });
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.9), new THREE.MeshBasicMaterial({ color: 0xffd23f })); star.position.set(P[0], y + 15.2, P[1]); grp.add(star);
+  const cols = [0xff5a5a, 0xffd23f, 0x6fd3ff, 0x9bff8a], bg = new THREE.SphereGeometry(0.22, 6, 4);
+  for (let k = 0; k < 40; k++) { const t = k / 40, hh = 2.4 + t * 11.5, rr = 5 * (1 - t) + 0.4, an = k * 2.4, m = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: cols[k % 4] })); m.position.set(P[0] + Math.cos(an) * rr, y + hh, P[1] + Math.sin(an) * rr); grp.add(m); R.decoLights.push(m); }
+  R.scene.add(grp); }
+function updDeco(now) { const k = G && G.decoKind ? G.decoKind() : ''; if (!k) { if (R.deco) R.deco.visible = false; return; } if (!R.deco) buildDeco(); R.deco.visible = true;
+  const ph = Math.floor(now / 450); R.decoLights.forEach((m, i) => { m.visible = ((ph + i) % 3) !== 0; }); }
 // v69 選んだもの（リフト・建物・コース）の足もとに光る輪と、上に下向きの印
 function updSel(now) {
   const it = G.item, key = it ? it.t + ':' + (it.id != null ? it.id : it.i) : '';
@@ -8105,7 +8185,7 @@ function tick(now) {
   if (!heavy && R.needForest) { heavy = true; R.needForest = false; try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); } }
   if (!R.ready) { if (heavy) return; R.ready = true; reveal(); }
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
-  updLifts(now); updSel(now); updSummer(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
+  updLifts(now); updSel(now); updSummer(now); updDeco(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const U = R.flakeU, t = R.controls.target; U.uFall.value = (U.uFall.value + dt * R.fall) % 300; U.uWind.value = (U.uWind.value + dt * R.wind) % 700; U.uT.value = (now * 0.001) % 300; R.flakes.position.set(t.x, t.y - 80, t.z); }
   if (R.train) { R.train.position.x += dt * 140; if (R.train.position.x > 1900) R.train.position.x = -1900 - Math.random() * 3000; }
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
