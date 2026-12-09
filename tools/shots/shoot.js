@@ -21,7 +21,7 @@ for(const [ty,mks] of JOBS){ const mk=+mks; {
      if(!best){const A=d.cf.pos(0.06,1);best={v:A};}tgt=best.v.clone();const hang=ty==='rope'||ty==='tbar'||ty==='carpet'?1.5:big?(ty==='ropeway'?8:4):3.6;tgt.y-=hang*0.6;const k=(ty==='ropeway'?2.6:big?1.6:1.15)*(ty==='six'||ty==='quad'||ty==='fquad'?1.25:1);C.position.set(tgt.x+pp[0]*8*k-dir[0]*4*k,tgt.y+1.2*k,tgt.z+pp[1]*8*k-dir[1]*4*k);}
     T.copy(tgt);C.lookAt(tgt);R.controls.update();return 'ok';},[shot,ty]);
    await p.waitForTimeout(1200);
-   const bb=await p.evaluate(()=>{const r=G3R.cv.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});await p.screenshot({path:`out/${ty}_${mk}_${shot}.png`,clip:bb});
+   const bb=await p.evaluate(()=>{const r=G3R.cv.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});await p.screenshot({path:`out/${ty}_${mk}_${shot}.png`,clip:bb,timeout:180000});
    fs.appendFileSync('out/index.txt',`${ty}\t${mk}\t${shot}\t${info.mk}\t${info.model}\t${ok}\n`);
   }
  }

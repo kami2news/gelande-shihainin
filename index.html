@@ -1,5 +1,12 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v94（2026-12-06）
+<!-- ゲレンデ支配人 v95（2026-12-09）
+  v95 改善案まとめ（2026-12-09）の反映：
+       取りこぼした客（目安）を日報と記録に。行列・駐車場で帰った人、料金・雪・天気で見送った人を分けて数える。
+       造雪配管のあるコースが斜面の 3 割を超えると、雪の少ない日の客足の落ち込みが約 3 分の 2 減る（CRED Research Paper 45）。
+       上の帯の資金・来場・評判に 7 日の小さな推移。
+       故障の兆し：故障の多くは前もって兆しが出て、部品を前もって替えるか様子を見るかを選べる（放っておくと修理の日数・費用 +30 %、4 回に 1 回は何も起きない）。
+       開幕前に索道の定期検査を「入念に」できる（分解点検・探傷。今季の故障 −20 %、兆しに気づきやすい）。
+       3D：マジックカーペットを実際の長さ（約 120 m）に、フニテルは片側 2 本の索と横長のキャビン、小型 4 人乗りゴンドラは小さく。
   v94 配信の準備：版を包む側が決める（window.GELANDE_EDITION）。Web 版は体験版で 3 シーズン目の冬まで（お題は最後まで）、グループ経営は製品版。
        終わりに製品版（Steam・アプリ）への案内。セーブの書き出しを「引き継ぎ用」（スキー場＋グループ＋実績）にし、ファイルにも保存できる。
        PC 版（Electron）はセーブをファイルにも書き、スマホ版はアプリの購入で完全版になる（window.gelandeUnlock）。
@@ -142,6 +149,12 @@ h2, h3, p { margin: 0; }
 .tile .v.neg { color: var(--bad); }
 .tile .d { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .d.up { color: var(--good); } .tile .d.dn { color: var(--bad); }
+.spkw { display: inline-block; margin-left: 6px; vertical-align: -1px; line-height: 0; width: 42px; height: 12px; overflow: hidden; }
+.spkw svg { display: block; width: 42px !important; height: 12px !important; max-width: none; }
+.spk polyline { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
+.spk.up { color: var(--good); } .spk.dn { color: var(--bad); }
+.np-lost { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; } .np-lost p { margin: 4px 0; }
+.lostt th { text-align: left; font-weight: 500; } .lostt td.bar { width: 40%; } .lostt td.bar i { display: block; height: 6px; background: var(--bad); opacity: .7; }
 
 .wx { display: flex; align-items: center; gap: 4px; }
 .wx svg { flex: none; }
@@ -907,6 +920,7 @@ input[type=range] { accent-color: var(--ink); }
   header .stats::-webkit-scrollbar { display: none; }
   header .stats .tile, header .stats .tile.t-money, header .stats .tile.t-rep { flex: none; display: flex; align-items: baseline; gap: 5px; padding: 3px 10px !important; border: 0 !important; border-radius: var(--kg1-r-float); background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   header .stats .tile .k { color: rgba(255,255,255,.72); }
+  header .stats .spk.up { color: #8fe0a8; } header .stats .spk.dn { color: #ffb4a8; }
   header .stats .tile .v, header .stats .tile .v.big { color: #fff; line-height: 1.5; }
   header .stats .tile .v.neg { color: #ffb4a8; }
   header .stats .tile .d { display: none !important; }
@@ -1984,12 +1998,12 @@ const MK_OLD = { pair: [2, 0, 3], quad: [0, 3, 1], six: [0, 3, 1], gondola: [0, 
 function migrateMk(s) { (s.lifts || []).forEach(l => { if (l.mv) return; const m = MK_OLD[l.type]; if (m) l.mk = m[(l.mk | 0)] ?? 0; l.mv = 1; }); }
 // v69 故障の種類：起きやすさは型式（デタッチャブルか）・年式・天気・直結駆動かで変わり、直る日数は部品の要否と保守網で変わる（ゲーム上の前提）
 const FAULTS = [
-  { k: 'grip', n: '握索機の点検で異常', d: [2, 4], c: 1.0, parts: true, w: (l, M, wx) => (DETACH.includes(l.type) ? 1.2 : 0.6) * (1 + (l.age | 0) / 30) },
-  { k: 'gear', n: '減速機の異音・油漏れ', d: [3, 6], c: 1.6, parts: true, w: (l, M) => (M.dd ? 0 : 1) * (1 + (l.age | 0) / 20) },
-  { k: 'ctrl', n: '制御盤・センサーの誤作動', d: [1, 3], c: 0.6, parts: true, w: (l, M, wx) => 0.8 * (wx === 'blizzard' ? 1.6 : 1) },
-  { k: 'sheave', n: '索輪のゴムと軸受の摩耗', d: [2, 4], c: 0.8, parts: true, w: l => 0.9 * (1 + (l.age | 0) / 25) },
+  { k: 'grip', sg: '握索機の点検で、つかむ力の値が下がってきた', n: '握索機の点検で異常', d: [2, 4], c: 1.0, parts: true, w: (l, M, wx) => (DETACH.includes(l.type) ? 1.2 : 0.6) * (1 + (l.age | 0) / 30) },
+  { k: 'gear', sg: '減速機から異音、油温も高め', n: '減速機の異音・油漏れ', d: [3, 6], c: 1.6, parts: true, w: (l, M) => (M.dd ? 0 : 1) * (1 + (l.age | 0) / 20) },
+  { k: 'ctrl', sg: '制御盤のセンサーが誤報を出し始めた', n: '制御盤・センサーの誤作動', d: [1, 3], c: 0.6, parts: true, w: (l, M, wx) => 0.8 * (wx === 'blizzard' ? 1.6 : 1) },
+  { k: 'sheave', sg: '索輪から異音と振動', n: '索輪のゴムと軸受の摩耗', d: [2, 4], c: 0.8, parts: true, w: l => 0.9 * (1 + (l.age | 0) / 25) },
   { k: 'derail', n: '強風で脱索検知が働いて停止', d: [1, 1], c: 0.3, parts: false, w: (l, M, wx) => wx === 'blizzard' ? 1.4 : 0.25 },
-  { k: 'rope', n: '索の素線切れで張り替え', d: [5, 8], c: 3.0, parts: true, w: l => 0.12 * (1 + (l.age | 0) / 30) }
+  { k: 'rope', sg: '索に素線切れが見つかった（まだ基準内）', n: '索の素線切れで張り替え', d: [5, 8], c: 3.0, parts: true, w: l => 0.12 * (1 + (l.age | 0) / 30) }
 ];
 const DETACH = ['quad', 'six', 'gondola', 'funitel', 'gondola10'];
 function faultW(l, wx) { const M = lmk(l); return FAULTS.map(f => [f, Math.max(0, f.w(l, M, wx))]); }
@@ -1997,6 +2011,13 @@ function pickFault(l, wx) { const ws = faultW(l, wx), tot = ws.reduce((a, x) => 
 function faultTop(l) { return faultW(l, 'fine').sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0].n.replace(/の.*$|で.*$/, '')).join('・'); }
 function lmk(l) { return LIFT_MAKERS[l.type][(l.mk | 0) < LIFT_MAKERS[l.type].length ? (l.mk | 0) : 0]; }
 function liftCost(type, mk) { const M = LIFT_MAKERS[type][mk | 0]; return Math.round(LIFT_TYPES[type].cost * M.cm); }
+function signP(s) { return clamp(0.4 + 0.1 * staffLv(s, 'eng') + (techOn(s, 'maint') ? 0.1 : 0) + (s.inspDeep === s.season ? 0.15 : 0), 0, 0.9); }  // v96 兆しに気づく確率
+function signFix(s, l) { const F = FAULTS.find(f => f.k === (l.sign && l.sign.k)); if (!F) return null; const pf = partsF(l); return { F, c: Math.round((30 + LIFT_TYPES[l.type].cost * 0.02) * pf * F.c * 0.6), days: F.k === 'rope' ? 2 : 0 }; }
+function fixSign(s, id) { const l = s.lifts.find(x => x.id === id), x = l && signFix(s, l); if (!x) return { ok: false, msg: '兆しはもうありません' }; if (s.money < x.c) return { ok: false, msg: '資金が足りません' };
+  s.money -= x.c; s.stats.cost += x.c; l.sign = null; if (x.days) l.down = Math.max(l.down, x.days);
+  log(s, `${liftName(s, l)}：兆しのあった部品を前もって交換（${nf(x.c)} 万円${x.days ? `・${x.days} 日運休` : '・夜間の作業で運休なし'}）。`, 'good'); return { ok: true, msg: '部品を交換しました' }; }
+function inspDeepCost(s) { return Math.round(s.lifts.reduce((a, l) => a + liftCost(l.type, l.mk) * Math.max(dfOf(s).insp, 0.004) * 0.6, 0)); }
+function setInspDeep(s) { if (s.phase !== 'pre' || s.inspDeep === s.season) return { ok: false, msg: '開幕前だけ選べます' }; s.inspDeep = s.season; return { ok: true, msg: `検査を入念にします（開幕時に約${nf(inspDeepCost(s))} 万円）` }; }
 function partsF(l) { const M = lmk(l); return M.defunct ? (M.heir ? 1.15 : 1.4) : clamp(1.25 - (M.sv || M.share) / 100, 0.75, 1.2); } // 部品の手配しやすさ（小さいほど早く安い）
 
 /* ---------- レンタル用品のブランド ----------
@@ -2366,8 +2387,10 @@ function lifecycle(s) {
     const c = liftCost(l.type, l.mk); insp += c * dfOf(s).insp;
     const a = l.age | 0; if ((a >= 20 && !l.o20) || (a >= 30 && !l.o30)) { if (a >= 30) l.o30 = true; l.o20 = true; ovh += c * dfOf(s).ovh; ov.push(liftName(s, l)); }
   });
+  s.lifts.forEach(l => { l.sign = null; });
+  if (s.inspDeep === s.season) insp += inspDeepCost(s);  // v96 入念な検査：握索機の分解点検・索の探傷まで
   insp = Math.round(insp); ovh = Math.round(ovh);
-  if (insp) { s.money -= insp; s.stats.cost += insp; log(s, `索道の定期検査・整備に ${nf(insp)} 万円。`, 'info'); }
+  if (insp) { s.money -= insp; s.stats.cost += insp; log(s, `索道の定期検査・整備に ${nf(insp)} 万円${s.inspDeep === s.season ? '（入念に：分解点検・探傷まで）' : ''}。`, 'info'); }
   if (ovh) {
     const res = Math.min(s.reserve || 0, ovh); s.reserve = (s.reserve || 0) - res; s.money -= ovh - res; s.stats.cost += ovh;
     log(s, `${ov.join('・')}が経年 20 年超の節目で、大規模改修（搬器・ロープ交換）に ${nf(ovh)} 万円${res ? '（うち積立金' + nf(res) + ' 万円）' : ''}。`, 'warn');
@@ -2409,6 +2432,10 @@ function liftNewF(s) { let k = 0; s.lifts.forEach(l => { if (l.cons || l.type ==
 /* v86 雪の少ない日は、滑れるスキー場に客が集まる。まわりのスキー場（自然の積雪 s.ndepth）より滑れる状態がよいほど客が増える。
    長野県の 2015 年末年始は雪不足で県全体 −16.9 %だったが、一部のコースを開けた開田高原マイアは +47.4 %、上部を開けたつがいけ高原は +13.8 %（トラベルボイス）。
    新潟県の令和元年度も「オープンが行えたスキー場に利用客が集中」。まわりにも造雪するところはあるので、効きは最大 +45 % */
+// v95 造雪が斜面の 3 割を超えると、天然雪への依存が約 3 分の 2 減る（CRED Research Paper 45、スイスのスキー場）。
+//     造雪配管のあるコースの割合で、雪の少ない日の客足の落ち込みを和らげる（休業の線 20 cm は変えない）
+function pipeCov(s) { const n = nCourses(s); if (!n || lvOf(s, 'snowgun') < 1 || !s.cdev) return 0; let p = 0; for (let i = 0; i < n; i++) if (cdevOf(s, i).pipe) p++; return p / n; }
+function pipeDM(s, dm) { if (dm <= 0 || dm >= 1) return dm; return dm + (1 - dm) * 0.67 * Math.min(1, pipeCov(s) / 0.3); }
 function depthMulOf(d) { return d < 20 ? 0 : d < 35 ? 0.35 : d < 60 ? 0.7 : 1; }
 function scarF(s, mine) { const nd = s.ndepth == null ? s.depth : s.ndepth; return 1 + 0.45 * Math.max(0, mine - depthMulOf(nd)); }
 function simulateDay(s) {
@@ -2439,14 +2466,22 @@ function simulateDay(s) {
 
   // 索道の故障
   let other = 0; const broke = [];
+  // v96 故障の多くは前もって兆しが出る（振動・異音・油温・探傷の値）。兆しに気づくと、前もって部品を替えるか様子を見るかを選べる。
+  //     放っておいて止まると、ほかの部品まで傷めて修理の日数と費用が 3 割ほど増える。4 回に 1 回は何も起きない
+  const breakNow = (l, F, m) => { const pf = F.parts ? partsF(l) : 1, M = lmk(l), extra = F.parts && M.defunct ? 2 + Math.floor(R() * 3) : 0; l.down = Math.max(1, Math.round((F.d[0] + Math.floor(R() * (F.d[1] - F.d[0] + 1))) * pf * m) + extra); l.lastF = F.k; const rc = (30 + LIFT_TYPES[l.type].cost * 0.02) * pf * F.c * m; other += rc; broke.push(`${liftName(s, l)}：${F.n}（修理費${Math.round(rc)} 万円、${l.down} 日間停止${extra ? '、メーカーがなく部品探しに時間がかかる' : ''}）`); };
   if (open) s.lifts.forEach(l => {
     if (!l.on || l.down > 0) return;
-    if (R() < staffFx(s, 'eng') * SPD[l.spd].brk * lmk(l).bm * dfOf(s).brk * liftAgeF(l) * (techOn(s, 'maint') ? 0.75 : 1) * (techOn(s, 'auto') ? 0.7 : 1) * (w === 'blizzard' ? 1.5 : 1)) { const F = pickFault(l, w), pf = F.parts ? partsF(l) : 1, M = lmk(l), extra = F.parts && M.defunct ? 2 + Math.floor(R() * 3) : 0; l.down = Math.max(1, Math.round((F.d[0] + Math.floor(R() * (F.d[1] - F.d[0] + 1))) * pf) + extra); l.lastF = F.k; const rc = (30 + LIFT_TYPES[l.type].cost * 0.02) * pf * F.c; other += rc; broke.push(`${liftName(s, l)}：${F.n}（修理費${Math.round(rc)} 万円、${l.down} 日間停止${extra ? '、メーカーがなく部品探しに時間がかかる' : ''}）`); }
+    if (l.sign) { if (--l.sign.left > 0) return; const sg = l.sign, F = FAULTS.find(f => f.k === sg.k) || FAULTS[0]; l.sign = null;
+      if (R() < 0.25) { log(s, `${liftName(s, l)}：様子を見ていた「${F.sg}」は、その後おさまった。`, 'info'); return; }
+      breakNow(l, F, 1.3); return; }
+    if (R() < staffFx(s, 'eng') * SPD[l.spd].brk * lmk(l).bm * dfOf(s).brk * liftAgeF(l) * (techOn(s, 'maint') ? 0.75 : 1) * (techOn(s, 'auto') ? 0.7 : 1) * (w === 'blizzard' ? 1.5 : 1) * (s.inspDeep === s.season ? 0.8 : 1)) { const F = pickFault(l, w);
+      if (F.sg && R() < signP(s)) { l.sign = { k: F.k, left: 2 + Math.floor(R() * 4), d: s.day }; log(s, `${liftName(s, l)}：${F.sg}。部品を前もって替えるか、様子を見るか（いま決めること）。`, 'warn'); return; }
+      breakNow(l, F, 1); }
   });
 
   // 需要
   const depthMult = depthMulOf(s.depth);
-  const scar = open ? scarF(s, depthMult) : 1, snowF = depthMult * (0.75 + Q / 200) * scar;
+  const scar = open ? scarF(s, depthMult) : 1, snowF = pipeDM(s, depthMult) * (0.75 + Q / 200) * scar;
   const priceF = clamp(Math.pow(5500 / Math.max(1500, c.price), PRICE_EL * (1 - 0.5 * locp(L, 'inb')) * trendK(s, 'el') * (techOn(s, 'lux') ? 0.75 : 1) * (techOn(s, 'mass') ? 1.1 : 1)), 0.08, 1.6);
   const repF = 0.55 + s.rep / 100;
   const kd = c.kids / 100, hoursF = (0.7 + 0.3 * c.hours / 7) * (techOn(s, 'dawn') ? 1.06 : 1), adF = 1 + 0.2 * (1 - Math.exp(-c.ad / 25)), parkF = 1 - c.park / 10000 * 0.7;
@@ -2471,6 +2506,9 @@ function simulateDay(s) {
   const nightV = open ? Math.min(D * nightPct * nightF * modMul(s, 'night'), lc * 0.3, Math.max(0, access - dayV)) : 0;
   const V = Math.round(dayV + nightV);
   const ratio = open && lc > 0 ? D / lc : (open ? 9 : 0);
+  // v95 取りこぼした客（目安）：来たのに入れず帰った人（輸送力・駐車場）と、料金・雪・天気で見送った人（その要因が基準どおりだった日と比べた差）
+  const awayN = open ? Math.max(0, D - dayV) : 0, byPark = open && access < lc * 1.12 ? awayN : 0;
+  const lostWhy = open ? { lift: Math.round(awayN - byPark), park: Math.round(byPark), price: priceF < 1 ? Math.round(D * (1 / priceF - 1)) : 0, snow: snowF < 1 ? Math.round(D * (1 / Math.max(0.2, snowF) - 1)) : 0, wx: WX[w].d < 1 ? Math.round(D * (1 / WX[w].d - 1)) : 0 } : null;
 
   // 売上
   const tk = modMul(s, 'ticket');
@@ -2569,10 +2607,11 @@ function simulateDay(s) {
     passV, lc, lcNominal, access, snowfall, made, melt, running, sat, guests, scar, nd: Math.round(s.ndepth), gcov,
     rent: { R0, Rs: Rg, acc: Rs, lost: lostR, items, rev: rental, cost: rentCost },
     rev: { ticket, night, park, food, rental, school, lodge, shop, onsen, spons }, costs: { ops, upk, power, ad, other },
-    revenue: rev, costT: cost, profit
+    revenue: rev, costT: cost, profit, lost: lostWhy
   };
   s.last = r;
-  s.hist.push({ d: s.day, v: V, m: s.money, p: profit, open });
+  if (lostWhy) { const T = s.stats.lost || (s.stats.lost = {}); Object.keys(lostWhy).forEach(k => { T[k] = (T[k] || 0) + lostWhy[k]; }); }
+  s.hist.push({ d: s.day, v: V, m: s.money, p: profit, open, rp: Math.round(s.rep) });
   { if (!s.rhist) s.rhist = []; const it = {}; RI.forEach(x => { const q = items[x.id]; it[x.id] = [Math.round(q.dem), Math.round(q.served), q.stock]; }); s.rhist.push({ d: s.day, o: open ? 1 : 0, R0: Math.round(R0), Rs: Math.round(Rg), lost: Math.round(lostR), rev: Math.round(rental * 100) / 100, cost: Math.round(rentCost * 100) / 100, it }); }
   s.lifts.forEach(l => { if (l.down > 0) l.down--; }); tickWorks(s);
 
@@ -4679,7 +4718,7 @@ function backdrop(c, o) {
 /* ===== 搬器（型式とメーカーで見分けがつくように描き分ける） ===== */
 const BUB = [];
 const LIVERY = { '安善索道': ['#4f5a56', '#2f8a5a', '#eef1ec'], '泰平索道': ['#5d544a', '#b5652a', '#ece6dc'], 'ダブルマイヤー': ['#3a4047', '#c8102e', '#eef0f2'], 'レイトナ・アルペ': ['#59636c', '#e0b400', '#f3f2ec'], 'ガラベッタ・ケーブルカー': ['#47515b', '#d7261e', '#f5f5f3'], 'ニッポンケーボー': ['#2d5b88', '#2d6fb0', '#e9eff5'], '日立造雪': ['#25354a', '#f07c1f', '#eef1f4'], '長白索道': ['#6a6d3c', '#d4ad38', '#efeee2'], 'ポムマ・リフト': ['#3d4b57', '#1f8fd6', '#eef2f5'], '北辰索道': ['#4b4f55', '#4a9a5a', '#eceee8'] };
-function livery(ls) { const M = lmk(ls), m = M.mk, v = LIVERY[m] || ['#4a5866', '#2b82c6', '#eef1f4']; return { V: M.v || {}, frame: v[0], acc: v[1], body: v[2], accD: RGBS(MIXC(RGB(v[1]), [0, 0, 0], 0.32)), accL: RGBS(MIXC(RGB(v[1]), [255, 255, 255], 0.25)) }; }
+function livery(ls) { const M = lmk(ls), m = M.mk, v = LIVERY[m] || ['#4a5866', '#2b82c6', '#eef1f4']; return { V: M.v || {}, n4: M.seats === '4名乗り', fun: ls.type === 'funitel', frame: v[0], acc: v[1], body: v[2], accD: RGBS(MIXC(RGB(v[1]), [0, 0, 0], 0.32)), accL: RGBS(MIXC(RGB(v[1]), [255, 255, 255], 0.25)) }; }
 // いす：固定循環（細い枠・板張り）と、デタッチャブル（大きな握索機・クッション・足のせ）
 function drawChair(c, x, y, hx, SEAT, det, L, snow, k) {
   const w = SEAT * 1.9 + 0.8, L0 = hx - w / 2, R0 = hx + w / 2; c.lineCap = 'round';
@@ -5297,8 +5336,15 @@ function drawDetail(c, dt, T, X) {
 /* ================= 画面の更新 ================= */
 function lastWx() { return S.last ? { w: S.last.w, t: S.last.temp } : (S.forecast[0] || { w: 'fine', t: 0 }); }
 
+// v95 上の帯に 7 日の小さな推移（資金・来場・評判）
+function spark(vals) { const v = vals.filter(x => x != null && isFinite(x)); if (v.length < 2) return ''; const lo = Math.min(...v), hi = Math.max(...v), w = 42, h = 12, sp = hi - lo || 1;
+  const pts = v.map((x, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - 1 - (x - lo) / sp * (h - 2)).toFixed(1)}`).join(' '), up = v[v.length - 1] >= v[0];
+  return `<svg class="spk ${up ? 'up' : 'dn'}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}"/></svg>`; }
+function renderSparks() { const hs = (S.hist || []).slice(-7), put = (sel, vals, lab) => { const k = document.querySelector(sel + ' .k'); if (!k) return; let e = k.querySelector('.spkw'); if (!e) { e = document.createElement('span'); e.className = 'spkw'; k.appendChild(e); } e.innerHTML = spark(vals); e.title = lab; };
+  put('.tile.t-money', hs.map(x => x.m), '7 日の資金'); const tv = $('mVis') && $('mVis').closest('.tile'); if (tv) { const k = tv.querySelector('.k'); let e = k.querySelector('.spkw'); if (!e) { e = document.createElement('span'); e.className = 'spkw'; k.appendChild(e); } e.innerHTML = spark(hs.filter(x => x.open).map(x => x.v)); e.title = '7 日の来場'; }
+  put('.tile.t-rep', hs.map(x => x.rp), '7 日の評判'); }
 function renderHUD() {
-  renderCourseStrip();
+  renderCourseStrip(); try { renderSparks(); } catch (e) { }
   $('resortName').textContent = S.name;
   $('seasonLine').innerHTML = `第 ${S.season} 期${VS}${rankInfo(S).name}${VS}${(LOCS[S.loc] || LOCS.nagano).name}${S.diff && S.diff !== 'normal' ? VS + DIFF[S.diff].n : ''}`;
   const mm = $('mMoney'); mm.textContent = fmtM(S.money); mm.classList.toggle('neg', S.money < 0);
@@ -5876,11 +5922,14 @@ function chartMoney() {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="資金の推移（万円）">${s}</svg>`;
 }
 function renderFin() { $('ledger').innerHTML = ledgerHTML(S.last); $('season').innerHTML = seasonHTML(); $('chartV').innerHTML = chartVisitors(); $('chartM').innerHTML = chartMoney(); }
+function seasonLostHTML() { const T = S.stats && S.stats.lost, ks = lostTop(T, 1); if (!ks.length) return ''; const tot = ks.reduce((a, k) => a + T[k], 0);
+  return `<div class="h" style="margin-top:12px">今季の取りこぼし（目安）</div><table class="tbl lostt"><tbody>${ks.map(k => `<tr><th>${LOSTN[k]}</th><td class="num">${nf(T[k])} 人</td><td class="bar"><i style="width:${Math.round(T[k] / tot * 100)}%"></i></td></tr>`).join('')}</tbody></table><p class="hint">いちばん多いのは「${LOSTN[ks[0]]}」。打つ手：${LOSTH[ks[0]]}。</p>`; }
 function renderVoices() {
   const el = $('voices'); if (!el || !S) return;
   const m = Math.round(moraleOf(S)), hired = hiredRoles(S), vs = (S.voices || []).slice(0, 8);
   el.innerHTML = `<div class="goal"><b>現場の士気</b><span class="v">${m}${m < 35 ? '・疲れが見える' : m >= 75 ? '・活気がある' : ''}</span><div class="meter ${m >= 50 ? 'ok' : ''}"><i style="width:${m}%"></i></div></div>
     ${hired.length ? `<p class="hint" style="margin-top:6px">${hired.map(r => `${esc(r.name)}：${esc(crewName(S, r.id))}さん（Lv${staffLv(S, r.id)}）`).join(' ／ ')}</p>` : ''}
+    ${seasonLostHTML()}
     <div class="h" style="margin-top:12px">お客様の声</div>
     ${vs.length ? `<ul class="logs vc">${vs.map(v => `<li class="${v.tone === 'good' ? 'good' : 'bad'}"><span class="dd">${esc(v.who)}</span><span class="t">${esc(v.txt)}</span></li>`).join('')}</ul>` : '<p class="hint">営業が始まると、お客様の声が届きます。</p>'}`;
 }
@@ -6047,6 +6096,10 @@ function renderBoard() {
 }
 function decideItems() {
   const out = [];
+  // v96 故障の兆し
+  S.lifts.filter(l => l.sign && !l.cons).forEach(l => { const x = signFix(S, l); if (!x) return;
+    out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, l)}：${x.F.sg}`, body: `このままだと数日のうちに「${x.F.n}」で止まるおそれ。止まると修理の日数と費用が 3 割ほど増えます（4 回に 1 回は何も起きません）。前もって替えれば${x.days ? ` ${x.days} 日運休` : '夜間の作業で運休なし'}です。`, b: `部品を替える（${nf(x.c)} 万円）`, a: 'sign:' + l.id, dis: S.money < x.c, pri: true }); });
+  if (S.phase === 'pre' && S.lifts.length && S.inspDeep !== S.season) out.push({ tag: '設備', tc: 'acc', title: '索道の定期検査をどこまでやるか', body: `毎年の定期検査に、握索機の分解点検と索の探傷を足せます。今季の故障が 2 割減り、故障の兆しにも気づきやすくなります（開幕時に約${nf(inspDeepCost(S))} 万円）。`, b: '入念にする', a: 'insp:1' });
   if (S.phase === 'season' && S.last && S.last.open) {
     const W = V65.W || liftWaits(), worst = S.lifts.filter(l => !l.cons && l.on && !(l.down > 0)).map(l => [l, W[l.id] || 0]).sort((a, b) => b[1] - a[1])[0];
     if (worst && worst[1] >= 15) { const l = worst[0], fast = l.spd < 2;
@@ -6079,6 +6132,8 @@ function decClick(e) {
   const bt = e.target.closest('button[data-dec]'); if (!bt || bt.disabled || !S) return; const [k, v] = bt.dataset.dec.split(':');
   if (k === 'tab') { tab = v; syncTabs(); renderTab(); if (bxOn()) bxWin(true); return; }
   if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（設備 › 索道で戻せます）'); }
+  else if (k === 'sign') toast(fixSign(S, +v).msg);
+  else if (k === 'insp') toast(setInspDeep(S).msg);
   else if (k === 'gun') { setCfg(S, 'gun', +v); toast(+v ? '造雪機を動かします' : '造雪機を止めます'); }
   else if (k === 'renew') toast(renewLift(S, +v).msg || '資金が足りません');
   else if (k === 'loan') toast(loan(S, 1000).msg);
@@ -6094,6 +6149,11 @@ function renderBizPeek() {
   const pf = Math.round(p.profit);
   el.innerHTML = `<div class="pkh">あすの見込み<span>この画面を開いたときとの差</span></div><div class="pkg">${cell('来場', nf(Math.round(p.V)), '人', p.V - b.V)}${cell('売上', nf(Math.round(p.revenue)), '万円', p.revenue - b.rev)}${cell('損益', (pf >= 0 ? '+' : '−') + nf(Math.abs(pf)), '万円', p.profit - b.profit)}${cell('満足度', Math.round(p.sat), '', p.sat - b.sat)}</div><p class="hint">${WX[f.w].n} ${tf(f.t)} ℃ の予報での目安。実際は天候のぶれで上下します</p>`;
 }
+// v95 取りこぼした客（目安）
+const LOSTN = { lift: '行列で入れず帰った', park: '駐車場が満車で帰った', price: '料金で見送った', snow: '雪の少なさで見送った', wx: '天気で見送った' };
+const LOSTH = { lift: 'リフトの運転を速めるか、索道を増やす', park: '駐車場・送迎を増強する', price: '1 日券を見直す（5,500 円の日と比べた差）', snow: '造雪配管のあるコースを斜面の 3 割以上に', wx: '天気は選べません。屋内の楽しみで満足度を支える' };
+function lostTop(o, min) { return o ? Object.keys(LOSTN).filter(k => (o[k] || 0) >= min).sort((a, b) => o[b] - o[a]).slice(0, 3) : []; }
+function lostHTML(l) { const ks = lostTop(l && l.lost, Math.max(30, (l && l.V || 0) * 0.03)); if (!ks.length) return ''; return `<div class="np-lost"><div class="np-sh dn">取りこぼした客（目安）</div>${ks.map(k => `<p><b>${LOSTN[k]}</b> 約 <b class="num">${nf(l.lost[k])}</b> 人<span class="muted">　→ ${LOSTH[k]}</span></p>`).join('')}</div>`; }
 // 朝の日報
 function nippoOn() { try { return localStorage.getItem('gelande-nippo') !== '0'; } catch (e) { return true; } }
 function nippoHTML(dlg) {
@@ -6111,6 +6171,7 @@ function nippoHTML(dlg) {
     <h2 class="np-h">${kind}。${res}</h2>
     <div class="np-big">${big('来場', nf(l.V), '人', ex != null && l.open ? '見込みより ' + (l.V >= ex ? '+' : '−') + nf(Math.abs(Math.round(l.V - ex))) : esc(l.tag), ex != null && l.V >= ex ? 'up' : '')}${big('売上', nf(Math.round(l.revenue)), '万円', tot > 0 ? 'リフト券 ' + tk + ' %' : '—')}${big('利益', (pf >= 0 ? '+' : '−') + nf(Math.abs(pf)), '万円', '今季 ' + (sp >= 0 ? '' : '−') + nf(Math.abs(Math.round(sp))) + ' 万円', pf >= 0 ? 'up' : 'dn')}${big('評判', Math.round(S.rep), '', S.rep >= g.rep ? '目標に届いています' : '目標 ' + g.rep, S.rep >= g.rep ? 'up' : '')}</div>
     <div class="np-mid"><div>${mix ? '<div class="np-sh">売上の内訳</div>' + mix : ''}</div><div class="np-gb">${good.length ? `<div><div class="np-sh up">よかったこと</div>${good.map(x => `<p>${esc(x.txt)}</p>`).join('')}</div>` : ''}${bad.length ? `<div><div class="np-sh dn">困ったこと</div>${bad.map(x => `<p>${esc(x.txt)}</p>`).join('')}</div>` : ''}${!good.length && !bad.length ? '<p class="muted">大きな出来事はありませんでした。</p>' : ''}</div></div>
+    ${lostHTML(l)}
     ${f && p ? `<div class="np-today"><span class="np-sh">${dlg ? 'きょう' : 'あす'}</span><div>${wxIcon(f.w, 22)}<b>${WX[f.w].n} ${tf(f.t)} ℃</b>　来場の見込み <b class="num">${nf(Math.round(p.V))}</b> 人<p>${tmsg}</p></div></div>` : ''}
     ${dlg ? `<div class="np-act"><button class="btn small" type="button" data-act="nippo-tog" aria-pressed="${nippoOn()}">毎朝この日報を出す：${nippoOn() ? '入' : '切'}</button><span class="sp"></span><button class="btn" type="button" data-act="nippo-log">記録で詳しく見る</button><button class="btn sig" type="button" data-act="nippo-go">きょうの営業を始める</button></div>` : ''}`;
 }
@@ -6761,7 +6822,8 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && S && (S.ph
 /* ================= 起動 ================= */
 S = newState('nagano', 'ましろ高原スキー場');
 S.log = [];
-window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION };
+window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION,
+  decideItems, showNippo, closeModal, renderAll, startSeason, advanceDay, resolveEvent, setTab: t => { tab = t; syncTabs(); renderTab(); }, stop: () => setPlaying(false) };  // v95 画面確認用
 buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
@@ -7509,9 +7571,11 @@ function buildLifts() {
   R.liftDefs.forEach(d => {
     const lg = new THREE.Group(); lg.userData.lift = d.ls.id; grp.add(lg); const cf = cableFn(d); d.cf = cf; const ty = d.ty, ang = Math.atan2(cf.dir[0], cf.dir[1]), accM = new THREE.MeshStandardMaterial({ color: d.L.acc, roughness: 0.5 });
     if (ty === 'carpet') { // 屋根付きベルト
-      const len = cf.len, mid = [(d.A[0] + d.B[0]) / 2, (d.A[1] + d.B[1]) / 2], ya = H(...d.A), yb = H(...d.B), slopeA = Math.atan2(yb - ya, len);
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, len), new THREE.MeshStandardMaterial({ color: 0x2f3a44, roughness: 0.8 })); belt.position.set(mid[0], (ya + yb) / 2 + 0.2, mid[1]); belt.rotation.set(-slopeA * (cf.dir[1] < 0 ? -1 : 1) * 0, ang, 0); belt.lookAt(d.B[0], yb + 0.2, d.B[1]); lg.add(belt);
-      const tun = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, len, 16, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xcfe6f5, transparent: true, opacity: 0.4, roughness: 0.1, side: THREE.DoubleSide })); tun.rotation.x = Math.PI / 2; const tg = new THREE.Group(); tg.add(tun); tg.position.copy(belt.position); tg.lookAt(d.B[0], yb + 0.2, d.B[1]); lg.add(tg);
+      // v95 ベルトは実際の長さ（約 120 m）だけ描く。前は索道の線いっぱいに伸びていた（画面の 1 単位 ≒ 3 m）
+      const fL = Math.min(1, ((G.LIFT_TYPES && G.LIFT_TYPES.carpet && G.LIFT_TYPES.carpet.len) || 120) / Math.max(1, Math.hypot(d.l.x1 - d.l.x0, d.l.y1 - d.l.y0) * 3)), BE = [d.A[0] + (d.B[0] - d.A[0]) * fL, d.A[1] + (d.B[1] - d.A[1]) * fL];
+      const len = cf.len * fL, mid = [(d.A[0] + BE[0]) / 2, (d.A[1] + BE[1]) / 2], ya = H(...d.A), yb = H(...BE), slopeA = Math.atan2(yb - ya, len);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, len), new THREE.MeshStandardMaterial({ color: 0x2f3a44, roughness: 0.8 })); belt.position.set(mid[0], (ya + yb) / 2 + 0.2, mid[1]); belt.rotation.set(-slopeA * (cf.dir[1] < 0 ? -1 : 1) * 0, ang, 0); belt.lookAt(BE[0], yb + 0.2, BE[1]); lg.add(belt);
+      const tun = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, len, 16, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xcfe6f5, transparent: true, opacity: 0.4, roughness: 0.1, side: THREE.DoubleSide })); tun.rotation.x = Math.PI / 2; const tg = new THREE.Group(); tg.add(tun); tg.position.copy(belt.position); tg.lookAt(BE[0], yb + 0.2, BE[1]); lg.add(tg);
       R.scene.add(grp); return;
     }
     // 支柱
@@ -7605,12 +7669,12 @@ function buildLifts() {
     });
     // 索
     const tubeMat = ty === 'rope' ? R.dark : R.dark;
-    (ty === 'ropeway' ? [-1.15, -0.85, 0.85, 1.15] : [-1, 1]).forEach(sd => { const pts = []; for (let k = 0; k <= 160; k++) pts.push(cf.pos(k / 160, sd)); lg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, ty === 'ropeway' ? 0.14 : 0.08, 5, false), tubeMat)); });
+    (ty === 'ropeway' ? [-1.15, -0.85, 0.85, 1.15] : d.L.fun ? [-1.4, -0.6, 0.6, 1.4] : [-1, 1]).forEach(sd => { /* v95 フニテルは片側 2 本の索（約 3 m 間隔） */ const pts = []; for (let k = 0; k <= 160; k++) pts.push(cf.pos(k / 160, sd)); lg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, ty === 'ropeway' ? 0.14 : 0.08, 5, false), tubeMat)); });
     // 搬器
-    const geo = carrierGeo(ty, d.L); if (!geo) return; const N = G.liftN(d.l, ty), n = N * 2, im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(im);
+    const geo = carrierGeo(ty, d.L); if (!geo) return; const CK = d.L.fun ? [1.45, 1.05, 1.1] : d.L.n4 && ty === 'gondola' ? [0.8, 0.84, 0.8] : null; if (CK) geo.scale(...CK); /* v95 小型 4 人乗りは小さく、フニテルは 2 本の索にまたがる横長のキャビン */ const N = G.liftN(d.l, ty), n = N * 2, im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(im);
     const V = d.L.V || {}; let gl = null; if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const big = ty === 'gondola10', cab = ty === 'ropeway' ? 'rw' : V.cab || 'omega', k = cab === 'b2b' ? [0.82, 1.18, 0.88] : cab === 'dline' ? [1.04, 1.06, 1] : [1, 1, 1], W2 = ty === 'ropeway' ? 8.5 : (big ? 2.95 : 2.35) * k[0], H2 = ty === 'ropeway' ? 1.6 : (big ? 1.5 : 0.9) * (cab === 'dline' ? 1.45 : cab === 'b2b' ? 1.4 : 1), D2 = ty === 'ropeway' ? 4.1 : (big ? 2.45 : 1.95) * k[2], y2 = ty === 'ropeway' ? -7.9 : (big ? -3.7 : -3.3) - (cab === 'b2b' ? 0.25 : 0);
       const gg = cab === 'egg' ? new THREE.SphereGeometry(1.02, 18, 6, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.22).scale(1.0, 1.18, 0.95).translate(0, -3.75, 0) : cab === 'sym' ? new THREE.CylinderGeometry(1, 1, 1, 16).scale(W2 / 2 + 0.03, (big ? 2.5 : 2.1) - 0.95, D2 / 2 + 0.03).translate(0, -2.7 - ((big ? 2.5 : 2.1)) / 2, 0) : new THREE.BoxGeometry(W2, H2, D2).translate(0, y2, 0);
-      gl = new THREE.InstancedMesh(gg, glass, n); gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(gl); }
+      if (CK) gg.scale(...CK); gl = new THREE.InstancedMesh(gg, glass, n); gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(gl); }
     let bub = null; if (ty === 'six') { const hd = V.hood || 'full', col = hd === 'half' ? 0x8f9aa4 : hd === 'split' ? 0x5aa0d8 : V.dt === 'pinin' ? 0x9cc9e6 : 0xff9640; bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, hd === 'half' ? Math.PI * 0.27 : Math.PI / 2).scale(2.9, 2.2, 1.6).translate(0, -3.9, 0.15), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: hd === 'half' ? 0.45 : 0.38, roughness: 0.05, metalness: 0.1, depthWrite: false }), n); bub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(bub); }
     R.carriers.push({ d, im, gl, bub, N, ang });
   });
