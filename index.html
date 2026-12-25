@@ -1,5 +1,15 @@
 <!doctype html>
-<!-- ゲレンデ支配人 v96（2026-12-09）
+<!-- ゲレンデ支配人 Ver2 α1（2026-12-25）
+  このファイルは src/ の部品から組み立てたもの。直すときは src/ を直して node tools/build/assemble.mjs
+  Ver2 α1「天気図を読み、夜に仕込み、朝に答えが出る」。v96 の中身（データ・できごと・機能・セーブ）は全部そのまま（tools/check/inventory.mjs で照合）。
+       空：天気図（9 つの型、等圧線・前線・筋状の雲・JPCZ、時刻を動かせる）、今夜の段取り（圧雪の時刻・残すコース・早出の除雪・今夜だけの造雪）、朝の答え合わせ、雪の断面と雪崩の危険度、天気図帳。
+         天気の出方と降雪量の分布は v96 と同じ。気圧配置は決まった天気に合う型を当てている。積もる量と時刻は、公式の予報には出ない。
+       打った手：施設・索道・料金・人員・研究の変化を見つけ、「もし打っていなかったら」との差を毎日積み上げる。回収の見通しも出す。
+       常連帳：名前のある 11 組が、雪・待ち時間・値段・施設を見て通い、シーズンをまたいで人生が進む。情景では名札が付く。
+       年史：1 季ごとに 1 ページ。絵はがきの画像も作れる。
+       画面：施設と索道を、使われ方・次の段・足したときの見立ての図に。道具ごとに窓の幅を変える。開始画面は日本地図から山を選ぶ。
+       情景：圧雪車が決めた時刻に出る。3D は光の移り変わりをなめらかにし、曇り・雪の日の雪面と、快晴の空を明るく。
+  ゲレンデ支配人 v96（2026-12-09）
   v96 施設の組み合わせ（温泉付きの宿・スクールとレンタルのセット・ナイターの夕食）。施設の道具に効き目と足りない段を出す。
        近くのスキー場（架空 4 か所）と前の季の来場で順位。地域で 1 位だと次の季の客足 +3 %。開業・閉鎖の市況で顔ぶれが変わる。
        冬の催し（150 万円）：12/15〜25 はツリーと電飾で客足 +3〜8 %・満足度 +2、大みそかは年越しナイター（1.8 倍）と花火、元日は初滑り。2D・3D にツリー。
@@ -1486,6 +1496,81 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
   #app.bx .panel .pane.on > .subtabs:first-child, #app.bx .panel .pane.on > .fnav + .subtabs { margin-top: 0; padding-top: 6px; }
 }
 </style>
+<style>
+/* ===== Ver2：空・施設・索道・常連・年史 =====
+   骨組みは KG1（角ばった形・平らな面・線で囲むのは押せるものだけ）のまま。道具ごとに窓の幅を変え、中身を 2 列で組む */
+@media (min-width: 1100px) {
+  #app.bx .whead, html #app.bx .panel { width: min(var(--ww, 400px), calc(100vw - 104px)) !important; }
+}
+.up { color: var(--good) !important; } .dn { color: var(--bad) !important; }
+.nh { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 15px; } .nh > span:not(.sp) { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); } .nh .sp { flex: 1; }
+.lb { font-size: 13px; font-weight: 700; margin-bottom: 5px; display: flex; gap: 10px; align-items: baseline; } .lb .num { font-weight: 500; font-size: 12px; color: var(--muted); }
+/* 空 */
+.sky2 { display: grid; gap: 18px 22px; } .skc { position: relative; line-height: 0; background: var(--surface2); } #skyCv { width: 100%; aspect-ratio: 600 / 440; display: block; }
+.skt { position: absolute; right: 8px; bottom: 8px; line-height: 1.3; font-size: 14px; font-weight: 600; background: rgba(12, 26, 34, .88); color: #fff; padding: 4px 9px; border-radius: 2px; }
+.sks { padding: 6px 0 0; } .sks input { width: 100%; margin: 4px 0; min-height: 28px; } .skd { display: grid; grid-template-columns: repeat(4, 1fr); }
+.skd button { border: 0; border-bottom: 2px solid transparent; background: transparent; font-size: 12px; min-height: 36px; color: var(--muted); cursor: pointer; padding: 0; } .skd button:first-child { text-align: left; } .skd button:last-child { text-align: right; } .skd button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.skn { margin-top: 10px; border-top: 2px solid var(--ink); padding-top: 9px; } .skn-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; } .skn-h b { font-size: 17px; } .skn-h span { font-size: 12.5px; color: var(--muted); } .skn p { font-size: 13px; margin: 5px 0 8px; line-height: 1.7; }
+.skm { display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--muted); } .skm b { font-size: 26px; line-height: 1; color: var(--ink); font-weight: 600; }
+.sk-q { margin: 14px 0; } .seg.wide.n4 { grid-template-columns: repeat(4, 1fr); } .sk-q .seg button { font-size: 12.5px; padding: 4px 2px; min-height: 44px; font-family: var(--f-body); }
+.sk-n { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.tgl { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; min-height: 40px; cursor: pointer; } .tgl input { width: 18px; height: 18px; accent-color: var(--ink); }
+.nsvg { display: block; width: 100%; height: auto; overflow: visible; } .nsvg text { font-family: var(--f-num); } .nax { stroke: var(--control-line); stroke-width: 1; } .nz { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+.ntx { font-size: 12.5px; fill: var(--muted); } .ntx.b { fill: var(--ink); font-weight: 600; font-size: 14px; } .ntx.bad { fill: var(--bad); font-weight: 700; } .ntp { fill: none; stroke: var(--sig); stroke-width: 2.2; stroke-linejoin: round; } .ntd { fill: var(--sig); }
+.nsh { fill: var(--accent); opacity: .15; } .nsn { fill: var(--accent); opacity: .75; } .nrn { fill: var(--cat-1); opacity: .75; } .nop { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; } .ncu { stroke: var(--sig); stroke-width: 1.5; }
+.ngb rect { fill: var(--surface2); } .ngb text { font-size: 13px; font-weight: 700; fill: var(--muted); font-family: var(--f-body); } .ngb.pk { cursor: pointer; } .ngb.pk rect { fill: var(--surface); stroke: var(--control-line); } .ngb.on rect { fill: var(--ink); stroke: var(--ink); } .ngb.on text { fill: var(--bg); } .ngb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ngb:not(.pk):not(.on) { opacity: .45; }
+.bpt { fill: var(--ink); opacity: .55; }
+.skx { display: grid; gap: 14px 18px; margin-top: 10px; } .skx .seg.wide { grid-template-columns: repeat(3, 1fr); } .skx > div:nth-child(2) .seg.wide { grid-template-columns: 1fr 1fr; } .skx .seg button { font-family: var(--f-body); font-size: 13px; padding: 0 4px; } .skx .hint { margin-top: 5px; }
+.sk-st { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); } .sk-st .lb { margin: 0; font-weight: 500; } .sk-st .seg button { font-family: var(--f-body); font-size: 12.5px; }
+/* 答え合わせ */
+.an h3 { font-size: 21px; margin: 2px 0 3px; } .an-t { margin-bottom: 10px; } .an-t .lb { margin: 0; color: var(--muted); font-weight: 500; display: block; } .an-g { margin-top: 10px; }
+.an-r { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--rule); padding-top: 9px; font-size: 14px; color: var(--ink) !important; } .an-r .num { font-size: 20px; font-weight: 600; } .an-r.up .num { color: var(--good); } .an-r.dn .num { color: var(--bad); }
+.an-w { list-style: none; padding: 0; margin: 5px 0; font-size: 13px; } .an-w li { padding: 2px 0 2px 15px; position: relative; } .an-w li::before { content: ""; position: absolute; left: 0; top: 10px; width: 7px; height: 7px; background: var(--rule); } .an-w li.good::before { background: var(--good); } .an-w li.bad::before { background: var(--bad); }
+.an.sm { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); display: grid; gap: 4px 26px; } .an.sm h3 { font-size: 17px; } .an.sm .an-g { margin: 0; } .an.sm .an-r { border: 0; padding: 0; } .an.sm .an-t { margin: 0; }
+/* 断面・天気図帳 */
+.pk-l { stroke: var(--rule); stroke-width: .7; } .pk-c { stroke: var(--rule); fill: none; } .av { display: flex; align-items: center; gap: 4px; margin: 8px 0 12px; } .av i { width: 26px; height: 12px; background: var(--line); } .av i.on { background: var(--good); } .av3 i.on { background: var(--warn); } .av4 i.on { background: var(--sig); } .av5 i.on { background: var(--bad); } .av b { font-size: 26px; margin: 0 4px 0 10px; line-height: 1; } .av span { font-size: 13px; }
+.snl { margin: 0; font-size: 13px; } .snl dt { font-weight: 700; margin-top: 6px; } .snl dd { margin: 0; color: var(--muted); }
+.bkg { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; margin: 10px 0; } .bkc { padding: 0 !important; overflow: hidden; } .bkc canvas, .bk0 { display: block; width: 100%; aspect-ratio: 600 / 440; } .bk0 { background: repeating-linear-gradient(135deg, var(--surface2) 0 7px, var(--line) 7px 8px); } .bk-t { display: flex; justify-content: space-between; gap: 6px; padding: 8px 10px 0; font-size: 13.5px; } .bkc p { margin: 2px 10px 0; } .bkc p:last-child { margin-bottom: 10px; } .bk-s { font-size: 12.5px; } .bkc.no b { color: var(--muted); }
+/* 施設 */
+.facbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; } .facbar .hint { flex: 1 1 260px; margin: 0; } .facbar .seg button { font-family: var(--f-body); font-size: 13px; }
+#facs { display: grid !important; gap: 12px !important; } .synbox { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.fac.f2 { display: flex !important; flex-direction: column; gap: 9px; padding: 13px 14px 6px !important; grid-template-columns: none !important; } .f2 > * { grid-column: auto !important; grid-row: auto !important; }
+.f2-h { display: flex; align-items: center; gap: 10px; } .f2-h .nm { flex: 1; min-width: 0; display: block !important; } .f2-h .nm b { display: block; font-size: 15px; line-height: 1.35; } .f2-h .lvn { font-size: 12px; color: var(--muted); font-weight: 400; } .f2-h .pips { display: flex; gap: 2px; flex: none; } .f2-h .pips i { width: 7px; height: 15px; border-radius: 0; background: var(--line); border: 0; } .f2-h .pips i.on { background: var(--ink); }
+.use { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 9px; font-size: 12px; } .use i { height: 7px; background: var(--line); display: block; } .use i b { display: block; height: 100%; background: var(--muted); } .use.hot i b { background: var(--warn); } .use.full i b { background: var(--bad); } .use.full .num { color: var(--bad); font-weight: 700; }
+.f2 .ef { display: grid !important; gap: 5px; font-size: 12.5px; line-height: 1.5; } .f2 .ef > div { display: grid; grid-template-columns: 46px 1fr; gap: 8px; } .f2 .ef small { color: var(--muted); font-size: 12px; } .f2 .ef b { font-weight: 700; }
+.gn { display: grid; grid-template-columns: 1fr 1.25fr .9fr; position: relative; padding: 7px 0 8px; border-top: 1px solid var(--line); } .gn > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; padding-left: 9px; border-left: 1px solid var(--line); } .gn > div:first-child { border: 0; padding: 0; } .gn small { font-size: 11.5px; color: var(--muted); } .gn small:first-child { flex: 1 1 100%; } .gn b.num { font-size: 19px; line-height: 1.25; font-weight: 600; } .gn-b { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--line); } .gn-b b { display: block; height: 100%; background: var(--warn); } .gn-b b.up { background: var(--good) !important; } .gn-b b.dn { background: var(--bad) !important; }
+.f2-a { display: flex; gap: 8px; margin-top: auto; } .f2-a .btn { flex: 1; min-height: 44px; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: 0 9px; } .f2-a .btn small { font-family: var(--f-num); font-size: 13px; font-weight: 500; opacity: .86; } .f2 .nt { font-size: 12.5px; padding-bottom: 8px; }
+.f2 details.more, .l2 details.more { margin: 0; border-top: 1px solid var(--line); } .f2 details.more > summary, .l2 details.more > summary { min-height: 40px; padding: 9px 0; font-weight: 500; font-size: 13px; color: var(--muted); }
+/* 索道 */
+.ls2 { display: flex; flex-wrap: wrap; gap: 6px 30px; margin-bottom: 6px; } .ls2 small { display: block; font-size: 12px; color: var(--muted); } .ls2 b { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.lb-r { display: grid; grid-template-columns: 94px minmax(40px, 1fr) minmax(76px, auto); align-items: center; gap: 9px; font-size: 12.5px; padding: 2px 0; } .lb-r > span:first-child { color: var(--muted); } .lb-r i { height: 8px; background: var(--line); } .lb-r i b { display: block; height: 100%; background: var(--ink); } .lb-r.warn i b { background: var(--warn); } .lb-r.bad i b { background: var(--bad); } .lb-r .num { text-align: right; font-size: 13.5px; }
+.l2 { display: flex; flex-direction: column; gap: 5px; padding-bottom: 6px !important; } .l2 .lift-h { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; } .l2 .lift-h .nm { flex: 1; min-width: 0; } .l2 .lift-h .nm b { display: block; font-size: 15px; line-height: 1.3; } .l2 .lift-h .nm small { font-size: 12px; color: var(--muted); } .l2 .pr { font-size: 18px; font-weight: 600; } .l2 .lift-c { margin-top: 5px; } .l2 > .btn { min-height: 42px; margin-top: 5px; }
+#liftList, #liftNew { display: grid; gap: 12px; align-items: start; }
+/* 常連・打った手・年史 */
+.rgs { display: grid; gap: 12px; margin-top: 10px; } .rg { padding: 12px 14px !important; } .rg.gone { opacity: .62; } .rg-h { display: flex; align-items: center; gap: 11px; } .rg-h > div:nth-child(2) { flex: 1; min-width: 0; } .rg-h b { font-size: 15px; display: block; } .rg-h small { font-size: 12px; color: var(--muted); display: block; line-height: 1.4; } .rg-n { font-size: 12px; color: var(--muted); white-space: nowrap; } .rg-n b { display: inline; font-size: 20px; font-weight: 600; color: var(--ink); } .fcs { flex: none; display: block; }
+.rg-m { height: 4px; background: var(--line); margin: 9px 0; } .rg-m i { display: block; height: 100%; background: var(--good); } .rg-m i.lo { background: var(--bad); } .rg-t { font-size: 13.5px; line-height: 1.7; margin: 0; } .rg-l { list-style: none; padding: 0; margin: 9px 0 0; border-top: 1px solid var(--line); } .rg-l li { display: grid; grid-template-columns: 62px 1fr; gap: 6px; padding: 6px 0; font-size: 12.5px; line-height: 1.65; } .rg-l small { color: var(--muted); } .rg-l span b { display: block; }
+.hds { margin-top: 8px; } .hd-r { padding: 11px 0; border-top: 1px solid var(--line); } .hd-r.off { opacity: .6; } .hd-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; } .hd-t b { font-size: 14.5px; } .hd-t small { font-size: 12px; color: var(--muted); } .hd-t small:last-child { margin-left: auto; } .hd-v { display: flex; flex-wrap: wrap; gap: 2px 22px; font-size: 12px; color: var(--muted); margin-top: 3px; } .hd-v small { font-size: 12px; margin-right: 6px; } .hd-v b { font-size: 18px; font-weight: 600; color: var(--ink); } .hd-b { height: 6px; background: var(--line); margin: 6px 0 3px; } .hd-b i { display: block; height: 100%; background: var(--good); } .hd-j { font-size: 12.5px; margin: 2px 0 0; }
+.cps { display: grid; gap: 14px; } .cp { padding: 14px 16px !important; } .cp-h { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; } .cp-h h3 { font-size: 19px; flex: 1; } .cp-h .num { font-size: 15px; color: var(--muted); } .cp-r { font-family: var(--f-num); font-size: 26px; font-weight: 700; line-height: 1; } .cp-n { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 12.5px; margin: 8px 0; color: var(--muted); } .cp-n b { color: var(--ink); font-size: 15px; } .cp-l { margin: 0; padding-left: 17px; font-size: 13px; line-height: 1.75; } .cp-b { display: grid; gap: 9px; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--line); } .cp-b > div { display: flex; gap: 10px; } .cp-b p { font-size: 12.5px; line-height: 1.65; } .cp-b p b { display: block; }
+.cp.big { margin: 14px 0 8px; } .pcd { display: block; width: 100%; border: 1px solid var(--line); margin: 12px 0 8px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.np-hand { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 14px; } .np-rg { display: grid; gap: 11px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--rule); } .np-rg > div { display: flex; gap: 12px; align-items: center; } .np-rg p { font-size: 13.5px; line-height: 1.7; } .np-rg p b { display: block; } .np-rg .bt p b { font-size: 15.5px; }
+@media (min-width: 620px) {
+  .sky2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } .sky2.pk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } .skx { grid-template-columns: repeat(3, minmax(0, 1fr)); } #facs, #liftList, #liftNew, .rgs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an.sm, .np-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .np-rg .bt { grid-column: 1 / -1; } .synbox { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .synbox > .h, .synbox > .hint { grid-column: 1 / -1; }
+  #nippoBox .an.sm, #nippoBox .np-rg { grid-template-columns: 1fr; }
+}
+@media (max-width: 599px) { #app.ci .tabs { overflow-x: auto; justify-content: flex-start; } #app.ci .tabs button { flex: 1 0 44px; } .nsvg:not(.bk) .ntx { font-size: 17px; } .nsvg:not(.bk) .ntx.b { font-size: 19px; } .ngb text { font-size: 19px; } .sk-q .seg button { font-size: 12px; } .hd-t small:last-child { margin-left: 0; } }
+/* 開始画面 */
+#start { display: flex; flex-direction: column; } #start[hidden] { display: none; } .st-hero { flex: none; height: clamp(150px, 25vh, 250px); position: relative; background: #8fb7d6; } .st-hero canvas { width: 100%; height: 100%; display: block; } .st-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ink); }
+#start .stw { flex: 1; min-height: 0; width: 100%; } #start .st-ridge { display: none; }
+.jmap svg { display: block; width: 100%; max-height: 56vh; } .jc { fill: var(--surface); stroke: var(--control-line); stroke-width: 1; } .jmap { background: var(--surface2); } .js { fill: var(--surface2); } .jf { fill: none; stroke: var(--ink); stroke-width: 1.5; } .jb { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; } .jt { font-size: 13px; fill: var(--muted); }
+.jp { cursor: pointer; outline: none; } .jp circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; } .jp text { font-size: 15px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; } .jl { stroke: var(--muted); stroke-width: 1; } .jh { fill: transparent; } .jp.on circle { fill: var(--sig); } .jp.on text { fill: var(--sig); font-size: 17px; font-weight: 900; } .jp:hover text { text-decoration: underline; } .jp:focus-visible circle { stroke: var(--accent); stroke-width: 4; }
+#start .k-d { display: none; }
+@media (min-width: 900px) { #start .k-d { display: block; font-size: 12.5px; line-height: 1.65; margin: 0 0 6px; } #start .k-d.sk { font-weight: 700; } #start .st-lead { font-size: 13px; } #start .stw { padding-top: 20px; } }
+.fac.f2 { align-items: stretch !important; } .f2 > * { width: 100%; } .fh { margin-bottom: 10px; }
+#app.ci ~ .toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+.st-ttl { position: absolute; left: max(16px, calc((100% - 1180px) / 2 + 40px)); bottom: 16px; background: rgba(12, 26, 34, .9); color: #fff; padding: 11px 20px 12px; border-radius: 2px; max-width: min(620px, calc(100% - 32px)); } #start .st-ttl .ttl { margin: 0; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.2; color: #fff; } .st-ttl p { font-size: 13px; line-height: 1.6; margin-top: 2px; color: rgba(255,255,255,.86); }
+.sk-f > div:not(.lb) { display: grid; grid-template-columns: 74px 22px auto 1fr; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-top: 1px solid var(--line); } .sk-f small { color: var(--muted); font-size: 12.5px; text-align: right; } .sk-f { margin-top: 14px; } .sk-f b { font-weight: 500; }
+</style>
 <div id="app">
   <div class="col-left">
     <header>
@@ -1538,6 +1623,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
     <section class="dash" id="dash" aria-label="経営の状況" hidden></section>
     <nav aria-label="操作メニュー" style="display:contents"><div class="tabs" role="tablist" aria-label="操作パネル">
       <button type="button" role="tab" data-tab="ops" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg></span><span class="tl">現場</span></button>
+      <button type="button" role="tab" data-tab="sky" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7c4-3 7 3 11 0s5-1 7-2M3 12.5c4-3 7 3 11 0s5-1 7-2M3 18c4-3 7 3 11 0s5-1 7-2"/></svg></span><span class="tl">空</span></button>
       <button type="button" role="tab" data-tab="lift" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 6"/><path d="M12.4 12.6v3M10 15.6h5v2.8h-5z"/></svg></span><span class="tl">索道</span></button>
       <button type="button" role="tab" data-tab="crs" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c8 3-6 8 2 12s4 6 4 6"/></svg></span><span class="tl">コース</span></button>
       <button type="button" role="tab" data-tab="fac" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/></svg></span><span class="tl">施設</span></button>
@@ -1572,6 +1658,8 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
         </section>
         <div hidden><div class="kpis" id="kpis"></div><div class="card todo" id="todo"></div><h3 class="h" id="tmrH" hidden>明日の見込み</h3><div class="card" id="tmr" hidden></div></div>
       </section>
+
+      <section class="pane" id="tab-sky" role="tabpanel" data-subs="a:今夜|b:答え合わせ|c:雪の断面|d:天気図帳"><div data-sub="a" id="skyA"></div><div data-sub="b" id="skyB"></div><div data-sub="c" id="skyC"></div><div data-sub="d" id="skyD"></div></section>
 
       <section class="pane" id="tab-biz" role="tabpanel" data-subs="a:料金|b:営業|c:施策" data-subs-s="b:夏の施策">
         <div data-sub="a"><div class="w-only"><div class="card advbar" id="advBar" hidden><span id="advTxt"></span><button class="btn small" id="advBtn" type="button"></button></div>
@@ -1622,7 +1710,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
 
       <section class="pane" id="tab-fac" role="tabpanel">
         <div id="workFac"></div>
-        <p class="hint" id="facHint">施設は増強すると使えます。投資には、工事費の超過や効果が出るまでの遅れというリスクがあります。</p>
+        <details class="more fh"><summary>投資のリスクについて</summary><p class="hint" id="facHint">施設は増強すると使えます。投資には、工事費の超過や効果が出るまでの遅れというリスクがあります。</p></details>
         <div id="facs" style="display:flex;flex-direction:column;gap:8px"></div>
       </section>
 
@@ -1639,8 +1727,9 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
 
       <section class="pane" id="tab-fin" role="tabpanel"></section>
 
-      <section class="pane" id="tab-log" role="tabpanel" data-subs="a:日報|b:収支|c:グラフ|d:声と出来事">
+      <section class="pane" id="tab-log" role="tabpanel" data-subs="a:日報|e:打った手|f:常連帳|g:年史|b:収支|c:グラフ|d:声と出来事">
         <div data-sub="a"><div id="nippoBox"></div></div>
+        <div data-sub="e" id="handBox"></div><div data-sub="f" id="regBox"></div><div data-sub="g" id="chronBox"></div>
         <div class="cols" data-sub="b">
           <div class="card"><h3 class="h" style="margin:0 0 6px">前日の収支</h3><div id="ledger"></div></div>
           <div class="card"><h3 class="h" style="margin:0 0 6px">今シーズンの累計</h3><div id="season"></div></div>
@@ -1661,10 +1750,10 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
 <div class="overlay" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <div class="start" id="start" role="region" aria-label="ゲームの開始" hidden>
+  <div class="st-hero"><canvas id="stScene" aria-hidden="true"></canvas><div class="st-ttl"><h1 class="ttl">ゲレンデ支配人</h1><p>天気図を読み、夜に仕込み、朝に答えが出る。小さなスキー場を育てる 121 日。</p></div></div>
   <div class="stw">
     <div class="st-head">
       <svg class="st-ridge" id="stRidge" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><polyline id="stRidgeL" fill="none" stroke="currentColor" stroke-width="1.25" vector-effect="non-scaling-stroke"/></svg>
-      <h1 class="ttl">ゲレンデ支配人</h1>
       <p class="st-gen" id="genNote" hidden></p>
       <p class="st-gen" id="trialNote" hidden></p>
       <p class="st-lead">雪と天気と人の流れを読みながら、小さなスキー場を育てる。12 月 1 日の開幕から 3 月末までの 121 日間が、1 シーズンです。</p>
@@ -1674,7 +1763,7 @@ details.more > summary .muted { font-weight: 400; flex: 1 1 100%; order: 3; font
     </div>
     <div class="st-pick">
       <div class="field"><span class="lb" id="mLb">はじめ方</span><div class="seg wide" id="modes" role="group" aria-labelledby="mLb"><button type="button" data-mode="normal" aria-pressed="true">新規開業</button><button type="button" data-mode="rescue" aria-pressed="false">再生</button><button type="button" data-mode="scn" aria-pressed="false">シナリオ</button></div><p class="hint" id="modeDesc"></p></div>
-      <div id="newBox"><div class="field"><span class="lb" id="locLb">立地を選ぶ</span><div class="locs" id="locs" role="radiogroup" aria-labelledby="locLb"></div></div></div>
+      <div id="newBox"><div class="field"><span class="lb" id="locLb">立地を選ぶ</span><div class="jmap" id="jmap"></div><details class="more"><summary>11 か所を文章で比べる</summary><div class="locs" id="locs" role="radiogroup" aria-labelledby="locLb"></div></details></div></div>
       <div id="scnBox" hidden><div class="field"><span class="lb" id="scLb">お題を選ぶ</span><div class="scns" id="scns" role="radiogroup" aria-labelledby="scLb"></div></div></div>
       <div class="st-foot"><button class="btn small ghost" id="impBtn" type="button">セーブを読み込む</button><span class="hint">進行状況はこのブラウザに自動で保存されます。</span></div>
     </div>
@@ -2415,7 +2504,7 @@ function nextSeason(s) {
   finishWorks(s); s.season++; s.startYear = 2026 + s.season - 1; s.phase = 'pre'; s.day = 0;
   s.fresh = 0; s.rep = clamp(s.rep * dfOf(s).decay, 0, 100);
   s.mods = []; s.cool = {}; s.hist = []; s.rhist = []; s.last = null; s.result = null; s.pendingEvent = null; s.evCool = 0;
-  newClimate(s); ensureMgmt(s); s.spons = []; s.sponsPaid = []; s.pass = null; s.lifts.forEach(l => { l.age = (l.age | 0) + 1; });
+  newClimate(s); v2NewSeason(s); ensureMgmt(s); s.spons = []; s.sponsPaid = []; s.pass = null; s.lifts.forEach(l => { l.age = (l.age | 0) + 1; });
   s.stats = { visitors: 0, revenue: 0, cost: 0, best: 0, bestDay: '', closed: 0, capex: 0, loan: 0, m0: s.money, m0v: 2 };
   initForecast(s);
   log(s, `第 ${s.season} シーズンの準備開始。${s.mkt && s.mkt.t ? s.mkt.t + '：' + s.mkt.n : ''}`, 'info');
@@ -2425,12 +2514,12 @@ function nextSeason(s) {
 function peekDay(s, mut) {
   if (s.phase !== 'season' || !s.forecast || !s.forecast[0]) return null;
   const c = JSON.parse(JSON.stringify(s)), R0 = R; R = () => 0.5;
-  try { if (mut) mut(c); simulateDay(c); return c.last; } catch (err) { return null; } finally { R = R0; }
+  c._pk = 1; try { if (mut) mut(c); simulateDay(c); return c.last; } catch (err) { return null; } finally { R = R0; }
 }
 function peekRange(s, n) {
   if (s.phase !== 'season' || !s.forecast || !s.forecast[0]) return null;
   const base = JSON.stringify(s), out = [], R0 = R; let seed = 123456789 + (s.day | 0) * 7919; R = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  try { for (let i = 0; i < (n || 24); i++) { try { const c = JSON.parse(base); simulateDay(c); out.push(c.last); } catch (err) { } } } finally { R = R0; }
+  try { for (let i = 0; i < (n || 24); i++) { try { const c = JSON.parse(base); c._pk = 1; simulateDay(c); out.push(c.last); } catch (err) { } } } finally { R = R0; }
   if (!out.length) return null; const q = (k, p) => { const a = out.map(x => x[k]).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
   return { n: out.length, profit: [q('profit', 0.1), q('profit', 0.5), q('profit', 0.9)], V: [q('V', 0.1), q('V', 0.5), q('V', 0.9)] };
 }
@@ -2461,18 +2550,18 @@ function depthMulOf(d) { return d < 20 ? 0 : d < 35 ? 0.35 : d < 60 ? 0.7 : 1; }
 function scarF(s, mine) { const nd = s.ndepth == null ? s.depth : s.ndepth; return 1 + 0.45 * Math.max(0, mine - depthMulOf(nd)); }
 function simulateDay(s) {
   const L = LOCS[s.loc], date = dateOf(s, s.day), info = dayInfo(date), c = s.cfg, rs = s.rental;
-  const f = s.forecast[0], w = f.w, temp = f.t + modSum(s, 'temp');
+  const f = s.forecast[0], w = f.w, temp = f.t + modSum(s, 'temp'), NR = nightRun(s);  // Ver2 今夜の段取りの効き目
 
   // 雪
   let snowfall = 0;
-  if (w === 'snow') snowfall = (6 + R() * 10) * L.snow;
-  else if (w === 'blizzard') snowfall = (18 + R() * 17) * L.snow;
+  if (w === 'snow') snowfall = (6 + snowU(s) * 10) * L.snow;
+  else if (w === 'blizzard') snowfall = (18 + snowU(s) * 17) * L.snow;
   let melt = 0;
   if (temp > 0) melt = temp * 1.8 + (w === 'rain' ? 6 : 0) + (w === 'clear' ? 1.5 : 0);
   else if (temp > -2 && (w === 'clear' || w === 'fine')) melt = 0.5;
   const gl = s.lv.snowgun;  // v86 ふつうの造雪は積雪 100 cmまで（下地ができたら止める。前は 160 cmで、雪の多い山でも電気代がかかり続けた）
   let made = 0, running = false;
-  const gMax = c.gun === 2, gOn = c.gun >= 1;
+  const gunN = NR.gun != null ? NR.gun : c.gun, gMax = gunN === 2, gOn = gunN >= 1;
   if (gl > 0 && gOn && temp <= (gMax ? -1 : -2) + (techOn(s, 'gun') ? 1 : 0) + (techOn(s, 'factory') ? 3 : 0) && s.depth < (gMax ? 260 : 100)) { running = true; made = FAC.snowgun.val[gl] * clamp((-temp - 1) / 4, 0.5, 1.5) * (gMax ? 1.35 : 1) * (techOn(s, 'factory') ? 1.25 : 1); }
   s.depth = clamp(s.depth * 0.994 + snowfall + made - melt, 0, 400);
   s.ndepth = clamp((s.ndepth == null ? s.depth : s.ndepth) * 0.994 + snowfall - melt, 0, 400);  // v86 造雪しない場合の積雪（まわりのスキー場の目安）
@@ -2483,7 +2572,7 @@ function simulateDay(s) {
   const cds = cdevStats(s), open = cds.open > 0;  // v66：コースごとに開けられる積雪が違う。1 本も開けなければ休業
   // 切り開きだけのコースはでこぼこで雪質が落ちる。非圧雪のコースは新雪の日は上がり、ふだんは下がる
   const cdQ = cds.open ? -10 * cds.rough / cds.open + (s.fresh ? 4 : -2) * cds.f.powder / cds.open : 0;
-  const Q = clamp(20 + gq + dScore + 12 * s.fresh - (temp > 0 ? temp * 3 : 0) + cdQ, 0, 100);
+  const Q = clamp(20 + gq + dScore + 12 * s.fresh - (temp > 0 ? temp * 3 : 0) + cdQ + NR.q, 0, 100);
 
   // 索道の故障
   let other = 0; const broke = [];
@@ -2509,7 +2598,7 @@ function simulateDay(s) {
   const carpets = s.lifts.filter(l => l.type === 'carpet').length, carpetF = 1 + Math.min(2, carpets) * 0.03;
   const wkdF = info.tag === '平日' && knobOK(s, 'wkd') ? 1 - (c.wkd | 0) / 100 : 1; // 平日割引：平日の 1 日券を値引きして平日の客足を増やす（平日は休みを取りにくいので効きは控えめ）
   const D0 = liftNewF(s) * ECON.DEM * L.demand * info.f * (info.tag === '平日' ? locp(L, 'wk') : 1) * Math.pow(1 / wkdF, 0.8) * info.sm * WX[w].d * snowF * priceF * repF *
-    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n * (0.4 + 0.6 * gcov) : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * decoF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * (0.9 + R() * 0.2);
+    FAC.course.val[s.lv.course] * (cds.n ? 0.5 + 0.5 * cds.open / cds.n * (0.4 + 0.6 * gcov) : 1) * (1 + FAC.school.boost[s.lv.school]) * modMul(s, 'demand') * staffFx(s, 'mkt') * STAFF[c.staff].dem * dfOf(s).dem * segMix(s).mult * (techOn(s, 'web') ? 1.05 : 1) * (1 + 0.225 * kd * (techOn(s, 'mass') ? 1.5 : 1)) * hoursF * adF * parkF * carpetF * scnDem(s) * mktF(s) * decoF(s) * techDem(s) * buzzF(s) * expF(s, 'dem') * NR.dem * (0.9 + R() * 0.2);
   const MKT = 7000 * L.demand * (1 + 0.3 * locp(L, 'inb')) * expF(s, 'mkt') * (techOn(s, 'pass2') ? (s.exp ? 1.3 : 1.15) : 1); // 地域の市場規模。大きくなるほど伸びが鈍る（エリア拡張・共通券で広がる）
   const pz = s.pass && s.pass.sold ? s.pass : null;
   const Db = D0 / Math.sqrt(1 + (D0 / MKT) * (D0 / MKT));
@@ -2593,12 +2682,13 @@ function simulateDay(s) {
   let incident = false;
   if (open && R() < STAFF[c.staff].inc * (1 + clamp((60 - moraleOf(s)) / 100, -0.2, 0.5)) * (techOn(s, 'safe') ? 0.4 : 1) * (rpOn(s, 'train') ? 0.8 : 1) * (w === 'blizzard' ? 2 : 1) * staffFx(s, 'patrol')) { incident = true; other += (60 + R() * 140) * insCut(s, 'acc'); addRep(s, -3 * staffFx(s, 'patrol')); s.accN = (s.accN | 0) + 1; }
 
+  if (NR.cost && open) other += NR.cost;
   const cost = ops + upk + power + ad + other;
   const profit = rev - cost;
 
   // 満足度と評判
   const nLow = s.lifts.filter(l => l.spd === 0).length, nHigh = s.lifts.filter(l => l.spd === 2).length;
-  let sat = 45 + decoSat(s) + (moraleOf(s) - 60) / 12 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
+  let sat = 45 + NR.sat + decoSat(s) + (moraleOf(s) - 60) / 12 + (Q - 50) * 0.25 + WX[w].sat + s.lv.course * 3 + s.lv.restaurant * 2 + s.lv.rental + s.lv.school * 1.5 + s.lv.lodge + s.lv.lights + (lvOn >= 1 ? 1 + (lvOn >= 2 ? (lvOn - 1) * 0.8 : 0) : 0) +
     clamp((5500 - c.price) / 500 * 1.2, -10, 8) + modSum(s, 'sat') +
     STAFF[c.staff].sat + (c.hours - 7) * 0.8 + kd * 4 - c.park / 1000 * 1.2 + clamp((100 - c.food) / 10 * 0.8, -4, 3) +
     MAINT[rs.maint].sat + rentSat(s) + liftSat(s) - Math.min(12, lostF * 20) + (carpets ? 1.5 : 0) + clamp(nLow * 0.5 - nHigh * 0.5, -2, 2) + s.lifts.filter(l => l.type === 'gondola').length * 1.5 + (rpOn(s, 'train') ? 3 : 0) + (techOn(s, 'powder') && snowfall >= 20 ? 6 : 0) + (cds.open ? -4 * cds.rough / cds.open : 0) + CFEAT.fam.sat * Math.min(2, cds.f.fam);
@@ -2617,7 +2707,7 @@ function simulateDay(s) {
     if (open && ratio > 1.35) bz -= 0.08 * Math.min(2.5, ratio - 1.1);
     bz -= broke.length * 0.06 + (incident ? 0.12 : 0) + (!open && info.tag !== '平日' ? 0.05 : 0) + (open && w === 'rain' ? 0.03 : 0);
     if (open && snowfall >= 20) bz += 0.12; if (open && (w === 'clear' || w === 'fine') && ratio < 0.95 && Q >= 60) bz += 0.05;
-    bz = clamp(bz, -1, 1); const zs = bz <= -0.35 ? -1 : bz >= 0.35 ? 1 : 0;
+    bz += NR.buzz || 0; bz = clamp(bz, -1, 1); const zs = bz <= -0.35 ? -1 : bz >= 0.35 ? 1 : 0;
     if (zs !== (s.buzzS | 0) && zs) log(s, zs < 0 ? `SNSで「${ratio > 1.35 ? 'リフト待ちが長すぎる' : broke.length ? 'リフトが止まってばかり' : 'がっかりした'}」と広まっている。数日は客足が鈍りそう。` : 'SNSで「最高のコンディション」と話題に。客足が伸びている。', zs < 0 ? 'bad' : 'good');
     s.buzz = bz; s.buzzS = zs; }
   const prevBest = st.best;
@@ -2628,7 +2718,7 @@ function simulateDay(s) {
     passV, lc, lcNominal, access, snowfall, made, melt, running, sat, guests, scar, nd: Math.round(s.ndepth), gcov,
     rent: { R0, Rs: Rg, acc: Rs, lost: lostR, items, rev: rental, cost: rentCost },
     rev: { ticket, night, park, food, rental, school, lodge, shop, onsen, spons }, costs: { ops, upk, power, ad, other },
-    revenue: rev, costT: cost, profit, lost: lostWhy
+    revenue: rev, costT: cost, profit, lost: lostWhy, incident
   };
   s.last = r;
   if (lostWhy) { const T = s.stats.lost || (s.stats.lost = {}); Object.keys(lostWhy).forEach(k => { T[k] = (T[k] || 0) + lostWhy[k]; }); }
@@ -2664,9 +2754,10 @@ function rollEvent(s, len) {
 
 function advanceDay(s) {
   if (simpleOn(s)) autoRental(s);
+  v2Pre(s);
   const r = simulateDay(s);
   if (s.cfg.auto && knobOK(s, 'auto')) autoPrice(s, r);
-  tickMorale(s, r); genVoice(s, r);
+  tickMorale(s, r); genVoice(s, r); v2Day(s, r);
   s.day++;
   s.forecast.shift();
   s.forecast.push(genDay(s, s.forecast[s.forecast.length - 1], s.day + 3));
@@ -2722,6 +2813,7 @@ function finishSeason(s) {
   s.result.stars = evalStars(s, s.result); s.result.starN = starsOf(s);
   s.history.push({ season: s.season, profit, rank, op: st.revenue - st.cost, spend, closed: st.closed, visitors: st.visitors, money: s.money });
   if (!s.scn) rivalsSeason(s, st.visitors);
+  v2Season(s);
   s.phase = s.money < dfOf(s).bk ? 'over' : 'end';
 }
 
@@ -3245,6 +3337,7 @@ function ensureMgmt(s) {
   if (s.exp == null) s.exp = 0;
   if (!s.stars) s.stars = 0;
   if (!s.gen) s.gen = 1;
+  v2Ensure(s);
   return s;
 }
 function buyTech(s, id) {
@@ -3619,14 +3712,14 @@ function payInsurance(s) { ensureMgmt(s); const f = insFee(s); if (f > 0) { addM
 function warmPay(s) { if (!insOn(s, 'warm')) return ''; addMoney(s, 350); return '暖冬補償から保険金 350 万円が下りた。'; }
 EVENTS.push(
   { id: 'aval', w: 1.2, when: s => s.depth >= 110 && s.day >= 5, title: '雪崩注意報',
-    text: '短時間の大雪で、上部の急斜面に雪崩の危険が高まっています。判断を急がれています。',
+    text: s => { const a = avalLv(s); return `短時間の大雪で、上部の急斜面に雪崩の危険が高まっています。危険度は「${AVN[a.lv]}」（${a.lv}／5）。${a.weak ? '新しい雪の下に、霜の弱い層が埋もれています。' : '弱い層は見つかっていません。'}判断を急がれています。`; },
     choices: [
       { label: '上部を閉鎖して点検', note: '3 日間 集客 −25%、安全に過ごせる',
         run: s => { addMod(s, { kind: 'demand', val: 0.75, days: 3, label: '雪崩点検' }); return '上部を閉鎖して点検し、無事に 3 日間を乗り切った。'; } },
       { label: '巡回を強めて営業', note: '費用 60 万円 ・ 雪崩が起きるおそれ（パトロールで減る）', ok: s => s.money >= 60,
-        run: s => { addMoney(s, -60); if (R() < 0.3 * staffFx(s, 'patrol')) return avalHit(s); return '巡回が功を奏し、何も起きなかった。'; } },
+        run: s => { addMoney(s, -60); if (R() < 0.3 * avalF(s) * staffFx(s, 'patrol')) return avalHit(s); return '巡回が功を奏し、何も起きなかった。'; } },
       { label: 'そのまま営業', note: 'リスク大 ・ 起きれば大きな損失',
-        run: s => { if (R() < 0.55 * staffFx(s, 'patrol')) return avalHit(s); return '幸い、雪崩は起きなかった。'; } }
+        run: s => { if (R() < 0.55 * avalF(s) * staffFx(s, 'patrol')) return avalHit(s); return '幸い、雪崩は起きなかった。'; } }
     ] },
   { id: 'warmspell', w: 1, when: s => s.day >= 8 && s.day <= 90 && s.depth >= 40, title: '季節外れの高温',
     text: '南から暖気が入り、数日は雨と高温が続く見込みです。積雪が一気に減りそうです。',
@@ -3965,6 +4058,337 @@ EVENTS.push(
 );
 if (typeof module !== 'undefined') module.exports = { ACH, newAch, careerTitle, postMortem, CAPEX, swapLift, swapCost, swapSub, mktText, mktF, rampF, riskRoll, fmax, liftMax, sizeOf, scnBrief, scnDem, applyTerrain, climateText, mkRnd, peekRange, facDays, seasonLength, peekDay, INS, insOn, insCut, insFee, setIns, ROLES, STAFF_COST, STAFF_WAGE, roleOf, staffLv, staffFx, staffWage, hireStaff, releaseStaff, PRODS, PRODK, prodOf, prodFx, startDev, tickProd, SCENARIOS, scnOf, scnEval, newScenario, RIDGE, ridgeY, GROUND, DEF_PATHS, DEF_COURSES, courseOf, courseGrades, evalCourse, GN, LDAYS, workOf, tickWorks, finishWorks, rushWork, rushCost, buildCourse, removeCourse, facDays, offSeason, GCAMPS, gcampReady, runGCamp, setGreenOpen, setGreenPrice, simpleOn, DIFF, startGreen, advanceGreen, hasGreen, passEstimate, sellPass, loanRate, loanLimit, renewLift, renewCost, liftAgeF, TECHS, SPONSORS, TOURNS, GREENS, techOn, buyTech, signSponsor, cancelSponsor, runTourn, buyGreen, segMix, rankInfo, ensureMgmt, greenYear, loanMax, scaleRank, lvOf, LIFT_MAKERS, RENT_BRANDS, liftCost, lmk, rbr, rentUnit, setBrand, partsF, RENT_ITEMS, LIFT_TYPES, LIFT_ORDER, CFG_DEF, buildLift, removeLift, setLift, buyStock, sellStock, setRentPrice, setMaint, setCfg, liftCap, ECON, FAC, ORDER, LOCS, CAMPS, EVENTS, WX, newState, startSeason, nextSeason, advanceDay, resolveEvent, build, loan, repay, runCamp, goalsFor, seasonLength, dateOf, dayInfo, simulateDay, totalUp };
 
+/* ================= Ver2：空を読む（天気図・夜の時間変化・今夜の段取り・雪の断面） =================
+   公式の予報が教えるのは「雪」「吹雪」といった天気と気温まで。何 cm 降るか、夜のいつ降るかは、支配人が天気図から読む。
+   天気そのもの（晴れ・雪・雨の出方、降雪量の分布）は v96 と同じ。気圧配置は、決まった天気に合う型をあとから当てているので、難易度は動かない。
+   根拠
+   - 山雪型（等圧線が縦縞で混む）と里雪型（日本海で等圧線が袋状にたるむ）：気象庁 北陸地方の天候「山雪／里雪」、tenki.jp「冬型の気圧配置って?」
+   - JPCZ・南岸低気圧：気象庁 予報用語、tenki.jp、青森地方気象台「あおもりゆきだより」
+   - 圧雪した雪が固まる（焼結）には約 8 時間。乾いた夜は閉場直後に、夜に降るなら朝に、冷え込むなら凍る前に、暖まるなら待ってから：
+     WSL/SLF「Slope Preparation and Grooming」(2019)、Wintersport-Arena Sauerland、Stubai Glacier、Bregenzerwald の圧雪の説明
+   - 効き目の大きさ（雪質 ±何点）はゲームの目安 */
+const V2F = { hands: false };   // 重い計算（打った手の手応え）は画面があるときだけ動かす
+function skU(s, day, k) { let h = Math.imul((s.sk | 0) ^ 0x9E3779B9, 2654435761) ^ Math.imul((s.season | 0) * 1009 + (day | 0) * 31 + (k | 0) * 7919, 1597334677); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+function snowU(s) { return s._pk ? 0.5 : skU(s, s.day, 11); }   // その日の降り方の強さ 0〜1（見込みの計算では真ん中）
+const NP0 = { leave: 0, early: false, gun: null, call: null };
+function v2Ensure(s) {
+  if (s.sk == null) s.sk = Math.floor(R() * 2147483647);
+  if (!s.np) s.np = Object.assign({ g: 'fuke' }, NP0);
+  if (!s.skyS) s.skyS = { n: 0, hit: 0, st: 0, best: 0 };
+  if (!s.skyBook) s.skyBook = {};
+  if (!s.pack) s.pack = s.depth > 0 ? [{ k: 'shimari', h: s.depth, d: -9 }] : [];
+  if (!s.hands) s.hands = [];
+  if (!s.reg) s.reg = {};
+  if (!s.chron) s.chron = [];
+}
+/* ---- 気圧配置の型 ---- */
+const SKYT = {
+  yama:     { n: '冬型（山雪型）', k: '西高東低。等圧線が縦に並ぶ', how: '等圧線の本数が多いほど季節風が強く、日本海から山へ雪雲が押し寄せます。筋状の雲が大陸の岸の近くから始まっていれば、寒気が強いしるしです。' },
+  sato:     { n: '冬型（里雪型）', k: '日本海で等圧線が袋状にたるむ', how: '日本海の上に気圧の谷があり、雪雲の太い帯（JPCZ）ができます。帯の先に入った所だけが、短い時間にまとまって降ります。' },
+  yowa:     { n: '冬型ゆるむ', k: '縦の等圧線がまばら', how: '季節風が弱まり、雪雲はとぎれがち。冬型の終わりかけです。' },
+  nangan:   { n: '南岸低気圧', k: '本州の南を低気圧が東へ', how: '太平洋側や内陸に湿った雪を降らせます。日本海側の山では、曇りで終わることが多い型です。' },
+  nihonkai: { n: '日本海低気圧', k: '日本海に低気圧、南から暖気', how: '低気圧に向かって南風が吹き込み、山でも雨になります。寒冷前線が通ったあとは急に冷えて、濡れた雪面が凍ります。' },
+  futatsu:  { n: '二つ玉低気圧', k: '日本海と南岸に低気圧が並ぶ', how: '本州をはさんで 2 つの低気圧が進みます。広い範囲で荒れ、風も強まります。' },
+  ido:      { n: '移動性高気圧', k: '高気圧の中心が日本の上', how: '風が弱く、よく晴れます。夜は放射冷却で冷え込み、造雪に向きます。' },
+  obi:      { n: '帯状の高気圧', k: '高気圧が東西に長くのびる', how: '晴れが続きます。冷え込んだ夜は雪の表面に霜の結晶が育ち、次の雪が乗ると弱い層になります。' },
+  tani:     { n: '気圧の谷', k: '弱い低気圧や前線が通る', how: '谷が通る前後だけ、短く降ります。通り過ぎる時刻が勝負です。' }
+};
+const SKYW = {   // 天気ごとの型の出やすさ（日本海側／内陸・太平洋側）
+  sea: { blizzard: { yama: 6, futatsu: 2.5, sato: 1.5 }, snow: { yama: 5, sato: 3, tani: 2 }, rain: { nihonkai: 7, futatsu: 1.5, tani: 1.5 }, cloudy: { tani: 3.5, nangan: 3.5, yowa: 3 }, clear: { ido: 6, obi: 4 }, fine: { ido: 5, obi: 2, yowa: 3 } },
+  inl: { blizzard: { nangan: 7, futatsu: 3 }, snow: { nangan: 6.5, tani: 2, yama: 1.5 }, rain: { nangan: 5, nihonkai: 5 }, cloudy: { tani: 5, sato: 2, nangan: 3 }, clear: { yama: 4, ido: 3.5, obi: 2.5 }, fine: { yama: 4, ido: 3.5, yowa: 2.5 } }
+};
+function seaSide(s) { return s.loc !== 'ng_karui'; }
+function skyOf(s, idx) {   // idx 0 = 次に営業する日（夜が明けたらその日）
+  const f = (s.forecast || [])[idx]; if (!f || f.ty) return null;
+  const day = s.day + idx, W = SKYW[seaSide(s) ? 'sea' : 'inl'][f.w] || { ido: 1 }, ks = Object.keys(W), tot = ks.reduce((a, k) => a + W[k], 0);
+  let x = skU(s, day, 3) * tot, t = ks[0]; for (const k of ks) { x -= W[k]; if (x <= 0) { t = k; break; } }
+  if (f.w === 'snow' && f.t > -0.3 && t === 'yama') t = 'tani';
+  return { t, u: skU(s, day, 11), w: f.w, tp: f.t, day, j: skU(s, day, 5), pk: skyPk(s, day) };
+}
+const PASS = ['tani', 'nangan', 'nihonkai', 'futatsu'];   // 低気圧や谷が通り過ぎる型。山の上を通る時刻 pk（前の日の 0 時から数えた時刻）が雪の降る時刻になる
+function skyPk(s, day) { return 18.5 + skU(s, day, 21) * 13; }
+function skyPrev(s) {   // きょう（終わった日）の型。まだ始まっていなければ、弱い冬型とみなす
+  const q = s.skyLast; if (q && q.season === s.season && q.day === s.day - 1) return q;
+  return { t: 'yowa', u: 0.3, w: 'cloudy', tp: s.forecast && s.forecast[0] ? s.forecast[0].t : -3, day: s.day - 1, j: 0.5, pk: 24 };
+}
+function snowPot(k) { return !k ? 0 : k.w === 'blizzard' ? 18 + 17 * k.u : k.w === 'snow' ? 6 + 10 * k.u : 0; }   // 雪のもと（立地の倍率を掛ける前）
+/* ---- 夜の時間変化：前の日の 17 時から翌朝 9 時まで（1 時間ごと） ----
+   きょうとあすの天気図のあいだをつないで決める。冬型が強まる途中なら明け方に、ゆるむ途中なら宵に多い。気圧の谷・低気圧は通る時刻で決まる */
+const NH0 = 17, NHN = 16;
+function nightOf(s) {
+  const a = skyPrev(s), b = skyOf(s, 0); if (!b) return null; const L = LOCS[s.loc], p0 = snowPot(a), p1 = snowPot(b), wt = [], tp = [];
+  const pass = PASS.includes(b.t), pk = b.pk, wide = b.t === 'futatsu' ? 6 : b.t === 'tani' ? 2.2 : 3.4;
+  for (let i = 0; i < NHN; i++) { const h = NH0 + i, f = (h - 9) / 24;
+    wt.push(pass ? Math.exp(-Math.pow((h - pk) / wide, 2)) : Math.pow(Math.max(0, p0 * (1 - f) + p1 * f), 1.6) * (0.75 + 0.5 * skU(s, b.day, 40 + i)));
+    const clr = b.w === 'clear' || b.w === 'fine', base = a.tp * (1 - f) + b.tp * f, dip = clr ? 5.5 : b.w === 'cloudy' ? 2 : 1, dn = Math.sin(Math.PI * clamp((h - 17) / 16, 0, 1) * 0.86);
+    let t = base - dip * dn + 0.6; if (b.t === 'nihonkai' || (b.t === 'futatsu' && b.w === 'rain')) t += 3 * Math.exp(-Math.pow((h - pk) / 3.4, 2)) - (h > pk + 2.5 ? 2.5 : 0); tp.push(Math.round(t * 10) / 10); }
+  const tw = wt.reduce((x, y) => x + y, 0) || 1, wet = b.w === 'rain', snowy = b.w === 'snow' || b.w === 'blizzard', tot = p1 * L.snow * 0.8, sn = wt.map(x => snowy ? x / tw * tot : 0), rn = wt.map(x => wet ? x / tw * 24 : 0);
+  const sum = (A, x, y) => { let q = 0; for (let i = 0; i < NHN; i++) if (NH0 + i >= x && NH0 + i < y) q += A[i]; return q; };
+  const e = sum(sn, 17, 22) + sum(rn, 17, 22), m = sum(sn, 22, 28) + sum(rn, 22, 28), d = sum(sn, 28, 33) + sum(rn, 28, 33), all = e + m + d;
+  const kind = all < 0.5 ? 'none' : Math.max(e, m, d) / all < 0.45 ? 'yodoshi' : e >= m && e >= d ? 'yoi' : d >= m ? 'ake' : 'fuke';
+  return { a, b, sn, rn, tp, tot: Math.round(tot * 10) / 10, kind, tmin: Math.min(...tp), sum };
+}
+const NKIND = { none: '降らなかった', yoi: '宵のうちに集中', fuke: '夜更けに集中', ake: '明け方に集中', yodoshi: '夜通し降った' };
+/* ---- 今夜の段取り ---- */
+const SHIFT = { yoi: { n: '宵', tm: '17〜22 時', a: 17, b: 22, d: '閉場してすぐ。朝まで 10 時間あり、よく締まる' }, fuke: { n: '夜更け', tm: '22〜3 時', a: 22, b: 27, d: 'いつもの時刻。どの夜にも大きくは外さない' }, ake: { n: '明け方', tm: '3〜7 時半', a: 27, b: 31.5, d: '夜の雪をまとめて均す。締まる時間は短い' } };
+const SHIFTK = ['yoi', 'fuke', 'ake'];
+function shiftQ(N, g) {   // その時刻に圧雪したときの、朝の雪面の出来（比べるための点）と理由
+  const H = SHIFT[g], after = N.sum(N.sn, H.b, 33), rAfter = N.sum(N.rn, H.b, 33), hrs = 33 - H.b, at = N.tp[clamp(Math.round((H.a + H.b) / 2) - NH0, 0, NHN - 1)], dawn = N.tp[NHN - 1], eve = N.tp[1], why = [];
+  let q = Math.min(hrs, 8) / 8 * 6.5;
+  if (hrs >= 8) why.push(['good', `朝まで ${Math.round(hrs)} 時間あり、雪がよく締まった`]); else if (hrs < 3) why.push(['bad', '締まる前に開場し、昼には荒れはじめた']);
+  if (after > 1.5) { q -= Math.min(12, after * 0.72); why.push(['bad', `仕上げたあとに ${Math.round(after)} cm 積もり、せっかくの縞が埋まった`]); }
+  else if (N.tot >= 5) why.push(['good', `夜の ${Math.round(N.tot)} cm をまとめて均せた`]);
+  const wet = N.tp.slice(0, 6).some(t => t > 0) || N.rn.some(x => x > 0.5);
+  if (wet && N.tmin < -1.5) { if (at > -1) { q += 3; why.push(['good', '濡れた雪が凍る前に均せた']); } else { q -= 5; why.push(['bad', '凍ったあとで、氷の塊が残った']); } }
+  else if (dawn > eve + 1.5 && dawn > -1.5) { if (g === 'ake') { q += 2.5; why.push(['good', '暖まってゆるんだ雪を均せた']); } else if (g === 'yoi') { q -= 2; why.push(['bad', '均したあとに気温が上がり、表面がゆるんだ']); } }
+  if (N.tot >= 22 && g === 'ake') { q -= 3.5; why.push(['bad', '雪が多く、開場までに全部は回れなかった']); }
+  if (rAfter > 3) { q -= 2.5; why.push(['bad', '仕上げたあとに雨が当たった']); }
+  return { q, why, after };
+}
+function bestShift(N) { return SHIFTK.map(g => [g, shiftQ(N, g).q]).sort((x, y) => y[1] - x[1])[0][0]; }
+const CALLS = ['降らない', '10 cm 未満', '10〜25 cm', '25 cm 以上'];
+function callOf(cm) { return cm < 1 ? 0 : cm < 10 ? 1 : cm < 25 ? 2 : 3; }
+function setNP(s, k, v) { v2Ensure(s); if (k === 'g') s.np.g = SHIFT[v] || v === 'crew' ? v : 'fuke'; else if (k === 'leave') s.np.leave = clamp(v | 0, 0, Math.min(2, Math.max(0, nCourses(s) - 1))); else if (k === 'early') s.np.early = !!v; else if (k === 'gun') s.np.gun = v == null ? null : clamp(v | 0, 0, 2); else if (k === 'call') s.np.call = v == null ? null : clamp(v | 0, 0, 3); }
+const EARLY_COST = 20;
+/* 夜が明ける：1 日の計算の直前に呼ぶ。段取りの効き目を返す（見込みの計算では 0） */
+function nightRun(s) {
+  if (s._pk) return { q: 0, sat: 0, dem: 1, cost: s.np && s.np.early ? EARLY_COST : 0, gun: s.np ? s.np.gun : null };
+  v2Ensure(s); const N = nightOf(s); if (!N) return { q: 0, sat: 0, dem: 1, cost: 0, gun: null };
+  const np = s.np, has = s.lv.groomer > 0, best = bestShift(N); let g = np.g, by = 'me';
+  if (g === 'crew') { by = 'crew'; g = skU(s, s.day, 61) < 0.4 + 0.18 * staffLv(s, 'groom') ? best : 'fuke'; }
+  const mine = shiftQ(N, g), std = shiftQ(N, 'fuke'), top = shiftQ(N, best), dq = has ? clamp((mine.q - std.q) * 1.8, -14, 12) : 0;
+  const lv = np.leave | 0, lok = N.tot >= 12, eok = N.tot >= 15;
+  const out = { q: dq + (lv ? (lok ? -1 : -2.5) * lv : 0), sat: (lv && lok ? 1.8 * lv : 0) + (np.early && eok ? 1.5 : 0), dem: np.early && eok ? 1.03 : 1, buzz: lv && lok ? 0.05 * lv : 0, cost: np.early ? EARLY_COST : 0, gun: np.gun };
+  s.nres = { day: s.day, season: s.season, t: N.b.t, w: N.b.w, u: N.b.u, lines: skyLines(s, 0), m: skyMetric(N.b).v, tot: N.tot, kind: N.kind, sn: N.sn.map(x => Math.round(x * 10) / 10), rn: N.rn.map(x => Math.round(x * 10) / 10), tp: N.tp, g, by, best, has, dq: Math.round(dq * 10) / 10, room: has ? Math.round((top.q - mine.q) * 18) / 10 : 0, why: mine.why, leave: lv, lok, early: np.early, eok, gun: np.gun, call: np.call };
+  return out;
+}
+/* 1 日が終わったあと：読みの答え合わせ、天気図の経験、雪の断面 */
+function skyAfter(s, r) {
+  v2Ensure(s); const n = s.nres; if (!n || n.day !== r.day || n.season !== s.season) return;
+  n.cm = Math.round(r.snowfall);
+  if (n.call != null) { const k = s.skyS, ok = callOf(r.snowfall) === n.call; n.hit = ok; k.n++; if (ok) { k.hit++; k.st++; k.best = Math.max(k.best, k.st); addMorale(s, 0.6); } else k.st = 0; }
+  const bk = s.skyBook[n.t] || (s.skyBook[n.t] = { n: 0, o: [] }); bk.n++; bk.o.push([n.m == null ? n.lines : n.m, n.cm, r.w === 'rain' ? 1 : 0]); if (bk.o.length > 28) bk.o.shift();
+  s.skyLast = { t: n.t, u: n.u, w: r.w, tp: r.temp, day: r.day, season: s.season, j: skU(s, r.day, 5), pk: skyPk(s, r.day) };
+  packDay(s, r, n); Object.assign(s.np, NP0);
+}
+/* 等圧線の本数：日本付近（東経 130〜145 度・北緯 38 度）を横切る 4 hPa ごとの線。気圧の場から数える */
+function skyLines(s, idx) { const k = skyOf(s, idx); return k ? linesOf(k) : 0; }
+/* 読みの手がかりになる数字：冬型は等圧線の本数、低気圧の型は中心気圧 */
+function skyMetric(k) { if (PASS.includes(k.t)) { const q = skySys(k)[0]; let m = 9999; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) m = Math.min(m, skyP(k, q[0] + i * 8, q[1] + j * 8)); return { v: Math.round(m), l: '中心気圧', u: 'hPa' }; } return { v: linesOf(k), l: '等圧線', u: '本' }; }
+const SITE = { hokkaido: [140.68, 42.86], hk_furano: [142.35, 43.33], hk_sapporo: [141.2, 43.08], nagano: [138.45, 36.92], ng_hakuba: [137.83, 36.7], ng_shiga: [138.52, 36.77], ng_karui: [138.6, 36.34], niigata: [138.8, 36.95], ni_myoko: [138.17, 36.88], ni_tsunan: [138.65, 37.0], yg_zao: [140.4, 38.16] };
+function siteXY(s) { const p = SITE[s.loc] || SITE.nagano; return skyXY(p[0], p[1]); }
+function skyMove(s, k, h) { return PASS.includes(k.t) ? siteXY(s)[0] - skySys(k)[0][0] + (h - k.pk) * 7 : 0; }   // 低気圧は 1 時間に約 45 km 東へ（1 px ≒ 6.5 km）
+function linesOf(k) { let n = 0, prev = null; for (let i = 0; i <= 60; i++) { const [x, y] = skyXY(130 + i * 0.25, 38), v = Math.floor(skyP(k, x, y) / 4); if (prev != null) n += Math.abs(v - prev); prev = v; } return n; }
+// 極投影（中心は東経 137 度）。海岸線（Natural Earth）と同じ式
+const SKYW0 = 600, SKYH0 = 440, SKYK = 1611.1313, SKYY0 = 0.36397, SKYX0 = -0.0172105;
+function skyXY(lo, la) { const r = Math.tan(Math.PI / 4 - la * Math.PI / 360), t = (lo - 137) * Math.PI / 180; return [SKYW0 / 2 + (r * Math.sin(t) - SKYX0) * SKYK, (r * Math.cos(t) - SKYY0) * SKYK]; }
+/* 気圧の場：型ごとに、高気圧と低気圧（ガウス形）を置いて足す */
+const SKYF = {};
+function skySys(k) {
+  const id = k.t + '|' + k.w + '|' + Math.round(k.u * 200) + '|' + Math.round(k.j * 200); if (SKYF[id]) return SKYF[id];
+  const u = k.u, j = k.j - 0.5, st = k.w === 'blizzard' ? 0.72 + 0.4 * u : k.w === 'snow' ? 0.3 + 0.5 * u : 0.35 + 0.2 * u, A = [], P = (lo, la, a, sx, sy, r) => { const q = skyXY(lo, la); A.push([q[0], q[1], a, sx, sy == null ? sx : sy, r || 0, a < 0 && lo < 143 && PASS.includes(k.t) ? 1 : 0]); };
+  if (k.t === 'yama') { P(111, 46.5, 24 + 8 * st, 170, 200); P(151 + j * 3, 46 + j * 2, -18 - 36 * st, 150, 190); }
+  else if (k.t === 'sato') { P(111, 46.5, 22, 170, 190); P(153, 45 + j * 2, -20 - 12 * st, 140, 160); P(134.5 + j * 2, 39.8, -5 - 7 * st, 46, 62, 0.5); }
+  else if (k.t === 'yowa') { P(112, 38, 14 + 3 * j, 170, 170); P(157, 48, -20, 140, 150); }
+  else if (k.t === 'nangan') { P(138.5 + j * 5, 33.2 - Math.abs(j) * 1.2, -14 - 14 * st, 70, 58, -0.35); P(140, 47, 11, 150, 90); P(112, 42, 12, 130, 130); }
+  else if (k.t === 'nihonkai') { P(135.5 + j * 3, 42.2, -20 - 14 * st, 84, 76); P(156, 32, 12, 130, 120); P(110, 42, 9, 120, 140); }
+  else if (k.t === 'futatsu') { P(134.5 + j * 2, 40.8, -13 - 11 * st, 62, 58); P(139.5 + j * 3, 33.4, -12 - 12 * st, 62, 52); P(108, 44, 16, 130, 150); P(160, 38, 7, 90, 120); }
+  else if (k.t === 'ido') { P(137.5 + j * 5, 37 + j * 2, 13 + 4 * u, 118, 92); P(159, 46, -20, 110, 110); P(116, 33 + j * 3, -8, 90, 70); }
+  else if (k.t === 'obi') { P(122 + j * 4, 38, 11, 130, 62); P(142 + j * 4, 36.5, 12, 130, 60); P(150, 50, -16, 150, 80); P(135, 26, -7, 170, 50); }
+  else { P(137 + j * 4, 38.8, -5 - 6 * st, 54, 66, 0.4); P(113, 40, 11, 130, 140); P(156, 38, 7, 110, 140); }
+  const ks = Object.keys(SKYF); if (ks.length > 60) delete SKYF[ks[0]]; return (SKYF[id] = A);
+}
+function skyP(k, x, y, mv) { let p = 1014; const A = skySys(k); for (let i = 0; i < A.length; i++) { const q = A[i], c = Math.cos(q[5]), n = Math.sin(q[5]), dx = x - q[0] - (mv || 0) * q[6], dy = y - q[1], a = (dx * c + dy * n) / q[3], b = (-dx * n + dy * c) / q[4]; p += q[2] * Math.exp(-0.5 * (a * a + b * b)); } return p; }
+/* ---- 雪の断面（日本雪氷学会の積雪分類にならう） ---- */
+const SNK = { shin: { n: '新雪', c: '#ffffff' }, koshi: { n: 'こしまり雪', c: '#e6f0f6' }, shimari: { n: 'しまり雪', c: '#c9dce7' }, zarame: { n: 'ざらめ雪', c: '#a9bfcc' }, shimo: { n: '霜の層（弱層）', c: '#d0383a' }, hyou: { n: '氷板', c: '#5f8aa3' }, jinko: { n: '人工雪', c: '#d9e3c9' } };
+function packDay(s, r, n) {
+  const p = s.pack, day = r.day, nm = (n && n.tmin != null) ? n.tmin : Math.min(...((n && n.tp) || [r.temp]));
+  p.forEach(l => { const a = day - l.d; if (l.k === 'shin' && a >= 2) l.k = 'koshi'; else if (l.k === 'koshi' && a >= 6) l.k = 'shimari'; else if (l.k === 'shimo' && a >= 14) { l.k = 'shimari'; } if (l.k === 'shin') l.h *= 0.82; else if (l.k === 'koshi') l.h *= 0.95; });
+  if (r.snowfall >= 1) { if (s.hoar) { p.push({ k: 'shimo', h: 0.6, d: day }); s.hoar = 0; } p.push({ k: 'shin', h: r.snowfall, d: day }); }
+  if (r.made > 0.3) { const t = p[p.length - 1]; if (t && t.k === 'jinko') t.h += r.made; else p.push({ k: 'jinko', h: r.made, d: day }); }
+  if (r.temp > 0 || r.w === 'rain') { let left = 8 + r.melt * 2; for (let i = p.length - 1; i >= 0 && left > 0; i--) { const l = p[i]; if (l.k !== 'zarame' && l.k !== 'hyou') l.k = 'zarame'; left -= l.h; } s.wetTop = 1; s.hoar = 0; }
+  else if (s.wetTop && r.temp < -1) { p.push({ k: 'hyou', h: 0.8, d: day }); s.wetTop = 0; }
+  if ((r.w === 'clear' || r.w === 'fine') && nm < -8 && r.snowfall < 1) s.hoar = 1; else if (r.w === 'blizzard') s.hoar = 0;
+  let rm = r.melt || 0; while (rm > 0 && p.length) { const l = p[p.length - 1]; if (l.h > rm) { l.h -= rm; rm = 0; } else { rm -= l.h; p.pop(); } }
+  for (let i = p.length - 1; i > 0; i--) { const a = p[i], b = p[i - 1]; if (a.k === b.k && a.k !== 'shin') { b.h += a.h; b.d = Math.max(a.d, b.d); p.splice(i, 1); } }
+  while (p.length > 16) { p[1].h += p[0].h; p.shift(); }
+  const thin = l => l.k === 'shimo' || l.k === 'hyou', fix = p.filter(thin).reduce((a, l) => a + l.h, 0), sum = p.filter(l => !thin(l)).reduce((a, l) => a + l.h, 0), k = sum > 0 ? Math.max(0, s.depth - fix) / sum : 0; p.forEach(l => { if (!thin(l)) l.h = Math.round(l.h * k * 10) / 10; });
+  if (!sum && s.depth > 1) p.unshift({ k: 'shimari', h: Math.round(s.depth), d: day }); s.pack = s.depth < 1 ? [] : p.filter(l => l.h > 0.2);
+}
+/* 雪崩の危険度 1〜5：3 日間の新雪、埋もれた弱い層、雨や暖気で見る */
+function avalLv(s) {
+  const h = s.hist || [], r = s.last, p = s.pack || []; let nw = 0, above = 0, weak = false; for (let i = p.length - 1; i >= 0; i--) { const l = p[i]; if (l.k === 'shimo') { weak = above >= 8; break; } above += l.h; if (l.k === 'shin' || (l.k === 'koshi' && s.day - l.d <= 4)) nw += l.h; }
+  let v = nw / 32 + (weak ? 1.4 : 0) + (r && r.temp > 1 ? 0.8 : 0) + (r && r.w === 'rain' ? 0.8 : 0); if (s.depth < 60) v *= 0.4;
+  return { lv: clamp(Math.round(1 + v), 1, 5), nw: Math.round(nw), weak };
+}
+const AVN = ['', '小さい', 'やや注意', '注意', '高い', '非常に高い'];
+function avalF(s) { return [0, 0.55, 0.8, 1, 1.2, 1.4][avalLv(s).lv]; }
+/* ================= Ver2：打った手の手応え =================
+   施設・索道・料金・人員・研究の変化を毎日の状態の差から見つけ、その後の営業日ごとに「もし打っていなかったら」と比べて積み上げる。
+   比べ方：同じ日を、いまの状態と、その手だけを元に戻した状態で 1 回ずつ計算する（乱数はどちらも真ん中）。見込みどうしの差なので、実際の結果とは天候のぶん少しずれる */
+const HCFG = { price: ['1 日券', v => nf(v) + ' 円'], night: ['ナイター券', v => nf(v) + ' 円'], wkd: ['平日割引', v => v ? v + ' %引き' : 'なし'], kids: ['子ども・学生割引', v => v + ' %'], park: ['駐車料金', v => v ? nf(v) + ' 円' : '無料'], food: ['食事の価格', v => v + ' %'], lesson: ['レッスン料', v => v + ' %'], lodgeP: ['宿泊料金', v => v + ' %'], hours: ['営業時間', v => v + ' 時間'], staff: ['人員', v => STAFF[v].n], groom: ['圧雪', v => GROOM[v].n], ad: ['広告', v => v ? nf(v) + ' 万円/日' : 'なし'] };
+function snapOf(s) { return { lv: Object.assign({}, s.lv), L: s.lifts.map(l => ({ id: l.id, type: l.type, mk: l.mk, age: l.age | 0, spd: l.spd, cons: l.cons ? 1 : 0 })), cfg: Object.assign({}, s.cfg), st: Object.assign({}, s.staff), tc: Object.keys(s.tech || {}).filter(k => s.tech[k]) }; }
+function handAdd(s, o) { const id = (s.handN = (s.handN | 0) + 1); s.hands.unshift(Object.assign({ id, d: s.day, se: s.season, n: 0, V: 0, P: 0 }, o)); if (s.hands.length > 48) s.hands.length = 48; }
+function handsScan(s) {
+  const a = s.snap, b = snapOf(s); s.snap = b; if (!a || a.se !== s.season) { b.se = s.season; if (!a) return; } b.se = s.season;
+  ORDER.forEach(id => { const x = a.lv[id] == null ? FAC[id].start : a.lv[id], y = lvOf(s, id); if (y > x) { let c = 0; for (let i = x; i < y; i++) c += FAC[id].cost[i] || 0; handAdd(s, { k: 'lv', x: id, v: x, w: y, c, t: id === 'course' ? 'コースを増設' : `${FAC[id].name}を増強`, sub: FAC[id].names[y] || '' }); } });
+  b.L.forEach(l => { const p = a.L.find(q => q.id === l.id); if (l.cons) return;
+    if (!p || p.cons && !p.was) { const T = LIFT_TYPES[l.type]; handAdd(s, { k: 'lift', x: l.id, c: liftCost(l.type, l.mk), t: `${T.name}を新設`, sub: `第 ${l.id} 索道` }); }
+    else if (p.type !== l.type || p.mk !== l.mk || l.age < p.age) handAdd(s, { k: 'swap', x: l.id, v: { type: p.type, mk: p.mk, age: p.age }, c: Math.round(liftCost(l.type, l.mk) * 0.7), t: `第 ${l.id} 索道を${p.type !== l.type ? LIFT_TYPES[l.type].name + 'に架け替え' : '更新'}`, sub: '' }); });
+  Object.keys(HCFG).forEach(k => { if (k === 'price' && s.cfg.auto) return; if (a.cfg[k] === b.cfg[k] || a.cfg[k] == null) return;
+    const q = s.hands.find(h => h.k === 'cfg' && h.x === k && h.se === s.season && !h.end); if (q && s.day - q.d <= 3) { q.w = b.cfg[k]; if (q.v === q.w) s.hands.splice(s.hands.indexOf(q), 1); else q.sub = `${HCFG[k][1](q.v)} → ${HCFG[k][1](q.w)}`; return; } if (q) q.end = s.day;
+    handAdd(s, { k: 'cfg', x: k, v: a.cfg[k], w: b.cfg[k], c: 0, t: `${HCFG[k][0]}を変更`, sub: `${HCFG[k][1](a.cfg[k])} → ${HCFG[k][1](b.cfg[k])}` }); });
+  ROLES.forEach(r => { const x = a.st[r.id] | 0, y = b.st[r.id] | 0; if (y > x) handAdd(s, { k: 'staff', x: r.id, v: x, c: STAFF_COST[y] || 0, t: `${r.name}を${x ? '増員' : '採用'}`, sub: '' }); });
+  b.tc.filter(k => !a.tc.includes(k)).forEach(k => { const T = techOf(k); if (T) handAdd(s, { k: 'tech', x: k, c: 0, t: `研究「${T.name}」`, sub: '' }); });
+}
+function handUndo(h) { return c => { if (h.k === 'lv') c.lv[h.x] = h.v; else if (h.k === 'lift') c.lifts = c.lifts.filter(l => l.id !== h.x); else if (h.k === 'swap') { const l = c.lifts.find(q => q.id === h.x); if (l) Object.assign(l, h.v); } else if (h.k === 'cfg') c.cfg[h.x] = h.v; else if (h.k === 'staff') c.staff[h.x] = h.v; else if (h.k === 'tech') delete c.tech[h.x]; }; }
+function handLive(s, h) { if (h.end || h.n >= 121) return false; if (h.k === 'lv') return lvOf(s, h.x) >= h.w; if (h.k === 'lift' || h.k === 'swap') return s.lifts.some(l => l.id === h.x && !l.cons); if (h.k === 'cfg') return s.cfg[h.x] === h.w; return true; }
+function litePeek(s, mut) {   // 履歴など計算に要らない重いものを外して見込みを出す
+  if (s.phase !== 'season' || !s.forecast || !s.forecast[0]) return null; const keep = Object.assign({}, s, { hist: s.hist.slice(-3), rhist: [], log: [], voices: [], hands: [], reg: {}, chron: [], skyBook: {}, history: s.history.slice(-1), snap: null }); return peekDay(keep, mut);
+}
+function handsRun(s) {   // その日の計算の前に呼ぶ
+  handsScan(s); const L = s.hands.filter(h => handLive(s, h)).slice(0, 8); if (!L.length) return; const b = litePeek(s); if (!b) return;
+  L.forEach(h => { const a = litePeek(s, handUndo(h)); if (!a) return; const dV = b.V - a.V, dP = b.profit - a.profit; h.n++; h.V += dV; h.P += dP; h.lV = Math.round(dV); h.lP = Math.round(dP * 10) / 10; });
+}
+function handVerdict(s, h) {   // 回収の見通し
+  if (!h.n) return { t: 'まだ結果が出ていません', c: '' }; const per = h.P / h.n, yr = per * 112;
+  if (!h.c) return per > 0.5 ? { t: `1 日あたり +${(Math.round(per * 10) / 10)} 万円`, c: 'up' } : per < -0.5 ? { t: `1 日あたり −${Math.abs(Math.round(per * 10) / 10)} 万円。戻すことも考えて`, c: 'dn' } : { t: '損益はほとんど変わっていません', c: '' };
+  if (h.P >= h.c) return { t: '元が取れました', c: 'up' }; if (yr <= 0) return { t: h.k === 'lift' ? 'まだ輸送力が余っていて、利益に効いていません' : '利益にはまだ効いていません（維持費が先行）', c: 'dn' };
+  const y = (h.c - Math.max(0, h.P)) / yr; return { t: y > 25 ? '回収は 25 期より先' : y < 1 ? 'あと 1 期以内で回収' : `あと約 ${Math.round(y * 10) / 10} 期で回収`, c: y <= 6 ? 'up' : y <= 14 ? '' : 'dn' };
+}
+/* 打つ前の見立て：平日と休日、晴れと雪の代表の 4 日で「もし足したら」を計算し、1 シーズンに直す（次の日の天気だけに左右されないように） */
+function probeYear(s, mut) {
+  if (!s.lifts.length) return null; const mk = (day, w, t) => { const c = Object.assign({}, s, { phase: 'season', day, forecast: [{ w, t }], depth: Math.max(90, s.depth), ndepth: 90, mods: [], buzz: 0, hist: [], rhist: [], log: [], voices: [], hands: [], reg: {}, chron: [], skyBook: {}, history: s.history.slice(-1), snap: null }); const k = JSON.parse(JSON.stringify(c)); if (k.lifts) k.lifts.forEach(l => { if (l.down > 0 || l.cons) { l.down = 0; l.cons = false; } }); return k; };
+  let sat = 52, wk = 52; for (let d = 46; d < 60; d++) { const g = dateOf(s, d).getDay(); if (g === 6) sat = d; if (g === 3) wk = d; }
+  const W = [[sat, 'fine', -4, 22], [sat, 'snow', -4, 10], [wk, 'fine', -4, 45], [wk, 'snow', -4, 30]]; const o = { V: 0, P: 0, sat: 0, n: 0, ratio: 0 };
+  for (const [d, w, t, n] of W) { const r = peekDay(mk(d, w, t), mut); if (!r) return null; o.V += r.V * n; o.P += r.profit * n; o.sat += r.sat * n; o.n += n; o.ratio = Math.max(o.ratio, r.ratio); } o.sat /= o.n; return o;
+}
+/* ================= Ver2：常連帳 =================
+   名前のある常連が、その日の雪・待ち時間・値段・施設を見て通い、シーズンをまたいで人生が進む。全員が架空の人物。
+   数字への影響は小さく（評判・士気が少し）、「だれのための山か」が見えるようにするのが目的 */
+const REGS = [
+  { id: 'hana', n: '森下ハナ', age: 7, w: '近くの町の小学生', col: '#d0383a', hat: '#f2c230', hair: 'kid', days: 'end', p: 0.34,
+    like: (s, r) => (s.lv.school >= 1 ? 0.35 : -0.1) + (r.ratio > 1.3 ? -0.5 : 0.15) + (r.w === 'blizzard' || r.w === 'rain' ? -0.5 : 0.15) + (r.Q - 50) / 90,
+    say: { good: ['「きょうはね、3 回しか転ばなかった」', 'お母さんの手を引っぱって、もう 1 本リフトへ。', '休憩所でココアを飲んで、また外へ飛び出していった。'], queue: ['列のとちゅうで座りこんでしまい、お母さんがだっこ。'], snow: ['斜面がでこぼこで、板が引っかかって泣いてしまった。'], bad: ['手袋がぬれて、お昼で帰った。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '初めてのスキー', x: '森下ハナさん（7 歳）が、お母さんと初めてのスキーに来た。借りた板が大きくて、ずっと笑っていた。' },
+      { y: 0, h: 46, v: 4, t: 'ひとりでリフトに', x: 'ハナさんがひとりでリフトに乗れた。降り場の係の人とハイタッチをして、振り返って手を振った。' },
+      { y: 1, h: 48, v: 6, t: '赤いコース', x: 'ハナさんが中級コースを初めて下まで滑った。「赤いコース、こわくなかったよ」' },
+      { y: 3, h: 52, v: 14, t: '賞状', x: 'ハナさんが小学生の大会で 3 位に。賞状を持って、わざわざ窓口まで見せに来てくれた。', rep: 0.6 },
+      { y: 6, h: 54, v: 26, t: 'スキー部', x: '中学のスキー部に入ったハナさん。朝いちのリフトに並ぶ背中が、もう大人と変わらない。' },
+      { y: 9, h: 56, v: 38, t: '冬休みの仕事', x: 'ハナさんが冬休みのアルバイトに入った。リフトの乗り場で、小さな子の背中をそっと支えている。', mor: 4 },
+      { y: 12, h: 58, v: 48, t: 'この山の社員に', x: '「ここで働かせてください」。この山で滑りを覚えた森下ハナさんが、今季から社員になった。', mor: 8, rep: 2.5 }] },
+  { id: 'fujita', n: '藤田 実', age: 71, w: '朝いちの 1 本を欠かさない人', col: '#1f4d78', hat: '#c9ced2', hair: 'old', days: 'wk', p: 0.42,
+    like: (s, r) => (r.Q - 52) / 40 + (r.w === 'clear' || r.w === 'fine' ? 0.25 : 0) + (r.w === 'rain' ? -0.5 : 0),
+    say: { good: ['朝いちの縞の上を 1 本だけ滑って、満足そうに帰った。', '「けさの圧雪は、だれがやったんだい。いい仕事だ」', '山頂で帽子を取って、しばらく山を眺めていた。'], snow: ['「縞が浅いね。昨夜は早く上がりすぎたか」と首をかしげていた。'], queue: ['並ぶのは苦手だから、と 1 本で切り上げた。'], bad: ['ストーブのそばで、窓の外を見ていた。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '朝いちの人', x: 'リフトの営業開始前から、いつも同じ紳士が並んでいる。藤田 実さん、71 歳。朝の縞に 1 本目の線を引くのが楽しみだという。' },
+      { y: 0, h: 52, v: 10, t: '圧雪への手紙', x: '藤田さんから、圧雪の担当あてに短い手紙が届いた。「毎朝、見事な縞をありがとう」。詰所の壁に貼ってある。', mor: 3 },
+      { y: 2, h: 54, v: 26, t: '孫を連れて', x: '藤田さんが、東京から来たお孫さんを連れてきた。「ここの朝を見せたくてね」' },
+      { y: 5, h: 55, v: 60, t: '古い板', x: '藤田さんが、使わなくなった子ども用の板を寄付してくれた。「だれかの 1 本目になればいい」', rep: 0.8 },
+      { y: 8, h: 55, v: 90, t: '板を置く日', x: '藤田さんが滑るのをやめた。それでも毎朝、窓ぎわの席でコーヒーを飲みながら、縞に最初の線が引かれるのを見ている。', mor: 3, rep: 0.8 }] },
+  { id: 'couple', n: '航平と美咲', age: 24, w: '仕事帰りのふたり', col: '#2f7d5b', hat: '#e08a1a', hair: 'two', days: 'night', p: 0.3, need: s => lvOf(s, 'lights') > 0,
+    like: (s, r) => (r.nightV > 60 ? 0.3 : -0.1) + (s.cfg.night > 3800 ? -0.35 : 0.15) + (r.w === 'blizzard' ? -0.4 : 0.1) + (lvOf(s, 'restaurant') >= 2 ? 0.15 : 0),
+    say: { good: ['ナイターの灯りの下で、どちらが先に下まで着くか競走していた。', '閉店まぎわの食堂で、ラーメンを半分ずつ。', 'リフトの上で、ずっと話しこんでいた。'], queue: ['列が長くても、ふたりは平気そうだった。'], snow: ['「ちょっとガリガリだね」と笑いながら滑っていた。'], bad: ['駐車場で空を見上げて、きょうはやめておくことに。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '隣のリフト', x: 'ナイターのリフトで偶然隣り合った、航平さんと美咲さん。次の週も、同じ時間に並んでいた。' },
+      { y: 1, h: 50, v: 9, t: '同じ車で', x: '航平さんと美咲さんが、同じ車で来るようになった。' },
+      { y: 2, h: 53, v: 18, t: '雪の上の写真', x: '航平さんと美咲さんが、ナイターの灯りの下で結婚の写真を撮った。リフトの係も総出で見送った。', rep: 1, mor: 3 },
+      { y: 5, h: 54, v: 30, t: '3 人に', x: '久しぶりのふたりは、3 人になっていた。小さな長靴が、入口の雪にいくつも跡をつけた。' },
+      { y: 8, h: 55, v: 40, t: '親子の 1 本目', x: '航平さんと美咲さんの子が、初めて板をはいた。ふたりが出会ったリフトに、今度は 3 人で乗る。', rep: 1 }] },
+  { id: 'tomoki', n: '南 智樹', age: 21, w: '大学生のスノーボーダー', col: '#5a3d8a', hat: '#2ec4b6', hair: 'cap', days: 'any', p: 0.24,
+    like: (s, r) => clamp((5600 - s.cfg.price) / 2200, -0.7, 0.4) + (r.snowfall >= 12 ? 0.5 : 0) + (s.cdev && Object.values(s.cdev).some(d => d && d.f === 'park') ? 0.3 : 0) + (r.ratio > 1.35 ? -0.3 : 0.05),
+    say: { good: ['「一日券、この値段なら毎週来れるっす」', '新雪の端っこだけを選んで、器用につないで滑っていた。', '車中泊でもう 2 日目。食堂のカレー大盛りがごちそう。'], price: ['券売機の前で財布とにらめっこ。今日は半日だけに。'], queue: ['「並んでるあいだに日が暮れる」とぼやいていた。'], snow: ['「けさは固いっすね」とエッジを研ぎ直していた。'], bad: ['休憩所で友だちと動画を見て過ごした。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '始発の大学生', x: '大学生の南 智樹さんが、夜行バスで通い始めた。板は先輩のお下がり。' },
+      { y: 1, h: 50, v: 9, t: '仲間を連れて', x: '南さんがサークルの仲間を 8 人連れてきた。「ここ、穴場なんすよ」' },
+      { y: 2, h: 50, v: 16, t: '初任給', x: '就職した南さんが、初任給で買った新しい板を見せに来た。' },
+      { y: 4, h: 54, v: 26, t: '先生になる', x: '南さんがインストラクターの資格を取った。週末だけ、スクールを手伝ってくれている。', mor: 3 },
+      { y: 7, h: 56, v: 40, t: 'ふもとに越してくる', x: '南さんが会社を辞めて、ふもとの町に越してきた。古い民家を直して住むという。「ここの冬で暮らしたくて」', rep: 1.2 }] },
+  { id: 'emma', n: 'エマ・ラーセン', age: 28, w: 'デンマークから来る粉雪好き', col: '#e8622a', hat: '#ffffff', hair: 'long', days: 'any', p: 0.16, from: 24, to: 96,
+    like: (s, r) => (r.snowfall >= 15 ? 0.7 : r.snowfall >= 6 ? 0.2 : -0.12) + (s.nres && s.nres.leave && s.nres.lok ? 0.5 : 0) + (r.w === 'rain' ? -0.7 : 0) + (lvOf(s, 'lodge') > 0 ? 0.15 : 0),
+    say: { good: ['「コナユキ！」と叫びながら、まっさらな斜面へ。', '林のふちに残った新雪を、だれよりも早く見つけていた。', '温かいそばの写真を、国の家族に送っていた。'], snow: ['「きょうの雪は、うちの国の雪みたい」と苦笑い。'], queue: ['列の前後の人と、身ぶりで話がはずんでいた。'], bad: ['雨の日は、ふもとの町を長ぐつで散歩。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '迷いこんだ旅人', x: 'デンマークのエマ・ラーセンさんが、乗る電車をまちがえてこの山に来た。「まちがえて、よかったです」' },
+      { y: 1, h: 52, v: 5, t: '友だち 6 人', x: 'エマさんが友だちを 6 人連れて戻ってきた。全員が、この山の名前を日本語で言える。' },
+      { y: 3, h: 54, v: 12, t: 'ひと冬の部屋', x: 'エマさんが、ふもとにひと冬の部屋を借りた。朝の圧雪車の音で目が覚めるのが好きだという。' },
+      { y: 5, h: 56, v: 20, t: '小さな宿', x: 'エマさんが、ふもとの空き家で 4 部屋の宿を始めた。看板の絵は、この山の稜線。', rep: 2 }] },
+  { id: 'yoshi', n: '吉岡 透', age: 52, w: '冬の山を撮る写真家', col: '#39424a', hat: '#39424a', hair: 'beard', days: 'any', p: 0.18,
+    like: (s, r) => (r.w === 'clear' ? 0.55 : r.w === 'fine' ? 0.25 : -0.15) + (r.temp < -8 ? 0.3 : 0) + (r.w === 'rain' ? -0.4 : 0),
+    say: { good: ['夜明け前から三脚を立て、山が赤く染まる 5 分を待っていた。', '霜の花が開いた枝を、1 時間かけて撮っていた。', '「空気が澄んでる。奥の山まで全部写るよ」'], bad: ['レンズに雪がついて、きょうはあきらめた。'], snow: ['「滑る人には悪いけど、風の模様はきれいだ」'], queue: ['リフトの行列を、山といっしょに 1 枚。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '夜明け前の三脚', x: '写真家の吉岡 透さんが、夜明け前から駐車場にいた。晴れて冷え込んだ朝だけ、山が赤くなるのだという。' },
+      { y: 1, h: 52, v: 8, t: '町の写真展', x: '吉岡さんが、ふもとの公民館で写真展を開いた。題は「けさの山」。1 枚目は、うちの圧雪車の灯り。', rep: 0.8 },
+      { y: 3, h: 54, v: 18, t: '駅のポスター', x: '吉岡さんの写真が、駅のポスターになった。写っているのは、この山の夜明け。', rep: 1.5, buzz: 0.4 }] },
+  { id: 'tajima', n: '田島 涼', age: 33, w: 'チェアスキーヤー', col: '#0f7f8c', hat: '#0f7f8c', hair: 'short', days: 'any', p: 0.18,
+    like: (s, r) => (s.cfg.staff === 2 ? 0.45 : s.cfg.staff === 0 ? -0.5 : 0.05) + (r.ratio > 1.3 ? -0.3 : 0.1) + (r.Q - 52) / 80 + (moraleOf(s) - 58) / 60,
+    say: { good: ['係の人と息を合わせて、リフトにすっと乗っていった。', 'チェアスキーで上級コースを一気に。見ていた子どもが拍手した。', '「乗り場の人が名前を覚えてくれてる。それがいちばんうれしい」'], queue: ['混んだ乗り場で、少し待たせてしまった。'], snow: ['「わだちが深くて、きょうは手ごわい」'], bad: ['風で高速の索道が止まり、短いコースで過ごした。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '1 本の電話', x: '「チェアスキーでも、リフトに乗れますか」。田島 涼さんからの電話に、係が全員で乗り方を練習して待った。', mor: 2 },
+      { y: 1, h: 52, v: 7, t: '10 cm の段差', x: '田島さんの提案で、乗り場の 10 cm の段差をなくした。ベビーカーの家族にも喜ばれている。', rep: 0.8 },
+      { y: 3, h: 55, v: 18, t: '体験会', x: '田島さんが先生になって、チェアスキーの体験会を開いた。県の外からも 14 人が集まった。', rep: 1.6, mor: 3 }] },
+  { id: 'ono', n: '小野先生', age: 41, w: '村の小学校のスキー教室', col: '#c98a1b', hat: '#1f4d78', hair: 'bob', days: 'wk', p: 0.11, from: 40, to: 92,
+    like: (s, r) => (s.cfg.kids >= 20 ? 0.35 : -0.25) + (s.lv.school >= 1 ? 0.3 : 0) + (r.w === 'blizzard' || r.w === 'rain' ? -0.5 : 0.15) + (r.ratio > 1.2 ? -0.3 : 0.1),
+    say: { good: ['38 人の帽子が、斜面に点々と並んでいた。', '「先生、見て！」の声が、一日じゅう響いていた。'], queue: ['列が長く、1 人 3 本しか滑れなかった。'], snow: ['固い斜面に、1 年生は足がすくんでしまった。'], price: ['「来年は回数を減らすことになりそうで」と先生。'], bad: ['天気が悪く、午前だけで学校へ戻った。'] },
+    st: [{ y: 0, h: 0, v: 1, t: 'スキー教室', x: '村の小学校の全校児童 38 人が、スキー教室にやってきた。引率は担任の小野先生。' },
+      { y: 1, h: 50, v: 6, t: '全員がリフトに', x: '小野先生の組が、今年は全員リフトに乗れた。帰りのバスで、だれかが校歌を歌いはじめた。', rep: 0.5 },
+      { y: 4, h: 53, v: 18, t: '作文集', x: 'スキー教室の作文集が届いた。「大きくなっても、この山があるといいです」', mor: 5, rep: 0.8 },
+      { y: 8, h: 54, v: 32, t: '卒業生', x: 'スキー教室の 1 期生が二十歳になり、同窓会をこの山で開いた。小野先生は、また泣いていた。', rep: 1.2, mor: 3 }] },
+  { id: 'okami', n: '白川志乃', age: 58, w: 'ふもとの旅館の女将', col: '#6b2f4a', hat: '#6b2f4a', hair: 'bun', days: 'wk', p: 0.14,
+    like: (s, r) => clamp((r.V - 700) / 1600, -0.4, 0.5) + (s.rep - 45) / 60 + (r.incident ? -0.4 : 0.05),
+    say: { good: ['「今週は満室です。おかげさまで」と、野沢菜の差し入れ。', '泊まりのお客さんを、リフト乗り場まで送ってきた。'], bad: ['「電話が鳴らなくてねえ」と、お茶を飲んで帰っていった。'], queue: ['「お客さんが、並んでばかりだったって」と心配そう。'], snow: ['「雪はどう？」と、朝の電話。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '女将のあいさつ', x: 'ふもとの旅館「しらかわ」の女将、白川志乃さんがあいさつに来た。「山が元気でないと、町が暗くてね」' },
+      { y: 2, h: 52, v: 12, t: '灯りのついた通り', x: '冬のあいだ閉めていた店が、2 軒開いた。志乃さんが声をかけて回ったそうだ。', rep: 0.8 },
+      { y: 5, h: 56, v: 28, t: '若女将', x: '志乃さんの娘さんが、町に帰ってきた。「冬に人が来る町なら、やっていける」', rep: 1.5 }] },
+  { id: 'kuro', n: '黒川 仁', age: 39, w: '辛口で知られるスキーブロガー', col: '#20262b', hat: '#20262b', hair: 'glass', days: 'end', p: 0.14,
+    like: (s, r) => (r.ratio > 1.25 ? -0.7 : r.ratio < 0.8 ? 0.3 : 0) + (r.Q - 58) / 45 + (s.cfg.price > 7000 ? -0.3 : 0),
+    say: { good: ['黙って 20 本。帰りぎわに小さくうなずいた。', '手帳に何か書いて、消して、また書いていた。'], queue: ['腕時計で待ち時間を測っていた。'], snow: ['「この硬さで営業するとは、強気だ」と投稿。'], price: ['券売機の写真を撮っていた。'], bad: ['「記録：視界なし」とだけ投稿。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '星 2 つ', x: '辛口で知られる黒川 仁さんのブログに載った。「★★　静か。以上」' },
+      { y: 1, h: 52, v: 6, t: '星 3 つ', x: '黒川さんの評価が上がった。「★★★　朝の圧雪は信用していい」', rep: 0.8, buzz: 0.15 },
+      { y: 3, h: 56, v: 14, t: '星 4 つ', x: '「★★★★　天気を読んでから圧雪している山は、滑ればわかる」。黒川さんの記事が広く読まれた。', rep: 1.5, buzz: 0.35 },
+      { y: 6, h: 60, v: 26, t: '黙っておきたい', x: '黒川さんの最後の記事。「★の数は書かない。混むと困るので」', rep: 2 }] },
+  { id: 'kita', n: '北沢夫妻', age: 68, w: '温泉と昼ごはんが目当て', col: '#7a6a2f', hat: '#c96a4a', hair: 'two', days: 'wk', p: 0.24, need: s => lvOf(s, 'restaurant') > 0,
+    like: (s, r) => (s.cfg.food > 115 ? -0.35 : 0.2) + (lvOf(s, 'onsen') >= 1 ? 0.35 : 0) + (r.w === 'rain' ? -0.3 : 0.1) + (lvOf(s, 'restaurant') >= 2 ? 0.2 : 0),
+    say: { good: ['2 本滑って、1 時間お昼。それがふたりのちょうどいい。', '「ここのけんちん汁を飲むと、冬が来たって気がするの」', '湯上がりに、並んで窓の外を見ていた。'], price: ['「ちょっと高くなったわねえ」と、ひとつを分け合っていた。'], bad: ['お昼だけ食べて、早めに帰った。'], snow: ['足もとが悪く、滑らずに散歩だけ。'], queue: ['食堂の窓から、列が短くなるのを待っていた。'] },
+    st: [{ y: 0, h: 0, v: 1, t: '2 本と、お昼', x: '定年を迎えた北沢さん夫妻が、平日に通い始めた。2 本滑って、ゆっくりお昼。' },
+      { y: 1, h: 52, v: 12, t: '編んだ帽子', x: '北沢さんの奥さんが、リフトの係に手編みの帽子を 6 つ届けてくれた。', mor: 5 },
+      { y: 4, h: 54, v: 34, t: '金婚式', x: '北沢さん夫妻の金婚式。食堂で小さなケーキを出したら、居合わせた人がみんなで拍手をした。', rep: 0.8, mor: 3 }] }
+];
+function regOf(id) { return REGS.find(x => x.id === id); }
+function regTopic(s, x, r, sc) { if (sc > 0.12) return 'good'; if (r.ratio > 1.25 && x.say.queue) return 'queue'; if (r.w === 'blizzard' || r.w === 'rain') return 'bad'; if (x.say.price && s.cfg.price > 6000) return 'price'; if (r.Q < 50 && x.say.snow) return 'snow'; return sc >= -0.05 ? 'good' : 'bad'; }
+function regDay(s, r) {
+  if (s.scn && s.scn.noreg) return; s.regToday = null; if (!r.open) return; const wk = r.tag === '平日', date = dateOf(s, r.day), dow = date.getDay(), out = [];
+  REGS.forEach((x, i) => {
+    let g = s.reg[x.id]; if (g && g.gone) { if (g.gone < s.season && s.rep >= 58 && skU(s, 0, 300 + i) < 0.5) { g.gone = 0; g.h = 45; } else return; }
+    if (x.need && !x.need(s)) return; if ((x.from && r.day < x.from) || (x.to && r.day > x.to)) return;
+    if (!g && r.day < 6 + i * 3) return;   // 開幕から少しずつ顔ぶれがそろう
+    let p = x.p; if (x.days === 'end' && wk || x.days === 'wk' && !wk) p *= 0.12; if (g) p *= 0.5 + g.h / 100; if (skU(s, r.day, 100 + i) > p) return;
+    if (!g) g = s.reg[x.id] = { v: 0, h: 50, se: s.season, st: -1, sv: 0 };
+    if (g.cs !== s.season) { g.cs = s.season; g.sv = 0; }
+    const sc = clamp(x.like(s, r), -1, 1); g.h = clamp(g.h + sc * 6 - (g.h - 50) * 0.055, 0, 100); g.v++; g.sv++; g.d = r.day; g.ls = s.season;
+    const tp = regTopic(s, x, r, sc), L = x.say[tp] || x.say.good; let li = Math.floor(skU(s, r.day, 200 + i) * L.length); if (L.length > 1 && g.li === tp + li) li = (li + 1) % L.length; g.li = tp + li; g.tx = L[li]; g.tn = sc > 0.12 ? 1 : sc < -0.12 ? -1 : 0;
+    const nx = x.st[g.st + 1]; let beat = null;
+    if (nx && s.season - g.se >= nx.y && g.h >= nx.h && g.v >= nx.v && !(out.some(o => o.beat))) { g.st++; beat = nx; (g.lg || (g.lg = [])).push({ i: g.st, se: s.season, d: r.day }); if (nx.rep) addRep(s, nx.rep); if (nx.mor) addMorale(s, nx.mor); if (nx.buzz) s.buzz = clamp((s.buzz || 0) + nx.buzz, -1, 1); log(s, nx.x, 'good'); }
+    if (g.h < 16) { g.gone = s.season; log(s, `${x.n}さんの姿を、最近見かけなくなった。`, 'warn'); }
+    out.push({ id: x.id, tx: g.tx, tn: g.tn, beat: beat ? { t: beat.t, x: beat.x } : null });
+  });
+  s.regToday = out.length ? { day: r.day, L: out } : null;
+}
+function regAge(s, x) { const g = s.reg[x.id]; return x.age + (g ? s.season - g.se : 0); }
+/* ================= Ver2：山の年史と、1 日・1 季の締め ================= */
+function v2Pre(s) { v2Ensure(s); if (V2F.hands) try { handsRun(s); } catch (e) { } }
+function v2Day(s, r) {
+  skyAfter(s, r); regDay(s, r);
+  const y = s.yr || (s.yr = { se: s.season }); if (y.se !== s.season) { s.yr = { se: s.season }; return v2Day2(s, r, s.yr); } v2Day2(s, r, y);
+}
+function v2Day2(s, r, y) {
+  if (r.snowfall > (y.sn || 0)) { y.sn = Math.round(r.snowfall); y.snD = r.label; y.snT = s.nres ? s.nres.t : ''; }
+  if (r.temp < (y.tm == null ? 99 : y.tm)) { y.tm = r.temp; y.tmD = r.label; }
+  if (r.open && r.V > (y.v || 0)) { y.v = r.V; y.vD = r.label; }
+  y.dp = Math.max(y.dp || 0, Math.round(s.depth)); if (s.nres && s.nres.day === r.day) { y.nq = (y.nq || 0) + s.nres.dq; if (s.nres.dq >= 4) y.ng = (y.ng | 0) + 1; }
+  if (r.open && y.op == null) y.op = r.label;
+}
+function v2Season(s) {   // 季の終わりに、年史の 1 ページを書く
+  v2Ensure(s); const r = s.result, y = s.yr || {}, bt = []; REGS.forEach(x => { const g = s.reg[x.id]; ((g && g.lg) || []).filter(q => q.se === s.season).forEach(q => bt.push({ id: x.id, n: x.n, t: x.st[q.i].t, x: x.st[q.i].x, d: q.d })); }); bt.sort((a, b) => a.d - b.d);
+  const hb = s.hands.filter(h => h.se === s.season && h.n > 5).sort((a, b) => b.P - a.P)[0], c = s.skyS;
+  const title = r.rank === 'S' ? '会心の冬' : (s.yrT || 0) >= 1 ? '雪を待った冬' : y.sn >= 45 ? '大雪の冬' : (s.yrT || 0) <= -1 ? '寒さの厳しい冬' : r.profit < 0 ? 'こらえた冬' : bt.length >= 5 ? '人の集まった冬' : r.rank === 'A' ? '実りの冬' : '続いていく冬';
+  s.chron.push({ se: s.season, y: s.startYear, title, rank: r.rank, V: r.visitors, P: r.profit, rep: Math.round(s.rep), sn: y.sn || 0, snD: y.snD || '', snT: y.snT || '', tm: y.tm, tmD: y.tmD, v: y.v, vD: y.vD, dp: y.dp, op: y.op, ng: y.ng | 0, bt: bt.slice(0, 8), hb: hb && hb.P > 0 ? { t: hb.t, sub: hb.sub, P: Math.round(hb.P), V: Math.round(hb.V) } : null, cn: c.n - (s.skyC0 ? s.skyC0.n : 0), ch: c.hit - (s.skyC0 ? s.skyC0.hit : 0), L: s.lifts.length, C: nCourses(s) });
+  s.skyC0 = { n: c.n, hit: c.hit }; if (s.chron.length > 60) s.chron.shift();
+}
+function v2NewSeason(s) { s.pack = null; s.hoar = 0; s.wetTop = 0; s.skyLast = null; s.nres = null; s.regToday = null; s.yr = null; }
 /* ===== UI: 画面描画・操作・山の眺め ===== */
 const KEY = 'gelande-shihainin-v2';
 const $ = id => document.getElementById(id);
@@ -3978,7 +4402,7 @@ let S = null, playing = false, speed = 15, tab = 'ops', resume = false, acc = 0;
 const STEP = { 300: 300000, 60: 60000, 30: 30000, 15: 15000, 10: 10000, 5: 5000 };  // キー＝1 日あたりの秒数
 
 /* ---------- 保存 ---------- */
-function save() { try { if (S) S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } gSync(); deskPersist(); }
+function save() { if (S && S.demo) return; try { if (S) S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } gSync(); deskPersist(); }
 /* v94 PC 版（Electron）：セーブをファイルにも書く（Steam クラウドで同期できるように）。起動時、ブラウザ側が空ならファイルから戻す */
 let deskT = 0;
 function deskPersist() { const d = window.gelandeDesktop; if (!d || !S) return; clearTimeout(deskT); deskT = setTimeout(() => { try { d.persist(JSON.stringify(saveBundle())); } catch (e) { } }, 1500); }
@@ -4898,8 +5322,10 @@ function drawScene(dt, T) {
   const nC = visC(), op = summer ? 0.55 : depth >= 20 ? 0.5 + 0.5 * clamp(depth / 60, 0, 1) : 0.22;
   // 圧雪の予定：閉場後〜翌朝に、コースを 1 本ずつ圧雪。日中は滑走で荒れていく
   const gN = S.lv.groomer > 0 && !summer ? Math.min(3, Math.ceil(S.lv.groomer / 2)) : 0, closeH = S.lv.lights > 0 && !summer ? 21.5 : 17.5, hhh = hv == null ? 12 : hv < 6 ? hv + 24 : hv;
-  const nightOn = gN > 0 && hv != null && !cutMode && hhh >= closeH && hhh < 29.3, gP = Math.max(1, Math.ceil(nC / Math.max(1, gN))), gq = nightOn ? (hhh - closeH) / (29.3 - closeH) : 0, jp = Math.min(gP - 1, Math.floor(gq * gP)), gTT = (gq * gP) % 1;
-  const dayWear = hv == null ? 0.3 : cutMode ? clamp((hv - 8) / 9, 0, 1) : hhh >= 29.3 || hhh < 8 ? 0 : hhh < closeH ? clamp((hhh - 8) / (closeH - 8), 0, 1) : 1;
+  // Ver2 圧雪車は「今夜の段取り」で決めた時刻に出る（宵・夜更け・明け方）
+  const GSH = SHIFT[(S.np && SHIFT[S.np.g]) ? S.np.g : 'fuke'], gA = Math.max(closeH, GSH.a), gB = Math.max(gA + 2, GSH.b), hN = hv == null ? 12 : hv < 8.2 ? hv + 24 : hv;
+  const nightOn = gN > 0 && hv != null && !cutMode && hN >= gA && hN < gB, gP = Math.max(1, Math.ceil(nC / Math.max(1, gN))), gq = nightOn ? (hN - gA) / (gB - gA) : 0, jp = Math.min(gP - 1, Math.floor(gq * gP)), gTT = (gq * gP) % 1;
+  const dayWear = hv == null ? 0.3 : cutMode ? clamp((hv - 8) / 9, 0, 1) : hN >= gB ? 0 : hN >= 24 ? 1 : hhh < 8 ? 0 : hhh < closeH ? clamp((hhh - 8) / (closeH - 8), 0, 1) : 1;
   const wearC = ci => gN === 0 ? 1 : nightOn ? (Math.floor(ci / gN) < jp ? 0 : Math.floor(ci / gN) === jp ? 1 - gTT : 1) : dayWear;
   c.lineJoin = 'round'; c.lineCap = 'round';
   const CPs = [], CLW = []; for (let i = 0; i < nC; i++) { CPs.push(pathOf(i)); CLW.push(cdevOf(S, i).f === 'fam' ? 13 : gradeOf(i) === 'k' ? 8 : 10); }
@@ -5303,6 +5729,7 @@ function drawScene(dt, T) {
   });
   { const bc = document.getElementById('bClock'); if (bc) { const t = hv == null || cutMode ? '' : String(Math.floor(hv)).padStart(2, '0') + ':' + String(Math.floor((hv % 1) * 6) * 10).padStart(2, '0') + ' ' + (WXN[wi.bl > 0.5 ? wi.b : wi.a] || ''); if (bc._t !== t) { bc._t = t; bc.textContent = t; bc.hidden = !t; } } }
   { const hc = document.getElementById('hdClock'), bc = document.getElementById('bClock'); if (hc && bc && hc._t !== bc._t) { hc._t = bc._t; hc.textContent = (bc._t || '').split(' ')[0]; } }
+  if (!summer) regTags(c, active, hv);
   // 朝焼け・夕焼けの色かぶり
   if (!dark && (!reduceMotion || hv != null)) {
     const gold = tod < 0.1 ? 1 - tod / 0.1 : tod > 0.5 && tod < 0.62 ? (tod - 0.5) / 0.12 : tod >= 0.62 && tod < 0.7 ? 1 - (tod - 0.62) / 0.08 : 0;
@@ -5332,6 +5759,13 @@ function drawScene(dt, T) {
   if (pinsOn) drawPins(c, sc);
 }
 
+/* ===== Ver2 常連の名札：その日に来ている常連（3 人まで）を、滑る人の中から見つけられるように ===== */
+function regTags(c, active, hv) {
+  const T = S.regToday; if (!active || hv == null || hv < 9 || hv > 20 || !T || !S.last || T.day !== S.last.day) { skiers.forEach(z => { if (z.reg) z.reg = null; }); return; } const L = T.L.slice(0, 3), ids = L.map(q => q.id); skiers.forEach(z => { if (z.reg && !ids.includes(z.reg)) z.reg = null; });
+  L.forEach(q => { let z = skiers.find(k => k.reg === q.id); if (!z) { z = skiers.find(k => !k.reg && !k.leave && k.st !== 'rest' && k.x != null); if (!z) return; const x = regOf(q.id); z.reg = q.id; z.col = x.col; z.kid = x.hair === 'kid'; } if (z.st === 'rest' || z.x == null) return;
+    const n = regOf(q.id).n.replace(/^.*[ ・]/, ''), nm = q.id === 'hana' ? 'ハナ' : q.id === 'emma' ? 'エマ' : q.id === 'ono' || q.id === 'couple' || q.id === 'kita' ? n : n.split(' ')[0]; c.save(); c.font = '700 6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); const w = c.measureText(nm).width + 5, X = z.x, Y = z.y - 11;
+    c.fillStyle = q.beat ? 'rgba(192,68,15,.94)' : 'rgba(12,26,34,.86)'; c.beginPath(); c.moveTo(X - w / 2, Y - 5); c.lineTo(X + w / 2, Y - 5); c.lineTo(X + w / 2, Y + 3.2); c.lineTo(X + 1.6, Y + 3.2); c.lineTo(X, Y + 5.2); c.lineTo(X - 1.6, Y + 3.2); c.lineTo(X - w / 2, Y + 3.2); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, X, Y - 0.7); c.restore(); });
+}
 /* ===== 細部の演出（冬・夏） ===== */
 const DR = (function () {
   const r = rndSeed(23), o = { stars: [], glint: [], blades: [], flw: [], bfly: [], leaves: [], seeds: [], rip: [] };
@@ -5530,40 +5964,6 @@ function liftSpec(l) {
   const T = LIFT_TYPES[l.type], hr = S.cfg.hours;
   return { line1: `${T.seats}${VS}全長 ${nf(T.len)} m${VS}標高差 ${T.drop} m${VS}乗車 約${T.ride} 分`, nominal: T.hourly * lmk(l).cap * hr * SPD[l.spd].cap / RIDES };
 }
-function renderLifts() {
-  const hr = S.cfg.hours, run = S.lifts.filter(l => l.on && l.down <= 0), cap = liftCap(S, false), ld = S.last;
-  const hourly = run.reduce((a, l) => a + LIFT_TYPES[l.type].hourly * lmk(l).cap * SPD[l.spd].cap, 0);
-  $('liftSum').innerHTML = `<div class="liftsum"><b>稼働 ${run.length} / ${S.lifts.length} 本</b><span>毎時 <b class="num">${nf(hourly)}</b>人</span><span>1 日の輸送力 <b class="num">${nf(cap)}</b>人</span></div>
-    <p class="hint" style="margin-top:6px">営業時間 ${hr} 時間（9:00〜${9 + hr}:00）、1 人が 1 日に約${RIDES} 回乗る想定です。駐車場などの受入上限は ${nf(FAC.parking.val[S.lv.parking])} 人/日。${ld && ld.open ? `前日の需要は ${nf(ld.D)} 人（輸送力の ${ld.ratio.toFixed(2)}倍）でした。` : ''}この山の索道は最大${liftMax(S)} 本まで、コースは最大${CRS_N[fmax(S, 'course')]} 本まで。</p>`;
-  $('liftList').innerHTML = S.lifts.map(l => {
-    const T = LIFT_TYPES[l.type], sp = liftSpec(l), stateTxt = l.cons ? `工事中（あと${l.down} 日）` : l.down > 0 ? `故障中（あと${l.down} 日）` : l.on ? '運転中' : '停止中', cls = l.cons ? 'off' : l.down > 0 ? 'down' : l.on ? 'on' : 'off';
-    const back = -Math.round(liftCost(l.type, l.mk) * dfOf(S).rem), M = lmk(l);
-    return `<div class="card lift"><div class="lift-h"><b>${esc(liftName(S, l))}</b><span class="st ${cls}">${stateTxt}</span></div>
-      <div class="spec mk">${M.mk} ${M.model}${VS}築${l.age | 0} 年${(l.age | 0) > 10 ? `<b class="agew"> 老朽化（故障×${liftAgeF(l).toFixed(2)}）</b>` : ''}</div>
-      ${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
-      <div class="spec adv">${mkStats(M)}</div>
-      ${liftFacts(T, M, hr, liftUp(S, l), sp.nominal)}
-      <p class="hint">${T.desc}${M.note}</p>
-      <div class="lift-c"><button class="btn small" type="button" data-lift="${l.id}" data-do="toggle">${l.on ? '運転を止める' : '運転する'}</button>
-        <div class="seg adv" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-lift="${l.id}" data-do="spd" data-v="${i}" aria-pressed="${l.spd === i}">${x.n}</button>`).join('')}</div>
-        <button class="btn small" type="button" data-lift="${l.id}" data-do="rpl" ${l.cons ? 'disabled' : ''}>更新・架け替え</button>
-        <button class="btn small" type="button" data-lift="${l.id}" data-do="route" ${l.cons ? 'disabled' : ''}>ルートを引き直す</button>
-        <button class="btn small" type="button" data-lift="${l.id}" data-do="remove" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 ${back >= 0 ? '払戻' : '費用'}${nf(Math.abs(back))} 万円</button></div>
-      <p class="hint adv">${SPD[l.spd].n}：${SPD[l.spd].txt}</p></div>`;
-  }).join('');
-  $('liftNew').innerHTML = LIFT_ORDER.map(k => {
-    const T = LIFT_TYPES[k], full = S.lifts.length >= liftMax(S), A = LIFT_MAKERS[k], mi = Math.min(newMk[k] | 0, A.length - 1), M = A[mi], cost = liftCost(k, mi), locked = !!(LIFT_REQ[k] && !techOn(S, LIFT_REQ[k]));
-    return `<div class="card lift"><div class="lift-h"><b>${T.name}</b><span class="num">${nf(cost)} 万円</span></div>
-      <div class="seg wide mkseg adv${A.length >= 4 ? ' n4' : ''}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-mkp="${k}" data-v="${n}" aria-pressed="${n === mi}">${x.mk}<small>${x.model}</small></button>`).join('')}</div>
-      <div class="spec mk">${M.mk} ${M.model}${M.used ? `${VS}<b class="agew">中古・築 ${M.used} 年</b>` : ''}</div>
-      ${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
-      <div class="spec adv">${mkStats(M)}</div>
-      ${liftFacts(T, M, hr, T.up * M.um, T.hourly * M.cap * hr / RIDES)}
-      <p class="hint">${T.desc}${M.note}</p>
-      <button class="btn primary small" type="button" data-newlift="${k}" ${full || locked || S.money < cost * 0.7 ? 'disabled' : ''}>${locked ? '要研究：' + esc(techOf(LIFT_REQ[k]).name) : full ? '本数が上限です' : '線を引いて新設する'}</button></div>`;
-  }).join('');
-}
-
 /* --- レンタルタブ --- */
 function brStats(B) {
   const dur = B.dur <= 0.95 ? '長持ち' : B.dur <= 1.1 ? '標準' : '消耗が早い';
@@ -5766,47 +6166,8 @@ function updateOps() {
 
 /* --- 施設タブ --- */
 const FACTAB = ORDER.filter(id => id !== 'rental');
-function buildFac() {
-  $('facs').innerHTML = FACTAB.map(id => {
-    const F = FAC[id];
-    return `<div class="card fac" id="fac-${id}"><div class="bd" aria-hidden="true">${pic(FPIC[id], 22)}</div>
-      <div class="nm"><span>${F.name}</span><span class="lvn" data-r="lvn"></span><span class="pips" data-r="pips"></span></div>
-      <div class="ef" data-r="ef"></div>
-      <button class="btn primary buy" type="button" data-build="${id}" data-r="buy"></button>${id === 'course' ? '<button class="btn small alt" type="button" data-build="course" data-r="alt">おまかせで増設</button>' : ''}
-      <div class="nt">${F.note}</div></div>`;
-  }).join('');
-  // v77 コースを増やすカードは「コース」の道具へ（施設の中にあると探せない）
-  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList')); }
-  if (!$('synBox')) { const d = document.createElement('div'); d.id = 'synBox'; d.className = 'synbox'; d.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:14px'; $('facs').after(d); }
-}
 function synHTML() { return `<div class="h">施設の組み合わせ</div><p class="hint">2 つの施設がそろうと、片方だけのときより客が増えます。</p>` + SYN.map(x => { const on = synOn(S, x.id), need = [x.a, x.b].filter(([id, lv]) => lvOf(S, id) < lv).map(([id, lv]) => `${FAC[id].name}を ${lv}${'\u00a0'}段に`);
   return `<div class="card mg"><div class="mg-h"><b>${x.n}</b><span class="st ${on ? 'on' : 'off'}">${on ? '効いている' : 'まだ'}</span></div><div class="spec muted">${FAC[x.a[0]].name} × ${FAC[x.b[0]].name}</div><div class="spec">${on ? x.fx : `あと${need.join('、')}と、${x.fx}`}</div><div class="spec muted">${x.why}</div></div>`; }).join(''); }
-function updateFac() {
-  { const sb = $('synBox'); if (sb) sb.innerHTML = synHTML(); }
-  FACTAB.forEach(id => {
-    const F = FAC[id], l = S.lv[id], root = $('fac-' + id), q = k => root.querySelector(`[data-r="${k}"]`);
-    let nm = F.names[l];
-    if (id === 'course') nm += ' ' + Array.from({ length: l }, (_, i) => `<i class="dot ${i < 5 ? gradeOf(i) : ['g', 'r', 'k'][i % 3]}"></i>`).join('');
-    q('lvn').innerHTML = nm;
-    q('pips').innerHTML = Array.from({ length: fmax(S, id) }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
-    q('ef').innerHTML = l < fmax(S, id) ? `<b>${F.eff(l)}</b> → ${F.eff(l + 1)}<br>維持費 ${F.up} 万円/日 × Lv` : `<b>${F.eff(l)}</b>（最大）`;
-    const b = q('buy'), wk = workOf(S, id === 'course' ? 'course' : 'fac', id === 'course' ? 'course' : id), alt = q('alt');
-    if (alt) alt.hidden = l >= 5 || !!wk;
-    if (id === 'course') { if (l < 5) { b.removeAttribute('data-build'); b.dataset.draw = '1'; } else { b.dataset.build = 'course'; delete b.dataset.draw; } }
-    if (l >= fmax(S, id)) { b.disabled = true; b.innerHTML = '最大'; }
-    else if (wk) { b.disabled = true; b.innerHTML = `工事中<small>あと${Math.max(1, wk.days)} 日</small>`; }
-    else { const c = F.cost[l]; b.disabled = S.money < c; b.innerHTML = id === 'course' && l < 5 ? `描いて増設<small>${nf(c)} 万円</small>` : `増強<small>${nf(c)} 万円・${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}</small>`; }
-    if (l < fmax(S, id) && !wk && id !== 'course' && S.phase === 'season') {
-      const base = peekDay(S), up = peekDay(S, c => { c.lv[id] = l + 1; });
-      if (base && up) {
-        const dd = up.profit - base.profit, cst = F.cost[l], bd = offSeason(S) ? 0 : facDays(l), remain = Math.max(0, seasonLength(S) - S.day - bd), thisS = dd * remain, seas = dd * seasonLength(S) * 0.85;
-        q('ef').innerHTML += dd > 0.5 ? `<br><span class="roi">予想 +${nf(Math.round(dd * 10) / 10)} 万円/日${VS}${bd ? '完成まで' + bd + ' 日、' : ''}今季の増益見込み ${nf(Math.round(thisS))} 万円${VS} 回収の目安 ${seas > 0 && cst / seas <= 12 ? (cst / seas <= 1 ? '来季までに' : '約' + (Math.round(cst / seas * 10) / 10) + ' シーズン') : '長期'}</span>` : `<br><span class="roi muted">1 日の収支 ${dd < 0 ? '−' : '+'}${nf(Math.abs(Math.round(dd * 10) / 10))} 万円（維持費が先行。評判・客層への効果は別）</span>`; }
-    }
-    if (id === 'lights') q('ef').innerHTML += '<br><span class="muted small">ナイターは営業後の夜の営業（ナイター券）。ゲレンデの絵では夕方に灯りがともります。</span>';
-  });
-}
-
-
 /* --- 経営タブ --- */
 function locCardHTML(s) {
   const L = LOCS[s.loc], g = LOCGEO[s.loc]; if (!g) return '';
@@ -6018,7 +6379,7 @@ function applySubs() {
   let items = spec.split('|').map(s => s.split(':')); if (tab === 'ops' && dashOn()) items = items.filter(x => x[0] !== 'a'); if (!subSel[tab] || !items.some(x => x[0] === subSel[tab])) subSel[tab] = items[0][0];
   let bar = pane.querySelector(':scope > .subtabs');
   if (!bar) { bar = document.createElement('div'); bar.className = 'subtabs'; bar.setAttribute('role', 'tablist'); { const fn = pane.querySelector(':scope > .fnav'); pane.insertBefore(bar, fn ? fn.nextSibling : pane.firstChild); }
-    bar.addEventListener('click', e => { const bt = e.target.closest('button[data-st]'); if (!bt) return; subSel[tab] = bt.dataset.st; applySubs(); const m = $('panel'); if (m) m.scrollTop = 0; }); }
+    bar.addEventListener('click', e => { const bt = e.target.closest('button[data-st]'); if (!bt) return; subSel[tab] = bt.dataset.st; applySubs(); if (tab === 'sky') renderSky(); const m = $('panel'); if (m) m.scrollTop = 0; }); }
   bar.innerHTML = items.map(x => `<button type="button" role="tab" data-st="${x[0]}" aria-selected="${subSel[tab] === x[0]}">${x[1]}</button>`).join('');
   pane.querySelectorAll('[data-sub]').forEach(el => el.classList.toggle('sub-off', el.dataset.sub !== subSel[tab]));
 }
@@ -6051,7 +6412,8 @@ function renderTab0() {
   else if (tab === 'crs') { renderCrs(); updateFac(); }
   else if (tab === 'lift') renderLifts(); else if (tab === 'rent') renderRent(); else if (tab === 'fac') updateFac(); else if (tab === 'gr') renderGr();
   else if (tab === 'mgmt') { renderMgmt(); updateOps(); }
-  else { renderFin(); renderLog(); renderNippoBox(); }
+  else if (tab === 'sky') { applySubs(); renderSky(); }
+  else { renderFin(); renderLog(); renderNippoBox(); renderPeople(); }
 }
 // v66 コース：段階（切り開き → 整地 → 造雪配管）と特色を 1 本ずつ育てる
 function renderCrs() {
@@ -6086,6 +6448,236 @@ $('crsList').addEventListener('click', e => {
 function renderAll() {
   syncTerrain(); placeDash(); renderHUD(); renderControls(); renderTab(); }
 
+/* 海岸線：Natural Earth（パブリックドメイン）を極投影・間引きしたもの。1 つ目は天気図（600×440）、2 つ目は立地選びの東日本（420×560） */
+const COAST_A = 'M10.7 526.7L23.4 537.3L27.4 537.7L30.4 535L31.8 535L32.9 537.5L31.9 541L28.7 543.9L25.9 552L26.4 557.3L28.7 560.8L28.3 563.6L30.3 565.3L17.3 583.1L13.9 582.8L6.7 584.5L-31.8 573.2L-30.2 567.8L-28.6 566.7L-23.7 574.6L-20 575.3L-19.1 574.6L-17.9 572.3L-17 562.9L-13 557L-10 548.4L-9.7 542.6L0.3 526.1L5.1 525.4ZM379.7 -71.6L382 -67.9L382 -62.5L387.2 -50L387.6 -34L391 -26.9L396.8 -8.6L404.3 8.2L408.6 12.6L409.3 16.2L408 13.6L401.2 7.5L397.8 6.9L391.4 9.4L387.7 28L388 33.4L392.9 39.6L396.8 47.8L399.9 48.2L401.7 54.4L400.6 60L398 51.6L392.8 51.3L391.1 49.8L389.9 50.1L388.2 52.6L385.5 63.3L384 61.9L381.9 54.9L383.3 43.5L381.8 36.4L383.6 29.3L382.7 24.9L379.2 17.8L380.9 4.5L378.6 -12.3L379.2 -21.7L373.7 -29.4L374.5 -30.3L372.9 -32.4L372.4 -37.8L373.6 -46.1L372.6 -54.5L375.3 -57.2L377.1 -55.9L379 -56.8L379.9 -63.9L376 -69.5L378 -69.7ZM408.7 90.7L419.7 92.5L426.5 84.8L424.7 94.5L428.6 101.7L430.4 101.9L432.4 99.7L434.3 99.5L431.2 103.2L424.3 107.4L420.9 108.8L415.6 109.1L413 110.9L407.3 119.4L405.7 126.7L396.2 123.3L387.6 118.6L382.1 119.6L377.2 123.4L373.5 120.1L370.7 120.2L369.1 124.8L371.7 127.3L374.3 127.4L379.9 132.3L378.1 133.6L373.7 132.6L370.6 137.8L366.9 139.4L365.6 137.1L366.7 131.3L365.9 128.8L363 125.4L363 120.3L369.7 113.6L370.3 112L368.9 107.8L370 107.2L373.7 109L378.1 109.3L380.8 107.4L380.6 101.4L383.1 94.9L383.8 87.2L383.8 83.3L380.9 76.3L381.5 72.2L384.4 70.1L396.7 82.9ZM381.4 139.5L384.2 138.8L384.8 150.3L390.1 157.3L392.4 162.8L393.7 171.8L393.2 177.3L390.2 179.9L389 183.7L388.4 190L383.6 191.5L381.5 196.6L383.7 206.7L383.6 212.9L380.3 219.9L378.6 228.8L383.5 237.5L379.6 239.4L377.8 241.7L376.6 247.6L372.4 250.4L370.6 253L368.7 252.1L368.8 246L372.4 241.5L370.8 239.3L368.6 239.6L366.2 244.1L367.7 246.8L366.8 248.7L363.7 246.2L360.5 246.7L359.2 248L358.4 254.6L355.7 258.5L353.7 257.3L354.1 252.3L355.6 251.4L352.8 249.7L350.8 250.4L345.3 259.4L335.8 258.3L328.6 259.8L332 257.6L331.8 256.4L328.2 256.5L327.2 255.2L326.4 257.5L326.2 251.7L324.9 251.4L323.2 252.6L320.8 258L325.9 262.4L325.6 264.4L317.8 267L311.4 278L308 279.3L304.4 278L299.8 269.7L299.5 264.6L302.7 262.4L304.4 258.8L298.9 258.4L294.5 255.8L287.2 256.4L282.9 259.6L275.1 260.8L270.5 262.9L268.7 262.3L263.2 263.4L259.9 261.2L258.2 261.6L255 270.1L249.3 265.7L241.6 266.8L239.3 265.3L236.9 265.9L237 260.7L239 258.5L244.2 258.7L258.5 249L265.4 242.5L268.7 241.1L273.8 240.6L275.2 242.5L284 242.1L301.5 238.6L302.7 239.1L302.2 241.4L303.5 242.6L308.6 243.1L311.9 241.3L314.7 238.5L313.5 234.6L314.4 232.3L323.5 221.4L323.8 213.4L325.5 210.2L332.2 207.7L332.4 209.2L326.3 214.8L327.6 216.4L327.9 219.7L331.2 221.2L332.6 220.9L334.9 217.7L346.1 212.8L350.4 208.3L353.7 201.7L360.6 196.2L361.9 189.9L365.4 183.2L368.2 170.2L367.1 166.3L363.7 165.4L365.8 163.5L367 159.4L365.5 153.7L366.8 151.3L369.9 149.3L370.4 143.1L374 143L375.9 149.1L378.2 147.1L380.6 147.9L381.8 146L381.8 142.3L381.2 141.8L376.2 143.9L376.1 141.9L377.5 137.6ZM288.5 264.7L292.6 265.5L292.9 272.3L293.8 272.8L288.2 276.4L284.9 282.8L281.8 279L276.9 277.6L271.5 280L266.1 289.1L263.4 290.5L260.9 290.2L262.2 287.7L258.9 287.2L258.1 284.5L259.7 280.4L258.1 279.5L258.4 277.8L252.5 278.9L262.2 273.4L264.8 268.1L267.1 266.4L270.8 269.6L276.7 268.4L277.7 266.4L277.2 264.4L282.5 262.8ZM240.1 273L242.9 273.8L246.3 272.7L247.9 273.7L247.9 275.6L244.9 279.4L250.3 280.3L249.4 282.7L250.8 284.1L250.1 285.4L251.3 287.2L245.4 294.3L238.5 313.2L234.4 312.2L234.5 315.6L227.5 319.3L229.7 314.8L228.9 309L230.4 308.3L230.3 306.8L228.4 306.3L226.6 309L226 311.9L227.4 314.6L226.3 316.1L220.5 313.3L219.9 311.1L222.3 310.6L223 307.9L221.3 304.6L222.1 298.7L225.5 296.7L230.1 289.9L228 289L229.2 287.7L229.1 285.9L227.1 280.9L225.1 279.1L223.2 280.2L223.5 284.9L225.8 285.1L225.7 287.9L224.1 288.1L221.4 286.1L216.6 289.2L217.9 286.5L216.1 283.5L216.4 280.2L218.3 283.5L220.7 284.5L219.6 281.2L215.3 276.8L216 274.9L219.5 275.8L219.5 273.6L228 271.1L230.2 267.7L233.8 266.4L237.2 267.8L238.4 271.5ZM31.9 446.1L28.5 450.2L24.9 458.9L23.3 457.7L22.6 449L18.9 443.9L18 432L22.1 421.5L45.7 399.8L56.5 397.9L60.7 403.5L60.7 405.2L58 407.6L56.7 413.1L50.4 421.4L41.9 437.3ZM-168.8 426.7L-168.4 429.5L-169.8 434.2L-174.1 434.3L-179.8 437.8L-188.3 446.4L-197.9 447.4L-198.2 448.6L-199.3 448.8L-203.1 447.3L-206.6 448.8L-210.3 447.9L-217.6 440.5L-221.8 434.2L-219.6 427.4L-214.7 419.5L-199.4 416.7L-201.1 415.6L-198.5 414.3L-193.9 416.2L-190.7 415.9L-183 419.7L-180.1 419.6L-178 421.1L-177.8 422.7L-177 421.2L-174.3 424.4L-173.4 422.6L-171.7 421.9ZM522.9 -167.7L527.7 -165.2L528.1 -169.3L533.3 -169.1L534 -166.9L532.9 -161.6L536.2 -155L538.2 -153.4L541 -154.1L544.7 -148.2L543.7 -144.5L542 -144L539.3 -145.5L540.4 -151L537.9 -149.2L537.1 -147.3L538.3 -145.5L536 -141.5L537 -131.9L539.3 -128.1L544.9 -122.9L542.5 -117.8L539.8 -116.6L537.9 -117.1L535.4 -115L531.7 -107.5L532.3 -100.9L537.8 -92.1L533.3 -92.1L529 -87.1L528 -84.4L525.6 -85.8L524.9 -85.2L525 -84L527 -83.4L528.8 -75.8L528.6 -66.1L520.7 -49L516.4 -54.3L509 -70.6L504.9 -75L487.7 -109.9L484.5 -130.7L488.1 -139.4L488.3 -144.6L485.4 -148.1L486.5 -149.8L490.2 -150.7L490.6 -154.1L493.7 -155.3L356.5 -125.3L355.7 -122.4L352.2 -120.3L350.7 -117.6L341.6 -108.8L333.7 -96L312.3 -77.8L312.2 -74.5L317.4 -72.1L325.9 -72.5L325.2 -59.9L329.2 -60.1L330.1 -63.3L328.6 -64.9L329 -65.8L331.2 -67.3L333.8 -67.4L330.8 -64.5L335.4 -62.1L330.1 -55.9L336.5 -56.8L341.7 -62.5L342.2 -60.3L339.3 -55.6L341.2 -55.9L343.3 -61.1L342.7 -67.8L348.8 -66.3L352.3 -67.8L356.7 -64.5L358.4 -60.9L361.8 -57.7L368.5 -53.5L368.9 -51.8L367 -49L363.7 -49.9L367.9 -46.3L368.2 -41.8L367.2 -39.9L370.9 -36.1L370.1 -32L366.2 -27L363 -13.8L362.7 -9.7L363.8 -3.2L364.7 -2.5L363.2 0.3L364.1 5.3L361.5 22.7L353.4 33.4L349.7 41.6L345.3 47.1L342.7 55.5L335.5 67.5L325.4 78.1L317.6 89.3L314.4 91.2L309.5 100L305.2 105L291.1 114.1L280.5 117.6L275.2 114.2L270.2 113.7L270.9 106.6L266.2 109.8L265.2 109.7L267.2 106.8L264.6 107L255.8 116.7L250.3 115.6L251.6 118L250 121.2L248.7 121.9L246.6 121.2L243.6 122.9L236.7 130L235.5 131.9L235.9 136.9L234.2 144.3L229.2 145.9L225.7 149.5L220.1 151.6L217.2 154.4L214.2 155.6L209.7 155.6L204 158.4L202.3 165.2L200.9 165L200.1 167.8L204.9 170.7L211 178.7L213.7 188L221.3 204.9L221.9 208.8L221.9 214.5L219.4 226.4L220 227.3L221.7 226.7L221.4 228.5L218.3 236.2L214.6 241.3L211 242.3L204.2 241.3L202.6 242.6L202.6 245.3L197.7 243.3L197.1 241.7L192.3 242.1L191 243.1L192.2 245.2L191.6 246.2L190.3 246.6L189.2 243.7L187.4 243.7L187.9 247.4L185.2 249.8L183.2 248L184.9 244.5L178.8 249.2L177 247.5L173.1 250.4L173 247.1L170.4 243.4L171.1 242.6L174.3 243.6L173.7 242.4L175.7 241.6L173.2 241.2L172.4 235L176.4 229.4L178.4 228.5L176.8 226.9L180.4 225.3L181.3 223.6L180 222.5L180.9 221L179.2 218L180.2 208.7L178.7 209.2L175.9 207.9L175.9 206.5L177 204.9L181.2 203.3L185.1 205L185.9 207.4L187.7 205.7L186.4 204.8L185.3 200.7L186.3 199.1L184.8 196.1L184.5 191.2L185.6 190.3L182.4 188L178.5 189.7L178 187.3L174.6 184.6L171.5 187L168.2 187.9L168 185.8L163.9 183.3L167.4 181.4L160.7 179.2L163.5 177.9L164 176.1L167.3 172.9L170.8 171.8L174.1 172.1L169.5 169L174.3 161.5L174.5 157.4L167.8 151.9L165.5 153.9L165.1 150.7L162.8 148.2L163.3 146.4L159.5 148.6L155 147.9L153.8 146.6L152.5 147.9L142.2 148.7L134.8 150.9L128.8 154.9L124.7 154.7L123.7 156.9L116.8 157.4L116.9 154L125.2 152.9L125 150.9L128.2 148.8L121.3 146.9L121.9 144.2L125.5 143.6L126.5 140.2L130.6 139.4L138.8 131.9L138.1 128.4L135.3 124.9L135.5 122.7L133.7 124.4L127 121.6L120.6 125.3L115.2 130.1L102.5 132.1L99.1 133.7L95.3 138.7L90.9 141.4L86.5 140L81.7 140.4L79.3 136.7L75.6 137.1L70.1 143.3L69.9 148.1L73.1 153.6L79.5 157.4L83 158L84.4 160L84.4 166.3L82.8 166.9L80.7 171.8L84.1 176.5L90.5 178.2L92.7 177.1L93.1 175.4L100.2 172.6L99.7 171.4L107 170.8L117.1 180.4L121.4 181.9L123 180.8L126.2 183.9L130.6 185L129 186.1L128.6 188.5L126.2 189.9L126.6 192.3L123.7 193.6L122.4 192.9L121.8 190.8L118.7 189.9L105.2 192.5L102 191.2L102.2 194.7L99.5 194.5L97.1 199.1L93.4 199.4L93.4 196.1L91.2 196L89.6 197L91.6 200.1L87.8 201.2L76.2 208L70 214.6L70 216.4L72.1 217.1L74.5 221L82.5 229.2L82.6 241.3L84.8 253.7L82.8 259.8L88.8 266L89.1 271.3L93.6 277.3L93.2 281L91.6 280.6L86.1 276.1L80.5 274.2L78.6 270.6L74.9 268.1L66.8 268.9L69 270.2L74.2 269.5L77.2 271.1L77.4 274.3L81 277.3L88.2 286.9L89.6 292.3L89.5 295L81.9 295.4L74.2 297.7L70.4 300.6L64.8 298.3L60.1 299.7L65.1 300L66.3 303.7L70.7 304.4L76.9 303.4L79.2 305.6L81.9 311.1L87.6 314.8L76.7 319.3L79.7 319.6L83.4 318.4L84 321.2L81.4 327.5L78.9 324.4L75.9 324L74 325.5L76.7 329.7L74.4 329.5L75.9 331.5L71.9 334.6L72.3 341.6L70.8 340.5L66.5 341.3L66.2 338.8L65 338.8L60.4 343.3L56.8 342.8L57.6 345.4L51.9 349.9L51.3 353.1L44.2 357.3L37.7 364.7L36.2 365.3L34.9 364.4L35.3 359.7L32.7 361.3L31 359.6L30.9 362.9L32.9 365.1L33.3 369.5L24.7 372.5L19.7 369.5L21.9 373.8L27 374.3L27 376L23.3 381.6L23.5 385.8L20.5 383.4L16.4 382.3L15.6 384L16.8 387L11.4 385.7L9.9 386.9L9.8 389.4L8.5 390.6L3.4 390.8L4.2 393L2.3 395L-4.1 393.8L-7.4 391.6L-9.7 393.8L-12.5 393L-12.4 394.7L-10 395.9L-10.3 398.6L-15.6 401.7L-17.3 401L-20.4 403.7L-23.2 402.7L-26.6 406.8L-27.1 404L-31.6 405.2L-34.1 402.9L-36.3 406.2L-41 406.6L-40.3 408.5L-43.8 409.3L-46.6 413.3L-50.2 411.2L-52.5 412.3L-58.5 411.9L-61.7 409.5L-65.2 411L-67.2 410.3L-69.7 407.1L-77.2 408.5L-78.9 407.6L-78.8 405.2L-79.6 404.5L-82.5 406.2L-83.1 408L-86.3 405.3L-88 405.7L-87.9 408.9L-89.9 410.3L-95.4 405.8L-92.6 404.4L-95 401.3L-96.6 395L-94.4 390L-96.4 389.8L-98 390.1L-99 392.2L-101.1 391.9L-99.8 399.5L-101.2 404.3L-103 406.4L-111.1 406.1L-111 403.2L-113.2 404.2L-115.9 407.7L-117 407.8L-118 405.9L-123.3 407.3L-125.5 401.8L-126.5 405.3L-128.5 405.7L-133.8 400.8L-136.2 402.7L-137.8 401.9L-142.2 403.5L-147.8 402.5L-152.8 399.5L-153.8 400.8L-158.1 399.7L-163.2 401.2L-164.9 399.9L-164.8 397.5L-166.9 400.3L-171.3 401.2L-172.8 402.6L-173.2 404.4L-170.2 406.4L-170.2 407.5L-172.6 409L-170.6 413.6L-173.2 416.1L-175.6 416.3L-179.8 415L-182.7 412.7L-183 410.9L-182.5 410.1L-180.9 411.1L-180.7 410.1L-182 407.9L-182.1 405.3L-181 403.8L-181.6 398.7L-179.2 395L-175.5 392.1L-172.8 392.6L-171.6 390.8L-173.4 389.8L-173.8 387.8L-175.4 387.8L-175.9 383.7L-176.6 383.3L-177.7 386.3L-185.5 384.8L-186.4 384L-184.6 382.6L-184.7 381.4L-189.8 377.7L-191.1 373.8L-190.2 371.3L-192.1 370.2L-194.3 375.3L-195.6 375.2L-196.8 372.5L-199.4 374.3L-204 372.8L-257.3 469L-256 475.8L-255 476.4L-255.6 478.3L-260.9 475.4L103.8 -182.3ZM510.5 -17.6L508.6 -16.8L508.1 -18.1L509 -22.8L509.8 -22.8ZM288.5 260.7L287 261.6L286.1 259.9L288.2 259.7ZM28.2 525.4L26.6 526.6L26 525.9L29.2 523.1L29.8 524.5ZM23.1 513.7L22.8 515.6L20.2 513L20.8 512.3ZM37 495.7L36.1 495.6L37.1 493.8L38.9 494ZM572.6 -144.6L569.9 -145L571.4 -146.8ZM519.1 -43.2L516.4 -43.5L517.7 -46.1L518.9 -46.2ZM516.3 -36.2L512.6 -30.6L510.8 -30.9L509.5 -33.3L513.5 -36.9L514 -41.9L515.6 -43.9L516.7 -40.7ZM492.4 28.2L490.9 30.5L489.5 29.8L491.1 29L494.5 23.6ZM472 54.4L469.5 55.7L471 51.3L476.8 43.9L479.5 43.1ZM460.9 62.2L457.4 64.6L454.1 69L451.2 69.8L447.3 77.6L444.1 80.7L446.9 72.6L453 65.3L453 62.7L454.9 64.3L457.8 63.4L462.1 58.4L463.4 60.9ZM336 -79.9L338.4 -79L334.2 -73.3L331.8 -76.5L329.8 -75.2L332.8 -81.5ZM329.3 -80L328.2 -77.3L325.2 -77.7ZM443.8 91.9L442.6 92.1L442.5 90.9L445.6 90.1ZM435.8 80.5L437.8 81.4L440.2 80.8L439.8 81.9L435.4 84.8L433.4 87.5L430.2 92.4L430.3 95.4L428.7 94.4L428.7 92.2L431.6 88.4L434.7 80.7ZM99.8 424.2L98.1 427L96.3 426.8L95.8 424.9L98.1 425L100.3 422.9ZM91.7 427.2L88.2 425.5L90.2 424.1L92.9 425.8ZM121.1 424.2L118 423.8L118.8 421.1ZM176.7 396.1L169.3 399.1L169.6 401.3L167.4 402.4L167.3 404.5L164.5 405.2L166.9 398.8L171.1 396.4L170.3 395.5L170.8 394.4L174 395.4L177.3 391.7L178.4 393.2ZM192.2 377.5L190.6 377.2L191.2 374L191.9 373.8ZM201.1 369.3L199.4 370.7L196.4 367.9L205.8 364L206 365.6L201.3 368.1ZM224.9 333.1L222.1 332.8L221.5 330.4L223.3 329.1L225.5 330.8ZM230.6 331.2L229.2 331.3L229.3 330.2L233.1 323.4ZM200.4 283L202.9 283.8L203.5 285.9L200.3 286.3ZM220.7 296L219.4 296.5L218.8 295.5L219.8 294.7L220.2 290.5L222.7 290.5L222.7 294.2ZM276 229.3L274.1 229.6L273.8 227.5L275.1 226.8ZM346.2 202.3L344.6 202.2L345.9 199.7L344.8 199.3L344.8 197.9L348.2 193.6L347.6 197.8L349.3 198L348.3 200.8ZM297 264.5L295.3 266L293.9 265.8L293.1 264.3L295.7 261.1L298.2 260L296.7 262.5ZM206.8 282.9L205.8 280.7L208 277.7L208.7 280.4ZM213.9 276.9L212 277.5L213.8 274.8L215.5 274.5ZM212.9 260.3L211.9 260.9L211.6 259.7L212.5 256.6L214.2 257.5ZM215.1 256.4L214.7 257.2L213.4 255.9L214.8 251.7L216.8 250.6L216.8 253.2ZM257 268.3L259.6 269.1L258.2 270.2L256 269.5L256.1 268.2ZM-2.6 395.4L-2.8 397.6L-5 396.4ZM206.8 247.2L205.2 248.1L203.3 245.5L206.2 243.3L207 243.3ZM196.9 245.6L196.5 247.2L195.1 246L194 246.4L193.7 243.8L195.1 243.2ZM166.5 269.2L165.2 269.1L164.4 267.2L167.4 265L173 264.5L176 265.6L175 268.7L170.3 269.7ZM168.9 248.6L167.9 248.7L167.6 247L169.8 245.3L171.2 245.8L171.5 246.8ZM184 190.8L183.5 193.1L182.3 192.5L182.7 189ZM92.1 284.7L90.7 284.9L87.2 282.3L84.9 279.8L83.8 276.4L87.3 278.4ZM91.4 314L87.4 312L87.2 309.4L91.8 312ZM27.2 385.6L25 385.4L26.6 381.6L28.3 383.2ZM-167.5 401.9L-165.2 403.2L-166.6 405.2L-170.1 402.6L-168.9 401.5ZM-121.2 412.2L-121.8 409.8L-119.9 409L-118.7 409.9ZM-95.3 409.9L-97.8 408.2L-93.5 408ZM169.3 242.1L168.4 242.2L167.3 239.2L168.5 238.6Z';
+const COAST_B = { d: 'M80.2 -40L78.1 -36.8L76.1 -35.7L75.7 -33.6L70.5 -27.3L66.7 -19.7L57.3 -11.2L48.6 1.3L36.9 10.3L35.8 14.5L27.9 22.4L27.8 25.1L24.1 28.4L23.8 30.5L23.2 31.1L20.6 30.3L20.2 31.8L18.9 32.5L19.9 34L17.2 35.5L16.3 37.1L16.3 40.4L13.8 44.8L9.5 47.1L7.7 46.8L1.9 51.3L1.2 54.9L-2.4 57.6L-3 59.4L-4.9 60.9L-6.2 67.4L-9.2 69.1L-10.4 73.1L-12 71.7L-12.1 74.4L-10.1 75.3L-13.7 81L-19.2 84.6L-20.5 82.3L-22.5 83.4L-20.9 84.9L-21.2 86.8L-24.5 92L-24.6 93.7L-30.6 95.8L-35.9 99.6L-39 103.2L-40.8 103.3L-48.5 108.3L-41.9 -41.5ZM-65.6 500.7L-63.9 499.8L-54 500.5L-47 502.1L-44.2 499.6L-39.9 497.8L-40.1 497.1L-33.7 495.5L-31.6 497.8L-30.4 501L-32.5 501.8L-35.8 507.7L-34.9 507.9L-33.1 505.2L-32.2 506.8L-33.6 507.9L-30.8 509.6L-29.9 509L-29.4 509.9L-30.2 513.1L-28.7 511L-26.5 511.3L-26.4 510L-28.8 509.8L-29.2 508.3L-25.7 507.1L-23.6 504.9L-24.1 506.6L-22.9 507.3L-23.1 509.2L-21.7 507.9L-21.7 510.6L-20.9 510.9L-17.9 510.4L-15.7 508.3L-14.7 508.8L-16.9 511.4L-12.4 511.2L-11.3 509L-12.5 509.6L-13.8 508.3L-11.7 507L-9.2 509.1L-7.5 509L-8.9 507.1L-6.5 506.6L-8.3 503.1L-3.6 505.1L-0.9 503.9L-1.9 498.6L0.8 496.8L2 500.1L1 501.3L1.9 502.5L3.5 501.2L4.4 496.2L-0.2 490.3L-0.2 487.6L-1.7 485.6L6.1 472.2L5.7 470.7L9 470.1L17 463.4L30.2 445.5L33.6 437L32.9 435.1L33.6 432.2L31.7 428.2L32 424.4L31.2 423.2L30.6 423.9L29.6 423.2L32.3 416.1L31.7 413.9L33 412.1L36.9 410L40.9 410L46.6 407.1L48.3 405.3L54.3 403.4L56 403L58.2 404.3L58.2 407.5L54.2 408.4L53.6 411L54.8 412.3L54.3 414.4L53.3 415.6L50.6 415.2L48.1 416.2L46.5 419.6L44.2 421.4L41.3 419.7L41.9 418.7L40.5 419.4L37.6 427.1L40.7 426.9L42.7 428.7L43.7 428.3L44.5 426.1L45.6 425.9L45.9 432.9L43 438L43.7 439.9L50.2 443.9L56.3 444L59.8 441.8L61.6 435.3L62.5 434.6L81.5 427.8L88 423.8L90 421.6L92.7 422.1L96 420.9L104.1 413.4L108.7 410.3L113.2 402.4L116.7 398.4L119 389.7L120.9 386.1L129.4 379.1L132.1 378.8L136.5 376.3L143.2 369.2L145.9 352.2L149.8 341.8L156.5 332.6L160.5 315.9L161.2 309.2L164.2 305.6L165 301.4L165.5 284.7L164.1 279.8L161.5 277L159.6 276.2L157.9 276.5L156.7 278.2L153.3 278.6L151.1 275.3L150.6 271L155.6 273.1L158.6 270L161.3 264.2L162.5 252.4L159.2 249.2L158.1 241.4L155.3 240.5L155.4 239.6L157.8 237.5L160.3 232.4L162.2 231L165.2 232.1L168.1 229.8L170.4 229.2L172.2 220.9L172.1 217.1L174.2 219.2L174.1 217.3L175.5 217L175.1 216.3L172.3 216.4L171 212.9L168.9 211.8L171.7 210.9L172.2 204.9L177.1 208.8L180.3 206.5L183.7 207.8L183.9 213L186.2 223L187.4 225.1L191.3 225.6L193.8 221.6L193.7 220L192.4 219.7L193.2 219.4L194.2 216.6L196.6 217.5L198 218.9L197.9 220.2L201.1 221L203.9 223L206 220.9L207.3 216.9L208.3 206.6L205.5 202.8L203.7 202.2L203.4 204.4L200.1 207.3L197 206.8L195.8 208.1L192.7 208.8L190.8 210.7L189 210.1L190.7 195.9L192.9 192.5L193.3 189.1L196.5 191.8L201 192.8L204.6 196.5L207.7 198L211.8 196.7L214.6 193.6L212.9 207.5L213.8 219.2L216.7 232.5L219.2 237.9L221 239.4L222.7 238.7L228.8 244.8L234.5 254.1L233.3 255.9L236.1 258.4L234.7 260.9L235.1 262.1L239.7 265.6L239.8 269.2L242.9 276.9L242.1 286.1L244.8 283.8L244.7 286.6L246.5 288.2L244.6 291.6L242.1 293.2L244.1 293.9L245.5 291.7L246.4 292.6L245.5 295.2L243.5 295.7L242 297.2L243.1 297.7L240.8 300.1L241.7 300.4L243.8 298.8L244 300L241.4 301.9L242.2 302.9L240.9 303L241.1 304.4L242.9 304.2L242.4 306.2L240.4 306.6L241 307.6L242.3 307.5L242 308.4L239.2 309.6L242.2 312.2L239.1 312.1L238.4 312.9L240.7 314.2L238.7 314.6L239.9 316.4L235 316L236.1 318.5L234.7 319.3L235.5 320.5L233.4 319.6L233.7 318.3L231.6 319L233.6 325.9L232 323.9L230 324.6L230.2 327.8L227.8 330.7L230.1 333.1L229.9 334L229 333.8L225.8 336.5L226.9 337.5L228.8 337.4L228.4 339.3L226.4 341.2L228.5 342.8L229 342.1L229.9 343.6L229.9 345.6L228.6 344.3L227.9 346.8L228.6 347.6L227 348.6L227.9 350.4L229.2 349.8L230.4 350.6L229.2 350.4L228.6 351.5L229.7 352L230.6 354.9L230 356.9L227.2 355.4L227.4 354.1L225.6 353.2L225.6 351.2L220.3 350.2L215.4 352.5L215.2 355.1L214.4 355.1L213.4 352.6L211.3 353.3L210.2 356.1L211.5 355.9L211.6 356.8L207.4 363.6L206.1 374.6L207 378.5L211.3 386.8L210.9 389.3L211.9 391L213.4 405.2L212.9 418.1L211.5 427.1L205.1 431.9L201.5 446.4L198.8 452.6L198.4 456.5L199.4 460.1L197 464.6L198.1 471L201.4 478.8L208.3 489.3L212.5 493.8L211.9 495.6L210.4 494.3L205.8 496.3L205.6 495.4L203.2 496.1L195.8 503.2L193.5 507.4L192.1 513.4L193.7 517.6L193.1 523.3L192.5 524.4L191.2 524.3L190.1 527.1L188.9 526.2L186.5 528.2L181.9 527.9L180.6 530.5L175.8 533.8L173.4 540.1L169.6 540.6L168.7 538.7L165.6 537.8L165.4 536.7L167.3 536.8L170.6 535.2L168.9 533.8L169.5 531.5L167.9 526.7L168 524.5L169.8 523.1L169.8 521.9L168.9 519.4L165.8 518.2L167.7 517.5L168.5 514.9L170.6 515.5L170.7 512.3L175.3 509.3L179.1 504.1L174.8 499.3L172.2 498.8L171 499.4L171.9 500.7L170 502L167.9 500.8L167.5 502.1L166 500.9L165.4 502.9L164.3 500.2L166 506.2L165.6 507.8L162.6 510.5L159.4 511.2L161.4 512.3L161.5 514L159.2 514L160.3 515.3L160 519.5L164.4 522L163.7 524.3L161 525.1L162.1 528L159 528.4L158.2 524.8L159.2 524.2L155.4 519.2L152.9 519.8L149.6 518.9L144 520.3L138.1 523.9L138.8 529.2L137.2 528.5L135.3 533.8L136.7 534L135.9 536.8L138.5 539.7L138.5 543.5L136.8 544.4L134.9 548.7L132.6 551.2L132.4 555.7L130.1 555.3L125.4 558.9L121.4 553.9L121.2 551.8L122.6 550.6L121.2 547.2L121.4 543.6L123 542.1L121.6 538.2L122.6 535.7L128 535.3L123.2 530.5L118.4 529.8L112.1 532.2L109.9 535.7L110.2 537.9L110.2 536.8L111.3 536.5L110.6 538.6L104.1 542.1L102.6 545.5L103.1 547.1L101.1 550.4L97.6 553.3L96.8 557.2L98.6 559.7L86.6 556L78.9 557.6L74.1 556L68 555.7L62.5 556.3L49.9 560.6L44.2 561.1L46.8 556.5L48.4 558.6L56.1 552.9L56.9 553L57.1 555.1L57.4 553.1L58.7 553.1L57.4 552.6L58 550.9L55.9 548.6L53.5 548.3L52.2 548.8L51.1 551.1L51.1 550L49.8 549.8L44.4 550L41.7 547.4L42.6 542.5L39.7 550.5L41.8 552.7L42.3 554.8L37.2 552.4L36.5 550.9L37.5 547.2L35.9 545.3L35.6 541.6L38.5 533.5L37.8 533.3L36.9 536.2L35.9 534L36.4 536.6L35.3 536.9L34.7 535.7L34.7 537.1L31.3 536.9L28.4 539.1L27.4 544.3L22.7 551L22.1 555.5L23.3 557.1L23.5 559.9L27.2 560.4L32.5 564.7L37 566.2L38.3 568.8L40.2 569.6L39.9 572.1L37.9 572.5L39.5 573.3L38.2 574.8L38.9 578.1L36.1 579.2L34.3 578.8L33.4 578.4L34 577.5L36.5 578.5L36.6 575.9L34.8 575.9L34.8 577L33.4 575.9L31.3 576.8L30.1 576.5L31.1 574.6L30.3 574.4L27.7 575.5L28.5 576.4L25.9 578.1L24.3 577.3L23.8 578.4L22 577.6L21.2 579.1L21.7 580L19.8 579.6L17.3 581.4L13.6 582.4L11.9 584.1L11.7 585.6L12.9 586.6L12.4 587.6L11.2 588L9.8 586.5L8.3 588.4L11 591.5L10.7 594L8.7 592.8L7.6 594L8.5 594.5L8.5 595.8L7.9 595.4L4.4 598.3L2.9 598.2L-2.8 611.2L-5 613.1L-3.9 614.5L-4.6 615.3L-7.4 617.9L-11.1 619.4L-19.5 619.2L-29 614.9L-30.3 611.4L-32.7 609.5L-32 608.3L-29.2 608L-29.6 607.3L-33.2 604.3L-36.7 603.3L-41.8 597.1L-44.6 597.7L-44.5 596.5L-43.5 596.3L-44 594.9L-42.5 593.7L-43.6 592.4L-39.6 589.9L-39.9 588.6L-42.6 587.5L-40.9 585.4L-41.2 583.8L-38.3 584L-38.1 583.2L-39.1 581.1L-39.9 581.2L-40.4 578.9L-43.7 576.6L-41.7 573.9L-36.9 572.7L-29.3 565.2L-29.2 563.4L-27.4 561.3L-27.2 554L-28.6 554.6L-30.4 553L-32.8 553.1L-32.8 554.5L-34.3 554.6L-34.2 553.3L-35.9 553.8L-35 556.1L-37.3 554.6L-37.5 555.9L-43.7 557.2L-47.5 556L-56.9 549L-67.7 548.7ZM363.6 76.2L365.6 77.1L360.8 80.7L358.9 81.2L356.6 88.4L353.8 88.1L348.3 89.4L345.9 91.5L342.6 92.5L342.4 94.6L344.1 94.8L341.1 97.6L338.3 97.5L339.5 99.1L339.1 100.1L333.7 101L332.3 98.5L330.8 98.3L328.9 102L331.1 104.1L329.5 104.8L324.2 104.2L319.3 105.5L316.1 104.7L315 102.8L313.7 102.9L308.7 104.9L298.7 112.8L288.5 126.3L281.7 141.6L281.4 146.2L282.4 151.3L281.7 156.7L279.8 161.9L274.5 157.4L268.3 154L260.4 152.2L248.7 147.5L241.6 143.3L236.9 139L232.9 138.8L227.5 134.8L223.2 133L216.5 132.8L208.9 136L196.9 145.6L192.9 150.7L191.2 149.3L193.2 148.6L190.8 147.5L189.7 144.7L183 137.8L175.2 137.5L172.7 138.5L168.1 145.5L167 149.7L167.4 154.4L177.5 161.6L183.6 159.7L186 161.2L194.3 170.2L199.4 172L203.2 175.5L200.4 176.7L196.2 180.5L189.1 177.9L184.8 179.5L185.2 176.1L182.6 175.5L180.8 180.3L175.2 183.4L174.5 185.3L174.9 191.1L169 194L166.7 198.2L163.9 197.4L162.5 197.9L160.1 196.4L157.4 189.5L160.8 178.1L162.5 176.9L162.6 168.7L157.9 162.7L154 161.2L152.3 158.4L148.5 156L147.5 152.7L149.9 146.9L149.7 136.6L152.2 133.9L156.8 133.2L160.2 129.9L161.8 126.7L162.4 126.4L165.5 129.1L169.2 121.2L173.7 116.5L172.1 112.2L166.3 106.1L165.8 104.1L166.8 100.3L169.5 100L171.3 97.7L183.2 105.8L191 103.5L191.6 106.2L197.1 107.6L201.8 104.4L205.7 98L206 93.5L202.7 87.8L203.5 84.9L201 78.4L203 73.6L207.4 71.4L211.2 66.3L211.7 59.7L210.4 49.3L213 41.7L213.9 32.9L211.3 18.7L203.7 3.2L205.8 -3.6L205.1 -7.6L206 -9.1L207 -6.8L211.5 -8.2L213.2 -9.6L213.6 -12.3L215.3 -13.4L219.7 -7.8L225.9 -3.3L238.3 9.6L242.2 16L256.1 29.5L268.3 37.8L270.3 38.2L272.2 41L278.2 43.8L286.6 46.1L283.1 46.8L285.3 50L292.9 50L294.2 48.1L299.1 47.5L301.2 48.6L299.7 49.9L299.2 52.5L301.1 52.8L302.7 48L303.7 47.4L305.4 51.4L309.5 55L322.8 55.3L325.9 53.5L332.3 43.5L337.2 38.5L341.2 30.9L343 35.6L340.5 41.8L340.3 45L337 51.4L335.7 60.6L337.8 64.8L342.3 69.1L347.2 79.7L350.6 82.3L349.5 82.8L345.9 81L345.9 82.5L347.8 82.9L347.5 83.5L349.4 84.6L353.8 84.5L355.8 85.4L354.7 83.5L357.3 79.8L359.9 77.2ZM264.9 -52.2L265.1 -46.6L264 -43.3L262.9 -52L222.9 -47.9L222 -39.4L219.3 -37.2L218.5 -32.6L212.7 -38.8L211.5 -46.9ZM155.9 586.9L156.2 585.1L158.9 583.9L159.8 585.2L158.1 588.1L156.8 588.2ZM377.1 66.4L379.1 66.4L378.9 68.9L376.3 70.4L373.9 68ZM-45.6 558L-44.6 559.6L-50.5 568.1L-50.9 570.6L-48.2 576.3L-55.5 579.8L-58.7 580.2L-60 578.5L-58.9 576.8L-60.6 577.3L-61.5 576.1L-61.8 574.8L-60.5 572.7L-58.8 572.7L-55.1 566.4ZM139.5 156.5L140.1 157.1L138.6 160.1L138.4 163.9L136.4 166.5L135.4 165.4L134.5 160.4L135.9 158.2ZM399.9 46.2L402.1 46.5L401.5 48.8L394.7 53L393.9 54.8L390.9 54L390.4 50.4L398.4 45.5ZM195.3 5.6L194.8 8L192.2 9.3L189.1 7.3L188.2 4.2L190.6 2.1L192.9 3.1ZM184.6 -7.5L185.4 -6.3L184.7 1.8L181.7 -8L183.1 -6.9ZM145.3 569.1L146.7 567.9L146.7 568.8L145.5 573.1L144.8 572.1ZM345.5 68.5L347.8 70L345.2 72.3L344.8 71.3L346.5 69.7L341.5 68ZM45.6 423.1L45.1 424.8L41.3 426L39.5 423.5ZM151 548L152.9 550.2L152.9 553.4L151.4 553.5L148.3 551.4L148.3 547.2ZM369.3 72.7L369.8 73.4L368.1 74L366.6 72.2L369.2 71.8ZM104 373.8L108.7 373.5L108.5 376.5L105.4 383.2L100.6 386.7L96.2 388.4L94.4 388.1L94.1 386.7L96.9 385.7L97 382.6L99.3 379.4L98.1 377.8L95.3 378.9L94.7 377.4L95 374L97.7 368.8L104.4 360.7L105.9 360.5L105 368L103.1 373.2L103.4 374.8ZM380.4 20.5L383.9 18.8L383 22.9L382.1 23.6L380.4 22.9L378.5 24.2L375.8 28.8L369.3 31.2L368 34.1L363.6 39.3L362.8 43.8L360.5 45.2L359.8 49.1L355.9 51.4L353.6 54.3L353.9 64.2L353.3 61L351.9 60.2L349.4 61.2L347.4 55.8L357.7 42.9L358.8 37.6L360.8 35.9L361.6 32.4L364.1 30.1L367.5 18.7L369.7 18.1L375.6 21.3ZM398.6 14.5L397.7 18L394.7 17.8L393.8 16.5L396.2 11.7L395.2 8.1L397.9 10.6L397.1 5.8ZM-61.3 599.9L-58.5 599.7L-66.5 603.2L-66.9 604.7L-70.3 606.8L-69 578L-66.3 578.2L-64.1 576.7L-64.8 578.7L-62.4 577.4L-63.3 580.2L-64.3 580.4L-62.7 580.7L-64.6 584.3L-65.2 588.2L-64.8 590.3L-63.4 589.9L-60.4 594L-60.5 595.7L-63.2 598.5L-60 598.9Z', k: 4874.5734, y0: 0.410130, x0: 0.0341515 };
+function coastB(lo, la) { const r = Math.tan(Math.PI / 4 - la * Math.PI / 360), t = (lo - 137) * Math.PI / 180; return [210 + (r * Math.sin(t) - COAST_B.x0) * COAST_B.k, (r * Math.cos(t) - COAST_B.y0) * COAST_B.k]; }
+/* ================= Ver2：「空」の道具 — 天気図・今夜の段取り・答え合わせ・雪の断面・天気図帳 ================= */
+const SKV = { t: null, cl: true, raf: 0, sig: '' };
+const SKC = () => isDark() ? { sea: '#0f2531', land: '#27424c', coast: '#5d7f8c', iso: '#9fb9c3', hi: '#7fb4ea', lo: '#ff8a7a', cold: '#7fb4ea', warm: '#ff8a7a', cloud: '255,255,255', ca: 0.5, tx: '#dcebf0', site: '#ffb27a' } : { sea: '#b4cdd8', land: '#f7f6f0', coast: '#7d929a', iso: '#3f5862', hi: '#1f5fa8', lo: '#c8382e', cold: '#1f5fa8', warm: '#c8382e', cloud: '255,255,255', ca: 0.95, tx: '#0f2630', site: '#c0440f' };
+let CoastP = null; function coastPath() { return CoastP || (CoastP = new Path2D(COAST_A)); }
+function skyK(i) { return i <= 0 ? skyPrev(S) : skyOf(S, i - 1); }
+function skyAt(t) { const i = clamp(Math.floor(t), 0, 2), f = clamp(t - i, 0, 1), a = skyK(i), b = skyK(i + 1) || a, h = 9 + 24 * f; return { a, b, f, ma: skyMove(S, a, h + 24), mb: skyMove(S, b, h) }; }   // h は「前の日の 0 時から」の時刻。a の低気圧は通り過ぎたあとの位置
+function skyGrid(o) { const st = 8, nx = 76, ny = 56, G = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * st, y = j * st; G[j * nx + i] = o.f <= 0 ? skyP(o.a, x, y, o.ma) : o.f >= 1 ? skyP(o.b, x, y, o.mb) : skyP(o.a, x, y, o.ma) * (1 - o.f) + skyP(o.b, x, y, o.mb) * o.f; } return { G, st, nx, ny }; }
+function isoPath(g, lv) {   // 4 hPa ごとの等値線（マーチングスクエア）
+  const { G, st, nx, ny } = g, p = new Path2D(); let any = 0;
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = G[j * nx + i] - lv, b = G[j * nx + i + 1] - lv, c = G[(j + 1) * nx + i + 1] - lv, d = G[(j + 1) * nx + i] - lv, P = [];
+    if (a > 0 !== b > 0) P.push([i + a / (a - b), j]); if (b > 0 !== c > 0) P.push([i + 1, j + b / (b - c)]); if (c > 0 !== d > 0) P.push([i + d / (d - c), j + 1]); if (d > 0 !== a > 0) P.push([i, j + a / (a - d)]);
+    for (let q = 0; q + 1 < P.length; q += 2) { p.moveTo(P[q][0] * st, P[q][1] * st); p.lineTo(P[q + 1][0] * st, P[q + 1][1] * st); any = 1; }
+  } return any ? p : null;
+}
+function skyCloud(c, k, w, mv, C) {   // 雲：冬型は日本海の筋状の雲（寒気が強いほど大陸の近くから始まる）、里雪型は太い帯、低気圧は北と東に広がる雲
+  if (!k || w < 0.04) return; const cl = a => `rgba(${C.cloud},${(a * w * C.ca).toFixed(3)})`; c.lineCap = 'round';
+  if (k.t === 'yama' || k.t === 'sato' || k.t === 'yowa') {
+    const st = k.t === 'yama' ? (k.w === 'blizzard' ? 0.75 + 0.25 * k.u : k.w === 'snow' ? 0.3 + 0.5 * k.u : 0.3) : k.t === 'sato' ? 0.6 : 0.16, r = mkRnd(77 + Math.round(k.j * 1000));
+    for (let i = 0; i < 30; i++) { const f = i / 29, p0 = skyXY(128.6 + 11.5 * f, 38.2 + 9.4 * f), ang = 0.72 + (r() - 0.5) * 0.1, off = 118 - 96 * st + (r() - 0.5) * 22, len = 84 + 70 * st - Math.abs(f - 0.45) * 40, wob = r() * 6; if (r() > 0.45 + st * 0.7) continue;
+      for (let q = 0; q < 9; q++) { const z = off + len * q / 9, x = p0[0] + Math.cos(ang) * z, y = p0[1] + Math.sin(ang) * z + Math.sin(q * 1.3 + wob) * 1.6; c.strokeStyle = cl(0.22 + 0.6 * q / 9); c.lineWidth = 1.6 + 3.4 * st * q / 9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang) * len / 13, y + Math.sin(ang) * len / 13); c.stroke(); } }
+    if (k.t === 'sato') { const a = skyXY(129.9, 41.2), b = siteXY(S), e = [b[0] - 10 + (k.j - 0.5) * 36, b[1] + 2]; for (let q = 0; q < 26; q++) { const f = q / 25, x = a[0] + (e[0] - a[0]) * f + Math.sin(f * 7) * 3, y = a[1] + (e[1] - a[1]) * f + Math.sin(f * 3.1) * 13; c.fillStyle = cl(0.4 + 0.5 * f); c.beginPath(); c.ellipse(x, y, 7 + 9 * f, 5 + 6 * f, 0.6, 0, 7); c.fill(); } }
+  } else if (PASS.includes(k.t)) skySys(k).filter(q => q[6]).forEach((q, n) => { const x = q[0] + mv, y = q[1], R0 = k.t === 'tani' ? 0.62 : 1, r = mkRnd(31 + n); for (let i = 0; i < 46; i++) { const a = -2.5 + r() * 3.3, d = (14 + r() * 74) * R0; c.fillStyle = cl(0.17); c.beginPath(); c.ellipse(x + Math.cos(a) * d * 1.25, y + Math.sin(a) * d * 0.85, 22 * R0, 13 * R0, 0, 0, 7); c.fill(); } for (let i = 0; i < 16; i++) { const f = i / 15; c.fillStyle = cl(0.3); c.beginPath(); c.ellipse(x - 14 * f - 62 * f * f, y + 96 * f * R0, 9, 11, 0.5, 0, 7); c.fill(); } });
+}
+function skyFront(c, k, w, mv, C) {
+  if (!k || !['nihonkai', 'futatsu', 'nangan', 'tani'].includes(k.t) || w < 0.25) return; const L = skySys(k).filter(q => q[6]); c.save(); c.globalAlpha = clamp((w - 0.2) / 0.5, 0, 1);
+  L.forEach((q, n) => { const x = q[0] + mv, y = q[1], K = k.t === 'tani' ? 0.7 : n ? 0.8 : 1, bz = (P, t) => [0, 1].map(d => (1 - t) * (1 - t) * P[0][d] + 2 * t * (1 - t) * P[1][d] + t * t * P[2][d]);
+    [[[[x, y], [x - 6 * K, y + 58 * K], [x - 74 * K, y + 124 * K]], C.cold, 0], ...(k.t === 'tani' ? [] : [[[[x, y], [x + 46 * K, y + 8 * K], [x + 96 * K, y + 48 * K]], C.warm, 1]])].forEach(([P, col, wm]) => {
+      c.strokeStyle = c.fillStyle = col; c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 20; i++) { const p = bz(P, i / 20); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.stroke();
+      for (let i = 1; i < 6; i++) { const t = i / 6, p = bz(P, t), p2 = bz(P, t + 0.02), dx = p2[0] - p[0], dy = p2[1] - p[1], d = Math.hypot(dx, dy) || 1, nxx = (wm ? 1 : 1) * dy / d, nyy = -dx / d; c.beginPath(); if (wm) { c.arc(p[0], p[1], 4.6, Math.atan2(dy, dx) - Math.PI, Math.atan2(dy, dx)); } else { c.moveTo(p[0] - dx / d * 5, p[1] - dy / d * 5); c.lineTo(p[0] + dx / d * 5, p[1] + dy / d * 5); c.lineTo(p[0] + nxx * 8, p[1] + nyy * 8); } c.fill(); } }); });
+  c.restore();
+}
+function drawSky(cvs, o, opt) {
+  opt = opt || {}; const W0 = cvs.clientWidth || opt.w || 300, dpr0 = Math.min(2, window.devicePixelRatio || 1), k = W0 / SKYW0; const cw = Math.round(W0 * dpr0), ch = Math.round(SKYH0 * k * dpr0); if (cvs.width !== cw || cvs.height !== ch) { cvs.width = cw; cvs.height = ch; }
+  const c = cvs.getContext('2d'), C = SKC(), th = opt.thumb; c.setTransform(k * dpr0, 0, 0, k * dpr0, 0, 0); c.fillStyle = C.sea; c.fillRect(0, 0, SKYW0, SKYH0); c.fillStyle = C.land; c.fill(coastPath());
+  if (opt.cloud !== false) { skyCloud(c, o.a, 1 - o.f, o.ma, C); skyCloud(c, o.b, o.f, o.mb, C); }
+  c.strokeStyle = C.coast; c.lineWidth = th ? 2 : 1; c.lineJoin = 'round'; c.stroke(coastPath());
+  const g = skyGrid(o); let lo = 1e9, hi = -1e9; for (const v of g.G) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  c.strokeStyle = C.iso; c.lineCap = 'round'; for (let lv = Math.ceil(lo / 4) * 4; lv <= hi; lv += 4) { const p = isoPath(g, lv); if (!p) continue; c.lineWidth = (lv % 20 === 0 ? 2.1 : 1.1) * (th ? 2 : 1); c.stroke(p); }
+  if (th) return; skyFront(c, o.a, 1 - o.f, o.ma, C); skyFront(c, o.b, o.f, o.mb, C);
+  // 高・低
+  const R1 = 7, pts = []; for (let j = 3; j < g.ny - 3; j++) for (let i = 3; i < g.nx - 3; i++) { const v = g.G[j * g.nx + i]; let mx = 1, mn = 1; for (let y = -R1; y <= R1 && (mx || mn); y++) for (let x = -R1; x <= R1; x++) { if (!x && !y) continue; const jj = j + y, ii = i + x; if (jj < 0 || ii < 0 || jj >= g.ny || ii >= g.nx) continue; const q = g.G[jj * g.nx + ii]; if (q >= v) mx = 0; if (q <= v) mn = 0; } if (mx || mn) pts.push([i * g.st, j * g.st, mx, v]); }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; pts.forEach(([x, y, h, v]) => { c.fillStyle = h ? C.hi : C.lo; c.strokeStyle = C.land; c.lineWidth = 4; c.font = '900 26px "Zen Kaku Gothic New",sans-serif'; const s1 = h ? '高' : '低', s2 = String(Math.round(v / 2) * 2); c.strokeText(s1, x, y - 6); c.fillText(s1, x, y - 6); c.font = '600 16px "Barlow Semi Condensed",sans-serif'; c.strokeText(s2, x, y + 14); c.fillText(s2, x, y + 14); });
+  // この山
+  const p = siteXY(S); c.fillStyle = C.site; c.strokeStyle = C.land; c.lineWidth = 3; c.beginPath(); c.moveTo(p[0] - 8, p[1] + 6); c.lineTo(p[0], p[1] - 8); c.lineTo(p[0] + 8, p[1] + 6); c.closePath(); c.stroke(); c.fill();
+  c.font = '700 14px "Zen Kaku Gothic New",sans-serif'; c.textAlign = 'left'; c.strokeText('この山', p[0] + 12, p[1] + 1); c.fillText('この山', p[0] + 12, p[1] + 1);
+}
+function skyNowT() { const h = slowHour(); if (S.phase !== 'season' || h == null) return 0; const q = h < 9 ? h + 24 : h; return S.last ? clamp((q - 9) / 24, 0, 0.98) : 0; }
+function skyTLabel(t) { const base = S.day - 1, h = 9 + t * 24, d = Math.floor(h / 24), hh = Math.floor(h % 24), g = dateOf(S, base + d); return `${dlabel(g)} ${hh} 時`; }
+/* 夜の時間の図：気温の線（予報でわかる）と、雪・雨の棒（夜が明けるまでわからない） */
+function nightSVG(o) {   // o: tp, sn, rn, g(選んだ時刻), pick, cur
+  const W1 = 640, Hh = o.sn ? 178 : 150, L = 34, Rr = 12, x = h => L + (h - 17) / 16 * (W1 - L - Rr), tp = o.tp, lo = Math.min(-8, ...tp) - 1, hi = Math.max(1, ...tp) + 1, y0 = 14, y1 = Hh - 52, y = t => y1 - (t - lo) / (hi - lo) * (y1 - y0); let h = '';
+  const S0 = SHIFT[o.g === 'crew' ? 'fuke' : o.g]; if (S0 && o.g !== 'crew') h += `<rect x="${x(S0.a)}" y="${y0 - 8}" width="${x(S0.b) - x(S0.a)}" height="${y1 - y0 + 8}" class="nsh"/>`;
+  for (let k = 17; k <= 33; k += 2) h += `<line x1="${x(k)}" x2="${x(k)}" y1="${y1}" y2="${y1 + 4}" class="nax"/><text x="${x(k)}" y="${y1 + 17}" class="ntx" text-anchor="middle">${k % 24}${k === 17 ? ' 時' : ''}</text>`;
+  h += `<line x1="${L}" x2="${W1 - Rr}" y1="${y1}" y2="${y1}" class="nax"/><line x1="${L}" x2="${W1 - Rr}" y1="${y(0)}" y2="${y(0)}" class="nz"/><text x="${L - 5}" y="${y(0) + 4}" class="ntx" text-anchor="end">0 ℃</text>`;
+  if (o.sn) { const mx = Math.max(3, ...o.sn, ...(o.rn || [])); o.sn.forEach((v, i) => { if (v > 0.05) h += `<rect x="${x(17 + i) + 2}" y="${y1 - v / mx * (y1 - y0 - 6)}" width="${x(18) - x(17) - 4}" height="${v / mx * (y1 - y0 - 6)}" class="nsn"/>`; }); (o.rn || []).forEach((v, i) => { if (v > 0.05) h += `<rect x="${x(17 + i) + 2}" y="${y1 - v / mx * (y1 - y0 - 6)}" width="${x(18) - x(17) - 4}" height="${v / mx * (y1 - y0 - 6)}" class="nrn"/>`; }); }
+  h += `<polyline points="${tp.map((t, i) => `${x(17 + i).toFixed(1)},${y(t).toFixed(1)}`).join(' ')}" class="ntp"/>`; const im = tp.indexOf(Math.min(...tp)); h += `<circle cx="${x(17 + im)}" cy="${y(tp[im])}" r="3.4" class="ntd"/><text x="${clamp(x(17 + im), L + 26, W1 - 40)}" y="${y(tp[im]) + (y(tp[im]) > y1 - 16 ? -9 : 17)}" class="ntx b" text-anchor="middle">${tf(tp[im])} ℃</text>`;
+  h += SHIFTK.map(k => { const q = SHIFT[k], on = o.g === k; return `<g class="ngb${on ? ' on' : ''}${o.pick ? ' pk' : ''}" ${o.pick ? `data-ng="${k}" tabindex="0" role="button" aria-pressed="${on}" aria-label="圧雪を${q.n}（${q.tm}）に"` : ''}><rect x="${x(q.a) + 1.5}" y="${y1 + 25}" width="${x(q.b) - x(q.a) - 3}" height="25" rx="2"/><text x="${(x(q.a) + x(q.b)) / 2}" y="${y1 + 42}" text-anchor="middle">${q.n}に圧雪</text></g>`; }).join('');
+  h += `<line x1="${x(32.5)}" x2="${x(32.5)}" y1="${y0 - 8}" y2="${y1}" class="nop"/><text x="${x(32.5) - 4}" y="${y0 + 3}" class="ntx" text-anchor="end">開場</text>`; if (o.cur != null) h += `<line x1="${x(o.cur)}" x2="${x(o.cur)}" y1="${y0 - 8}" y2="${y1}" class="ncu"/>`;
+  return `<svg class="nsvg" viewBox="0 0 ${W1} ${Hh}" role="${o.pick ? 'group' : 'img'}" aria-label="17 時から翌朝 9 時までの気温${o.sn ? 'と降雪' : ''}">${h}</svg>`;
+}
+function bookPlot(k, cur) {   // この山での経験：手がかりの数字と、実際に積もった雪
+  const B = S.skyBook[k.t], o = B ? B.o.filter(q => !q[2]) : [], m = skyMetric(k), W1 = 300, Hh = 128, L = 30, b0 = Hh - 24; if (o.length < 2) return `<p class="hint">この型の夜は、この山でまだ ${B ? B.n : 0} 回。回数を重ねると、${m.l}と積もる量の関係がここに点で残ります。</p>`;
+  const xs = o.map(q => q[0]).concat(m.v), xa = Math.min(...xs) - 1, xb = Math.max(...xs) + 1, ym = Math.max(12, ...o.map(q => q[1])) * 1.12, x = v => L + (v - xa) / (xb - xa) * (W1 - L - 10), y = v => b0 - v / ym * (b0 - 10); const near = o.filter(q => Math.abs(q[0] - m.v) <= (m.u === '本' ? 0.6 : 2.5)).map(q => q[1]).sort((a, b) => a - b);
+  let h = `<line x1="${L}" x2="${W1 - 6}" y1="${b0}" y2="${b0}" class="nax"/>`; [10, 25].filter(v => v < ym).forEach(v => { h += `<line x1="${L}" x2="${W1 - 6}" y1="${y(v)}" y2="${y(v)}" class="nz"/><text x="${L - 4}" y="${y(v) + 4}" class="ntx" text-anchor="end">${v}</text>`; });
+  h += `<rect x="${x(m.v) - 7}" y="6" width="14" height="${b0 - 6}" class="nsh"/>` + o.map((q, i) => `<circle cx="${x(q[0]) + ((i * 7) % 5 - 2) * 1.6}" cy="${y(q[1])}" r="3.6" class="bpt"/>`).join('') + `<text x="${clamp(x(m.v), L + 24, W1 - 34)}" y="${Hh - 6}" class="ntx b" text-anchor="middle">あすは ${m.v} ${m.u}</text>`;
+  return `<svg class="nsvg bk" viewBox="0 0 ${W1} ${Hh}" role="img" aria-label="${m.l}と降雪の記録">${h}</svg><p class="hint">縦は積もった量（cm）、横は${m.l}。${near.length ? `似た日は ${near.length} 回、${near.length > 1 ? near[0] + '〜' + near[near.length - 1] : near[0]} cm でした。` : 'ちょうど似た日は、まだありません。'}</p>`;
+}
+function skyChartHTML() { return `<div class="skc"><canvas id="skyCv" aria-label="天気図"></canvas><div class="skt num" id="skyT"></div></div><div class="sks"><input type="range" id="skyR" min="0" max="3" step="0.02" aria-label="天気図の時刻"><div class="skd">${['きょう', 'あす', 'あさって', '3 日後'].map((x, i) => `<button type="button" data-skt="${i}">${x} 9 時</button>`).join('')}</div></div>`; }
+function skyTonight() {
+  const N = nightOf(S), ses = S.phase === 'season', b = N && N.b; if (!N) return '<p class="muted">冬の営業が始まると、毎日の天気図が届きます。</p>'; const T = SKYT[b.t], m = skyMetric(b), np = S.np, has = S.lv.groomer > 0, tm = dlabel(dateOf(S, S.day)), k = S.skyS, snowy = b.w === 'snow' || b.w === 'blizzard';
+  const crew = staffLv(S, 'groom');
+  return `<div class="sky2"><div>${skyChartHTML()}
+    <div class="skn"><div class="skn-h"><b>${T.n}</b><span>${T.k}</span></div><p>${T.how}</p><div class="skm"><span>あす 9 時の${m.l}</span><b class="num">${m.v}</b><span>${m.u}</span></div></div></div>
+   <div><div class="nh"><b>あす ${tm}</b><span>${wxIcon(b.w, 18)}${WX[b.w].n} ${tf(b.tp)} ℃</span></div>
+    <p class="hint">予報でわかるのは天気と気温まで。どれだけ、いつ降るかは天気図から読みます。</p>
+    <div class="sk-q"><div class="lb">あすまでに積もる雪を読む${k.n ? `<span class="num">的中 ${k.hit}/${k.n}（${Math.round(k.hit / k.n * 100)} %）</span>` : ''}</div><div class="seg wide n4" role="group" aria-label="積もる雪の読み">${CALLS.map((x, i) => `<button type="button" data-np="call:${i}" aria-pressed="${np.call === i}" ${ses ? '' : 'disabled'}>${x}</button>`).join('')}</div></div>
+    ${snowy ? bookPlot(b) : ''}<div class="sk-f"><div class="lb">この先</div>${[1, 2].map(i => { const q = skyOf(S, i); return q ? `<div><span>${dlabel(dateOf(S, S.day + i))}</span>${wxIcon(q.w, 20)}<b>${WX[q.w].n} ${tf(q.tp)} ℃</b><small>${SKYT[q.t].n}</small></div>` : ''; }).join('')}<p class="hint">2 日より先の予報は、入れ替わることがあります。</p></div></div></div>
+   <div class="sk-n"><div class="nh"><b>今夜の段取り</b><span class="sp"></span><label class="tgl"><input type="checkbox" data-npx="crew" ${np.g === 'crew' ? 'checked' : ''}> 圧雪の担当に任せる${crew ? '' : '（経験が浅い）'}</label></div>
+    ${has ? nightSVG({ tp: N.tp, g: np.g, pick: 1 }) : '<p class="hint">圧雪車がないので、圧雪の段取りはできません。</p>'}
+    ${has ? `<p class="hint">${np.g === 'crew' ? `担当が時刻を決めます。いまの腕なら、良い時刻を選べるのは約 ${Math.round((0.4 + 0.18 * crew) * 100)} %。` : SHIFT[np.g].d + '。この時刻は、変えるまで毎晩続きます。'}</p>` : ''}
+    <div class="skx"><div><div class="lb">圧雪せずに残すコース</div><div class="seg wide" role="group" aria-label="圧雪せずに残すコース">${[0, 1, 2].map(v => `<button type="button" data-np="leave:${v}" aria-pressed="${np.leave === v}" ${v > nCourses(S) - 1 ? 'disabled' : ''}>${v ? v + ' 本' : 'なし'}</button>`).join('')}</div><p class="hint">夜に 12 cm 以上積もれば、朝いちの新雪として喜ばれます。外すと荒れた斜面が残るだけです。</p></div>
+     <div><div class="lb">早出の除雪（${EARLY_COST} 万円）</div><div class="seg wide" role="group" aria-label="早出の除雪">${[[0, 'なし'], [1, '頼む']].map(([v, n]) => `<button type="button" data-np="early:${v}" aria-pressed="${!!np.early === !!v}">${n}</button>`).join('')}</div><p class="hint">15 cm 以上積もった朝は、駐車場と通路が早く開き、客足 +3 %・満足度 +1.5。</p></div>
+     <div><div class="lb">今夜だけの造雪</div><div class="seg wide" role="group" aria-label="今夜だけの造雪">${[['', 'いつも'], [0, '止める'], [2, 'フル']].map(([v, n]) => `<button type="button" data-np="gun:${v}" aria-pressed="${(np.gun == null ? '' : np.gun) === v}" ${S.lv.snowgun > 0 ? '' : 'disabled'}>${n}</button>`).join('')}</div><p class="hint">いつも：${GUNMODE[S.cfg.gun].n}。冷え込む夜ほど、よく雪ができます。</p></div></div>
+    <div class="sk-st"><span class="lb">再生中に、夕方で止めて知らせる</span><div class="seg" role="group" aria-label="夕方に止める夜">${[['key', '山場の夜だけ'], ['all', '雪と雨の夜'], ['off', '止めない']].map(([v, n]) => `<button type="button" data-npx="stop:${v}" aria-pressed="${skyStop() === v}">${n}</button>`).join('')}</div></div></div>`;
+}
+function skyAnswer(small) {
+  const n = S.nres; if (!n || n.season !== S.season) return small ? '' : '<p class="muted">一晩明けると、ここに答え合わせが出ます。</p>'; const l = S.last, T = SKYT[n.t], good = n.dq >= 1.5, bad = n.dq <= -1.5, wet = n.w === 'rain';
+  const head = n.hit === true ? `読みが当たりました。積雪は ${n.cm} cm` : n.hit === false ? `読みは外れ。積もったのは ${n.cm} cm` : wet ? '雨の夜でした' : n.cm < 1 ? '雪は降りませんでした' : `新雪 ${n.cm} cm`;
+  const gline = !n.has ? '' : `<div class="an-r ${good ? 'up' : bad ? 'dn' : ''}"><b>${n.by === 'crew' ? '担当の判断：' : ''}${SHIFT[n.g].n}に圧雪</b><span class="num">雪質 ${n.dq >= 0 ? '+' : '−'}${Math.abs(n.dq).toFixed(1)}</span></div><ul class="an-w">${n.why.map(w => `<li class="${w[0]}">${w[1]}</li>`).join('')}</ul>${n.room >= 2 && n.best !== n.g ? `<p class="hint">この夜は「${SHIFT[n.best].n}」が合っていました（あと +${n.room.toFixed(1)}）。</p>` : n.best === n.g && n.room < 0.5 ? '<p class="hint">この夜の、いちばん良い時刻でした。</p>' : ''}`;
+  const ext = [n.leave ? (n.lok ? `残した ${n.leave} 本の新雪が、朝いちの客に喜ばれた` : `残した ${n.leave} 本は雪が足りず、荒れた斜面のままだった`) : '', n.early ? (n.eok ? '早出の除雪で、駐車場が開場前に開いた' : '早出の除雪は、出番がなかった') : ''].filter(Boolean);
+  return `<div class="an${small ? ' sm' : ''}"><div class="an-t"><span class="lb">${l ? esc(l.label) : ''} の朝の答え合わせ</span><h3>${head}</h3><p class="hint">${T.n}。${NKIND[n.kind]}${n.call != null ? `。あなたの読みは「${CALLS[n.call]}」` : ''}</p></div>
+    ${small ? '' : nightSVG({ tp: n.tp, sn: n.sn, rn: n.rn, g: n.g })}<div class="an-g">${gline}${ext.length ? `<ul class="an-w">${ext.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div></div>`;
+}
+function packHTML() {
+  const p = (S.pack || []).slice().reverse(), dep = S.depth, a = avalLv(S), H1 = 330; if (!p.length || dep < 1) return '<p class="muted">雪が積もると、ここに断面が出ます。</p>'; let y = 0; const tot = p.reduce((q, l) => q + l.h, 0) || 1; let rows = '', labs = '', ly = -20;
+  p.forEach(l => { const h = Math.max(l.k === 'shimo' || l.k === 'hyou' ? 4 : 2, l.h / tot * (H1 - 20)), K = SNK[l.k]; rows += `<rect x="60" y="${y.toFixed(1)}" width="150" height="${h.toFixed(1)}" fill="${K.c}" class="pk-l"/>`; if (l.k === 'zarame') for (let i = 0; i < h * 1.6; i++) rows += `<circle cx="${66 + (i * 37) % 140}" cy="${(y + 3 + (i * 13) % Math.max(1, h - 5)).toFixed(1)}" r="1.5" fill="#7f9aa9"/>`; const my = Math.max(ly + 17, y + h / 2 + 4); ly = my; labs += `<path d="M212 ${(y + h / 2).toFixed(1)}L226 ${(my - 4).toFixed(1)}" class="pk-c"/><text x="230" y="${my.toFixed(1)}" class="ntx${l.k === 'shimo' ? ' bad' : ''}">${K.n}${l.h >= 1.5 ? ` ${Math.round(l.h)} cm` : ''}</text>`; y += h; });
+  const HH = Math.max(y, ly) + 8; let ax = ''; const stp = dep > 150 ? 50 : dep > 60 ? 20 : 10; for (let v = 0; v <= dep; v += stp) { const yy = y - v / dep * y; ax += `<line x1="54" x2="60" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" class="nax"/><text x="50" y="${(yy + 4).toFixed(1)}" class="ntx" text-anchor="end">${v}</text>`; }
+  return `<div class="sky2 pk"><div><svg class="nsvg" viewBox="0 0 380 ${HH.toFixed(0)}" role="img" aria-label="積雪の断面">${ax}${rows}<line x1="60" x2="210" y1="${y}" y2="${y}" class="nax"/>${labs}</svg></div><div><div class="nh"><b>雪崩の危険度</b></div><div class="av av${a.lv}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= a.lv ? 'on' : ''}"></i>`).join('')}<b class="num">${a.lv}</b><span>${AVN[a.lv]}</span></div>
+    <ul class="an-w"><li>この数日の新しい雪：約 ${a.nw} cm</li><li class="${a.weak ? 'bad' : ''}">${a.weak ? '新しい雪の下に、霜の弱い層が埋もれています' : '埋もれた弱い層は見つかっていません'}</li>${S.hoar ? '<li>いま雪の表面に、霜の結晶が育っています。次に雪が乗ると弱い層になります</li>' : ''}</ul>
+    <p class="hint">危険度が高い日に雪崩注意報が出たら、巡回を強めて営業しても起きやすくなります。点検で閉める判断の材料に。</p><details class="more"><summary>雪の名前<span class="muted">日本雪氷学会の分類から</span></summary><dl class="snl"><dt>新雪</dt><dd>降ったばかりの、結晶の形が残る雪。</dd><dt>しまり雪</dt><dd>重みで詰まり、粒どうしがつながった丈夫な雪。</dd><dt>ざらめ雪</dt><dd>溶けたり凍ったりをくり返した、粗い粒の雪。</dd><dt>霜の層</dt><dd>晴れて冷え込んだ夜に育つ霜の結晶。もろく、雪崩の滑り面になります。</dd></dl></details></div></div>`;
+}
+function bookHTML() { const B = S.skyBook, seen = Object.keys(SKYT).filter(k => B[k]).length; return `<p class="hint">出会った型 ${seen} / 9。出会うと天気図が残り、この山での降り方が書き足されます。</p><div class="bkg">${Object.keys(SKYT).map(k => { const T = SKYT[k], b = B[k], o = b ? b.o.filter(q => !q[2]).map(q => q[1]) : []; return `<div class="card bkc${b ? '' : ' no'}">${b ? `<canvas data-bk="${k}" aria-hidden="true"></canvas>` : '<div class="bk0" aria-hidden="true"></div>'}<div class="bk-t"><b>${b ? T.n : 'まだ見ぬ型'}</b>${b ? `<span class="num">${b.n} 回</span>` : ''}</div>${b ? `<p class="hint">${T.k}</p><p class="bk-s">この山では ${o.length ? `平均 <b class="num">${Math.round(o.reduce((x, y) => x + y, 0) / o.length)}</b> cm、最大 <b class="num">${Math.max(...o)}</b> cm` : '雨'}</p>` : '<p class="hint">この型の日が来るまで、伏せてあります。</p>'}</div>`; }).join('')}</div>
+  <details class="more"><summary>天気図の読み方と出典</summary><ul class="how"><li>等圧線は 4 hPa ごと。間隔が狭いほど風が強くなります。</li><li>冬型の日は、日本海の筋状の雲が大陸の岸の近くから始まるほど、寒気が強いしるしです。</li><li>低気圧は、この図では 1 時間に約 45 km 東へ進みます。「この山」の真上を通る時刻が、いちばん降る時刻です。</li><li>夜に圧雪した雪が固まるには約 8 時間かかります（WSL/SLF の圧雪の手引き、ドイツ・オーストリアのスキー場の説明）。</li><li>山雪型・里雪型：気象庁「北陸地方の天候」、tenki.jp。JPCZ・冬型の気圧配置：気象庁 予報用語。海岸線：Natural Earth。</li><li>天気図はゲームのために描いた架空のもので、雪質や満足度への効き目はゲームの目安です。</li></ul></details>`; }
+function skyStop() { try { return localStorage.getItem('gelande-skystop') || 'key'; } catch (e) { return 'key'; } }
+function skyKeyNight() { if (!S || S.phase !== 'season' || !S.last) return false; const b = skyOf(S, 0); if (!b || !(S.lv.groomer > 0)) return false; const wet = ['snow', 'blizzard', 'rain'].includes(b.w), we = dayInfo(dateOf(S, S.day)).tag !== '平日'; const m = skyStop(); return m === 'all' ? wet : m === 'key' ? b.w === 'blizzard' || b.w === 'rain' || (b.w === 'snow' && we) : false; }
+function renderSky() {
+  if (!S) return; v2Ensure(S); const live = S.phase === 'season' || S.phase === 'pre'; setHTML($('skyA'), live ? skyTonight() : '<p class="muted">天気図と夜の段取りは、冬の営業で使います。</p>'); setHTML($('skyB'), skyAnswer()); setHTML($('skyC'), packHTML()); setHTML($('skyD'), bookHTML());
+  const r = $('skyR'); if (r && document.activeElement !== r) r.value = SKV.t == null ? Math.max(skyNowT(), 0) : SKV.t; skyPaint(true);
+  document.querySelectorAll('canvas[data-bk]').forEach(cn => { if (cn._d || !cn.clientWidth) return; cn._d = 1; const t = cn.dataset.bk, k = { t, u: 0.7, j: 0.5, pk: 24, w: ['yama', 'sato', 'nangan', 'futatsu', 'tani'].includes(t) ? 'snow' : t === 'nihonkai' ? 'rain' : 'fine' }; const m = PASS.includes(t) ? siteXY(S)[0] - skySys(k)[0][0] : 0; drawSky(cn, { a: k, b: k, f: 0, ma: m, mb: m }, { thumb: true }); });
+}
+function skyPaint(force) {
+  const cn = $('skyCv'); if (!cn || !cn.clientWidth || !S || !S.forecast || S.phase === 'green') return; const t = SKV.t == null ? skyNowT() : SKV.t, sig = [S.season, S.day, t.toFixed(3), cn.clientWidth, isDark(), S.loc].join('|'); if (!force && sig === SKV.sig) return; SKV.sig = sig;
+  drawSky(cn, skyAt(t)); $('skyT').textContent = skyTLabel(t); const r = $('skyR'); if (r && SKV.t == null && document.activeElement !== r) r.value = t; document.querySelectorAll('[data-skt]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.skt - t) < 0.02)));
+}
+{ const el = $('tab-sky');
+  el.addEventListener('input', e => { if (e.target.id === 'skyR') { SKV.t = +e.target.value; skyPaint(); } });
+  el.addEventListener('change', e => { const d = e.target.dataset.npx; if (d === 'crew') { setNP(S, 'g', e.target.checked ? 'crew' : 'fuke'); save(); renderSky(); } });
+  const act = e => { const g = e.target.closest('[data-ng]'), b = e.target.closest('button'); if (g) { setNP(S, 'g', g.dataset.ng); sfx('tap'); save(); renderSky(); const q = el.querySelector(`[data-ng="${g.dataset.ng}"]`); if (q && e.type === 'keydown') q.focus(); return; } if (!b || b.disabled) return;
+    if (b.dataset.skt) { SKV.t = +b.dataset.skt; const r = $('skyR'); if (r) r.value = SKV.t; skyPaint(); return; }
+    if (b.dataset.np) { const [k, v] = b.dataset.np.split(':'); setNP(S, k, k === 'early' ? v === '1' : v === '' ? null : k === 'call' && S.np.call === +v ? null : +v); sfx('tap'); save(); renderSky(); }
+    else if (b.dataset.npx && b.dataset.npx.startsWith('stop:')) { try { localStorage.setItem('gelande-skystop', b.dataset.npx.slice(5)); } catch (er) { } SKV.stopSet = b.dataset.npx.slice(5); renderSky(); } };
+  el.addEventListener('click', act); el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-ng]')) { e.preventDefault(); act(e); } }); }
+/* ================= Ver2：打った手・常連帳・年史の画面、日報に載せるひとこと ================= */
+function faceSVG(x, sz) {   // 平らな面だけで描いた似顔絵（KG1 の角ばった形に合わせる）
+  const sk = x.id === 'emma' ? '#f6d8c2' : '#eec6a0', gray = '#b9bec2', dk = '#2b2320', hr = { kid: dk, old: gray, two: dk, cap: '#5b4130', long: '#d9b36a', beard: '#6d6a66', short: dk, bob: '#3a2a24', bun: '#4b4645', glass: dk }[x.hair];
+  const one = (dx, k, col, hat, old) => `<g transform="translate(${dx} 0) scale(${k})"><path d="M10 64V54l10-6h24l10 6v10z" fill="${col}"/><path d="M27 42h10v8l-5 4-5-4z" fill="${sk}"/>${x.hair === 'long' ? `<path d="M18 24h28v26h-6V32H24v18h-6z" fill="${hr}"/>` : x.hair === 'bob' ? `<path d="M18 22h28v20h-5V30H23v12h-5z" fill="${hr}"/>` : ''}<path d="M21 22h22v16l-6 7H27l-6-7z" fill="${sk}"/>${x.hair === 'bun' ? `<circle cx="32" cy="9" r="5" fill="${hr}"/><path d="M19 26V18l6-6h14l6 6v8l-5-6H24z" fill="${hr}"/>` : x.hair === 'glass' ? `<path d="M19 26V17l6-6h15l5 6v8l-4-5H23z" fill="${hr}"/><path d="M23 27h7v5h-7zM34 27h7v5h-7zM30 29h4" fill="none" stroke="#1b1b1b" stroke-width="1.6"/>` : `<path d="M19 24v-7l6-7h14l6 7v7z" fill="${hat}"/><path d="M18 21h28v5H18z" fill="${old ? gray : col}"/>`}${x.hair === 'kid' ? `<circle cx="32" cy="8" r="4" fill="#fff"/><path d="M20 30v8M44 30v8" stroke="${dk}" stroke-width="3"/>` : ''}${x.hair === 'beard' ? `<path d="M21 34l3 9 8 5 8-5 3-9-5 3H26z" fill="${hr}"/>` : ''}<path d="M27 31v2.6M37 31v2.6" stroke="#2a1d16" stroke-width="2.2"/><path d="M29 39h6" stroke="#9b5a45" stroke-width="1.6"/></g>`;
+  const pair = x.hair === 'two'; return `<svg class="fcs" viewBox="0 0 64 64" width="${sz || 56}" height="${sz || 56}" role="img" aria-label="${esc(x.n)}"><rect width="64" height="64" fill="${x.col}" opacity=".16"/>${pair ? one(-4, 0.74, x.col, x.hat, x.id === 'kita') + one(20, 0.74, x.hat, x.col, x.id === 'kita') : one(0, 1, x.col, x.hat)}</svg>`;
+}
+function regHTML() {
+  v2Ensure(S); const met = REGS.filter(x => S.reg[x.id]).sort((a, b) => { const p = S.reg[a.id], q = S.reg[b.id]; return (q.gone ? 0 : 1) - (p.gone ? 0 : 1) || q.h - p.h; }), un = REGS.length - met.length;
+  if (!met.length) return '<p class="muted">営業を続けていると、顔なじみができてきます。雪、待ち時間、値段、施設を見て、通うかどうかを決める人たちです。</p>';
+  return `<p class="hint">顔なじみ ${met.length} 人${un ? `。まだ見ぬ人があと ${un} 人` : ''}。雪や待ち時間、値段しだいで足が遠のくこともあります。</p><div class="rgs">${met.map(x => { const g = S.reg[x.id], lg = (g.lg || []).slice().reverse(), nx = x.st[g.st + 1]; return `<article class="card rg${g.gone ? ' gone' : ''}"><div class="rg-h">${faceSVG(x, 56)}<div><b>${esc(x.n)}</b><small>${esc(x.w)}・${regAge(S, x)} 歳</small></div><div class="rg-n"><b class="num">${g.v}</b> 回</div></div>
+    <div class="rg-m" role="img" aria-label="この山への気持ち ${Math.round(g.h)}"><i style="width:${clamp(g.h, 3, 100).toFixed(0)}%" class="${g.h < 30 ? 'lo' : ''}"></i></div>
+    <p class="rg-t">${g.gone ? '最近、姿を見かけません。' : g.tx ? esc(g.tx) : ''}</p>${lg.length ? `<ol class="rg-l">${lg.slice(0, 3).map(q => `<li><small class="num">${q.se} 期 ${dlabel(new Date(2026 + q.se - 1, 11, 1 + q.d)).replace(/\(.\)/, '')}</small><span><b>${esc(x.st[q.i].t)}</b>${esc(x.st[q.i].x)}</span></li>`).join('')}</ol>${lg.length > 3 ? `<details class="more"><summary>これまで<span class="muted">${lg.length - 3} 件</span></summary><ol class="rg-l">${lg.slice(3).map(q => `<li><small class="num">${q.se} 期</small><span><b>${esc(x.st[q.i].t)}</b>${esc(x.st[q.i].x)}</span></li>`).join('')}</ol></details>` : ''}` : ''}</article>`; }).join('')}</div>`;
+}
+function handRow(h) { const v = handVerdict(S, h), dv = h.n ? h.V / h.n : 0, dp = h.n ? h.P / h.n : 0, sg = (q, d) => (q >= 0 ? '+' : '−') + nf(Math.abs(Math.round(q * d) / d)); const live = handLive(S, h);
+  return `<div class="hd-r${live ? '' : ' off'}"><div class="hd-t"><b>${esc(h.t)}</b><small>${esc(h.sub || '')}</small><small class="num">第 ${h.se} 期 ${dlabel(new Date(2026 + h.se - 1, 11, 1 + Math.max(0, h.d))).replace(/\(.\)/, '')}${h.c ? `・${nf(h.c)} 万円` : ''}</small></div>
+    ${h.n ? `<div class="hd-v"><span><small>来場</small><b class="num ${dv > 0.5 ? 'up' : dv < -0.5 ? 'dn' : ''}">${sg(dv, 1)}</b> 人/日</span><span><small>損益</small><b class="num ${dp > 0.05 ? 'up' : dp < -0.05 ? 'dn' : ''}">${sg(dp, 10)}</b> 万円/日</span><span><small>累計</small><b class="num">${sg(h.P, 1)}</b> 万円</span></div>` : ''}
+    ${h.c ? `<div class="hd-b" role="img" aria-label="回収 ${Math.round(clamp(h.P / h.c, 0, 1) * 100)} %"><i style="width:${(clamp(h.P / h.c, 0, 1) * 100).toFixed(1)}%"></i></div>` : ''}<p class="hd-j ${v.c}">${live || !h.n ? v.t : h.end ? '次の変更まで' + h.n + ' 日ぶんの結果' : v.t}</p></div>`; }
+function handsHTML() { v2Ensure(S); const L = S.hands; if (!L.length) return '<p class="muted">施設の増強、索道の新設、料金の変更などをすると、その手がどれだけ効いたかがここに積み上がります。</p>'; return `<p class="hint">毎日の計算を「その手を打っていなかったら」とくらべた差です。天候のぶれを除いた見込みどうしの差なので、実際の数字とは少しずれます。</p><div class="hds">${L.slice(0, 24).map(handRow).join('')}</div>`; }
+function chronPage(c, big) { const T = SKYT[c.snT]; return `<article class="card cp${big ? ' big' : ''}"><div class="cp-h"><span class="num">${c.y}–${String((c.y + 1) % 100).padStart(2, '0')}</span><h3>${esc(c.title)}</h3><span class="cp-r">${c.rank}</span></div><div class="cp-n"><span>来場 <b class="num">${nf(c.V)}</b> 人</span><span>利益 <b class="num">${fmtM(c.P)}</b></span><span>評判 <b class="num">${c.rep}</b></span><span>索道 <b class="num">${c.L}</b> 本・コース <b class="num">${c.C}</b> 本</span></div>
+  <ul class="cp-l">${c.sn ? `<li>いちばん降ったのは ${esc(c.snD)} の ${c.sn} cm${T ? `（${T.n}）` : ''}</li>` : ''}${c.tm != null ? `<li>いちばん冷えたのは ${esc(c.tmD || '')} の ${tf(c.tm)} ℃</li>` : ''}${c.v ? `<li>いちばん賑わったのは ${esc(c.vD || '')} の ${nf(c.v)} 人</li>` : ''}${c.cn ? `<li>天気図の読みは ${c.cn} 回のうち ${c.ch} 回的中</li>` : ''}${c.hb ? `<li>いちばん効いた手は「${esc(c.hb.t)}${c.hb.sub ? `：${esc(c.hb.sub)}` : ''}」（${c.hb.P >= 0 ? '+' : '−'}${nf(Math.abs(c.hb.P))} 万円）</li>` : ''}</ul>
+  ${c.bt && c.bt.length ? `<div class="cp-b">${c.bt.slice(0, big ? 4 : 6).map(b => { const x = regOf(b.id); return `<div>${x ? faceSVG(x, 36) : ''}<p><b>${esc(b.n)}：${esc(b.t)}</b>${esc(b.x)}</p></div>`; }).join('')}</div>` : ''}</article>`; }
+function chronHTML() { v2Ensure(S); const L = S.chron; if (!L.length) return '<p class="muted">シーズンが終わるたびに、この山の年史が 1 ページ増えます。</p>'; return `<div class="cps">${L.slice().reverse().map(c => chronPage(c)).join('')}</div>`; }
+/* 日報に載せる：答え合わせ・効いている手・常連 */
+function nippoV2() {
+  let h = skyAnswer(true); const T = S.regToday && S.last && S.regToday.day === S.last.day ? S.regToday.L : [], b = T.filter(q => q.beat), o = T.filter(q => !q.beat).slice(0, b.length ? 1 : 2);
+  const hs = (S.hands || []).filter(q => handLive(S, q) && q.n && Math.abs(q.lV || 0) >= 8).sort((x, y) => Math.abs(y.lV) - Math.abs(x.lV))[0];
+  if (hs && S.last.open) h += `<p class="np-hand"><b>${esc(hs.t)}${hs.sub ? `（${esc(hs.sub)}）` : ''}</b>の${hs.lV > 0 ? 'おかげで' : 'ぶん'}、来場は約 <b class="num">${nf(Math.abs(hs.lV))}</b> 人${hs.lV > 0 ? '多い' : '少ない'}計算です。</p>`;
+  if (b.length || o.length) h += `<div class="np-rg">${b.map(q => { const x = regOf(q.id); return `<div class="bt">${faceSVG(x, 56)}<p><b>${esc(q.beat.t)}</b>${esc(q.beat.x)}</p></div>`; }).join('')}${o.map(q => { const x = regOf(q.id); return `<div>${faceSVG(x, 40)}<p><b>${esc(x.n)}さん</b>${esc(q.tx)}</p></div>`; }).join('')}</div>`; return h;
+}
+function renderPeople() { setHTML($('handBox'), handsHTML()); setHTML($('regBox'), regHTML()); setHTML($('chronBox'), chronHTML()); }
+/* この冬の絵はがき：情景とひとこと */
+function postcard() {
+  const c = S.chron[S.chron.length - 1]; if (!c) return; const W1 = 1200, H1 = 800, cn = document.createElement('canvas'); cn.width = W1; cn.height = H1; const x = cn.getContext('2d'); x.fillStyle = '#fbfcfc'; x.fillRect(0, 0, W1, H1);
+  try { const k = Math.max((W1 - 80) / cv.width, 500 / cv.height), w = (W1 - 80) / k, h = 500 / k; x.drawImage(cv, (cv.width - w) / 2, (cv.height - h) * 0.6, w, h, 40, 40, W1 - 80, 500); } catch (e) { }
+  const F = '"Zen Kaku Gothic New",sans-serif'; x.fillStyle = '#0f2630'; x.font = `900 50px ${F}`; x.fillText(c.title, 40, 618); x.font = `700 24px ${F}`; x.fillText(`${S.name}　${c.y}–${String((c.y + 1) % 100).padStart(2, '0')} シーズン`, 40, 660); x.font = `500 21px ${F}`; x.fillStyle = '#566b75'; const b = c.bt[c.bt.length - 1]; const ln = b ? b.x : c.sn ? `いちばん降った日は ${c.snD} の ${c.sn} cm。` : ''; let l = '', y = 706; for (const ch of ln) { if (x.measureText(l + ch).width > W1 - 300) { x.fillText(l, 40, y); l = ''; y += 32; if (y > 776) break; } l += ch; } if (y <= 776) x.fillText(l, 40, y);
+  x.textAlign = 'right'; x.fillStyle = '#0f2630'; x.font = `600 40px "Barlow Semi Condensed",${F}`; x.fillText(`${nf(c.V)} 人`, W1 - 40, 620); x.font = `700 19px ${F}`; x.fillStyle = '#566b75'; x.fillText('来場', W1 - 40, 652); x.fillText('ゲレンデ支配人', W1 - 40, 770);
+  const u = cn.toDataURL('image/png'); sheet.innerHTML = `<h2>この冬の絵はがき</h2><img class="pcd" src="${u}" alt="${esc(S.name)}の ${esc(c.title)}"><p class="hint">画像を長押し（PC は右クリック）でも保存できます。</p><div class="np-act"><a class="btn primary" href="${u}" download="gelande-${c.y}.png">画像を保存</a><span class="sp"></span><button class="btn" type="button" data-act="postback">戻る</button></div>`; openModal();
+}
+/* ================= Ver2：施設と索道の札。文字の羅列をやめ、「いまの詰まり具合」「次の段」「足したらどうなるか」を図でそろえる ================= */
+let facSort = 'kind', prbC = {};
+function prb(key, mut) { const sg = `${S.season}|${S.day}|${S.phase}|${S.cfg.price}|${S.cfg.hours}|${S.cfg.staff}|${Object.values(S.lv).join()}|${S.lifts.map(l => l.type + l.spd + (l.on ? 1 : 0) + (l.cons ? 'c' : '')).join()}`; if (prbC.sg !== sg) prbC = { sg }; if (!(key in prbC)) { try { prbC[key] = probeYear(S, mut); } catch (e) { prbC[key] = null; } } return prbC[key]; }
+function facGain(id) { const l = lvOf(S, id); if (l >= fmax(S, id) || !S.lifts.length) return null; const a = prb('base'), b = prb('f:' + id, c => { c.lv[id] = l + 1; if (c.fb) delete c.fb[id]; if (id === 'rental') RENT_ITEMS.forEach(it => { c.rental.stock[it.id] = Math.round(c.rental.stock[it.id] * 1.4); }); }); if (!a || !b) return null; const P = b.P - a.P, V = (b.V - a.V) / a.n * (112 / a.n) / (112 / a.n), c = FAC[id].cost[l]; return { V, P, sat: b.sat - a.sat, y: P > 0 ? c / P : 99, c }; }
+function facUse(id) {   // どれだけ使われているか（前の日の結果から）
+  const l = lvOf(S, id), r = S.last && S.last.open && !S.last.green ? S.last : null; if (!l && id !== 'parking') return null; if (!r) return null;
+  if (id === 'parking') return ['受け入れ', Math.min(r.D, FAC.parking.val[l]), FAC.parking.val[l], '人'];
+  if (id === 'restaurant') { const cap = FAC.restaurant.cap[l], pr = FAC.restaurant.val[l] * S.cfg.food / 100 * prodFx(S, 'food'); return ['食堂の席', pr > 0 ? Math.min(cap, r.rev.food / pr) : 0, cap, '食']; }
+  if (id === 'rental') return ['受付', r.rent.acc, FAC.rental.proc[l], '人'];
+  if (id === 'lodge') return ['客室', r.guests, FAC.lodge.val[l], '人'];
+  if (id === 'groomer') { const n = groomNeedHa(S, true), h = (GR_M[l] || 0) * GR_HA; return ['一晩の圧雪', Math.min(n, h * 1.4), h, 'ha']; }
+  if (id === 'snowgun') return ['造雪が要る日', S.depth < 60 ? 1 : S.depth < 100 ? 0.5 : 0.05, 1, '']; return null;
+}
+function useHTML(u) { if (!u) return ''; const f = u[2] ? u[1] / u[2] : 0, c = f >= 0.97 ? 'full' : f >= 0.75 ? 'hot' : ''; return `<div class="use ${c}"><span>${u[0]}</span><i><b style="width:${(clamp(f, 0.02, 1) * 100).toFixed(0)}%"></b></i><span class="num">${u[3] ? `${nf(Math.round(u[1]))} / ${nf(u[2])} ${u[3]}` : f > 0.8 ? '高い' : f > 0.3 ? 'ふつう' : '低い'}</span></div>`; }
+function gainHTML(g) { if (!g) return ''; const s = (v, d) => (v >= 0 ? '+' : '−') + nf(Math.abs(Math.round(v * d) / d)), Y = g.y; return `<div class="gn"><div><small>来場</small><b class="num ${g.V > 0.5 ? 'up' : ''}">${s(g.V, 1)}</b><small>人/日</small></div><div><small>1 期の利益</small><b class="num ${g.P > 0 ? 'up' : 'dn'}">${s(g.P, 1)}</b><small>万円</small></div><div class="gn-y"><small>回収</small><b class="num">${Y > 30 ? '—' : Y < 1 ? '1' : (Math.round(Y * 10) / 10)}</b><small>${Y > 30 ? '見込めない' : Y < 1 ? '期以内' : '期'}</small></div><i class="gn-b"><b style="width:${Y > 30 ? 0 : clamp(100 - Y / 15 * 100, 4, 100).toFixed(0)}%" class="${Y <= 5 ? 'up' : Y <= 12 ? '' : 'dn'}"></b></i></div>`; }
+function buildFac() {
+  $('facs').innerHTML = FACTAB.map(id => { const F = FAC[id]; return `<div class="card fac f2" id="fac-${id}"><div class="f2-h"><div class="bd" aria-hidden="true">${pic(FPIC[id], 24)}</div><div class="nm"><b>${F.name}</b><span class="lvn" data-r="lvn"></span></div><span class="pips" data-r="pips"></span></div>
+    <div data-r="use"></div><div class="ef" data-r="ef"></div><div data-r="gain"></div>
+    <div class="f2-a"><button class="btn primary buy" type="button" data-build="${id}" data-r="buy"></button>${id === 'course' ? '<button class="btn small alt" type="button" data-build="course" data-r="alt">おまかせで増設</button>' : ''}</div>
+    <details class="more"><summary>くわしく</summary><div class="nt" data-r="nt"></div></details></div>`; }).join('');
+  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList')); }
+  if (!$('synBox')) { const d = document.createElement('div'); d.id = 'synBox'; d.className = 'synbox'; $('facs').after(d); }
+  if (!$('facBar')) { const d = document.createElement('div'); d.id = 'facBar'; d.className = 'facbar'; $('facs').before(d); d.addEventListener('click', e => { const b = e.target.closest('button[data-fs]'); if (!b) return; facSort = b.dataset.fs; updateFac(); }); }
+}
+function updateFac() {
+  setHTML($('synBox'), synHTML()); const G = {}; const show = tab === 'fac' || tab === 'crs'; if (show && !isSummer()) FACTAB.forEach(id => { if (tab === 'crs' && id !== 'course') return; G[id] = facGain(id); });
+  if (tab === 'fac') { const tb = lostTop(S.last && S.last.lost, 30)[0]; setHTML($('facBar'), `<div class="seg" role="group" aria-label="並べ方"><button type="button" data-fs="kind" aria-pressed="${facSort === 'kind'}">種類の順</button><button type="button" data-fs="pay" aria-pressed="${facSort === 'pay'}">回収の早い順</button></div><p class="hint">${tb && tb === 'park' ? `前の日は、駐車場に入れず約 ${nf(S.last.lost.park)} 人が帰りました。` : ''}数字は、平日と土曜・晴れと雪の代表の日で「1 段足したら」を計算した見立てです。</p>`); }
+  FACTAB.forEach(id => {
+    const F = FAC[id], l = S.lv[id], root = $('fac-' + id), q = k => root.querySelector(`[data-r="${k}"]`), mx = fmax(S, id); let nm = F.names[l]; if (id === 'course') nm += ' ' + Array.from({ length: l }, (_, i) => `<i class="dot ${i < 5 ? gradeOf(i) : ['g', 'r', 'k'][i % 3]}"></i>`).join('');
+    setHTML(q('lvn'), nm); setHTML(q('pips'), Array.from({ length: mx }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')); setHTML(q('use'), useHTML(facUse(id)));
+    setHTML(q('ef'), l < mx ? `<div><small>いま</small><span>${F.eff(l)}</span></div><div><small>次の段</small><span><b>${F.names[l + 1].replace(/（.*$/, '')}</b><br>${F.eff(l + 1)}</span></div>` : `<div><small>いま</small><span>${F.eff(l)}（最大）</span></div>`);
+    setHTML(q('gain'), l < mx && G[id] ? gainHTML(G[id]) : '');
+    setHTML(q('nt'), `${F.note}<br>維持費 ${F.up} 万円/日 × 段${l < mx ? `<br>次の段：${F.names[l + 1]}` : ''}${id === 'lights' ? '<br>ナイターは営業後の夜の営業（ナイター券）。ゲレンデの絵では夕方に灯りがともります。' : ''}`);
+    const b = q('buy'), wk = workOf(S, id === 'course' ? 'course' : 'fac', id === 'course' ? 'course' : id), alt = q('alt'); if (alt) alt.hidden = l >= 5 || !!wk;
+    if (id === 'course') { if (l < 5) { b.removeAttribute('data-build'); b.dataset.draw = '1'; } else { b.dataset.build = 'course'; delete b.dataset.draw; } }
+    if (l >= mx) { b.disabled = true; setHTML(b, '最大'); } else if (wk) { b.disabled = true; setHTML(b, `工事中<small>あと${Math.max(1, wk.days)} 日</small>`); }
+    else { const c = F.cost[l], sh = Math.ceil(c - S.money); b.disabled = S.money < c; setHTML(b, sh > 0 ? `資金があと ${nf(sh)} 万円足りません<small>${nf(c)} 万円</small>` : id === 'course' && l < 5 ? `描いて増設<small>${nf(c)} 万円</small>` : `増強する<small>${nf(c)} 万円・${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}</small>`); }
+    root.style.order = facSort === 'pay' && id !== 'course' ? String(G[id] ? Math.round(G[id].y * 10) : 9999) : '';
+  });
+}
+/* ---- 索道 ---- */
+const MAXH = () => Math.max(...LIFT_ORDER.map(k => LIFT_TYPES[k].hourly));
+function barRow(l, v, mx, t, c) { return `<div class="lb-r ${c || ''}"><span>${l}</span><i><b style="width:${clamp(v / mx * 100, 2, 100).toFixed(0)}%"></b></i><span class="num">${t}</span></div>`; }
+function renderLifts() {
+  const hr = S.cfg.hours, run = S.lifts.filter(l => l.on && l.down <= 0), cap = liftCap(S, false), ld = S.last && !S.last.green ? S.last : null, hourly = run.reduce((a, l) => a + LIFT_TYPES[l.type].hourly * lmk(l).cap * SPD[l.spd].cap, 0), MH = MAXH(), W = V65.W || {};
+  setHTML($('liftSum'), `<div class="ls2"><div><small>運転中</small><b class="num">${run.length}</b> / ${S.lifts.length} 本</div><div><small>毎時</small><b class="num">${nf(hourly)}</b> 人</div><div><small>1 日の輸送力</small><b class="num">${nf(cap)}</b> 人</div></div>${ld && ld.open && cap ? barRow('前日の需要', ld.D, Math.max(cap, ld.D) * 1.02, `${nf(ld.D)} 人（輸送力の ${ld.ratio.toFixed(2)} 倍）`, ld.ratio > 1.05 ? 'bad' : '') : ''}
+    <p class="hint">営業 ${hr} 時間（9:00〜${9 + hr}:00）、1 人が 1 日に約 ${RIDES} 回乗る想定。駐車場などの受入上限は ${nf(FAC.parking.val[S.lv.parking])} 人/日。索道は最大 ${liftMax(S)} 本、コースは最大 ${CRS_N[fmax(S, 'course')]} 本まで。</p>`);
+  setHTML($('liftList'), S.lifts.map(l => {
+    const T = LIFT_TYPES[l.type], sp = liftSpec(l), age = l.age | 0, st = l.cons ? ['off', `工事中（あと ${l.down} 日）`] : l.down > 0 ? ['down', `故障中（あと ${l.down} 日）`] : l.on ? ['on', '運転中'] : ['off', '停止中'], back = -Math.round(liftCost(l.type, l.mk) * dfOf(S).rem), M = lmk(l), up = liftUp(S, l);
+    return `<div class="card lift l2"><div class="lift-h"><span class="lno num">${l.id}</span><div class="nm"><b>${esc(T.name)}</b><small>${M.mk} ${M.model}</small></div><span class="st ${st[0]}">${st[1]}</span></div>
+      ${barRow('毎時の輸送', T.hourly * M.cap * SPD[l.spd].cap, MH, `${nf(Math.round(T.hourly * M.cap * SPD[l.spd].cap))} 人`)}${barRow('築年数', age, 40, `${age} 年`, age >= 20 ? 'bad' : age > 10 ? 'warn' : '')}${barRow('故障のしやすさ', M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004, 3, `×${(M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004).toFixed(2)}`, M.bm * liftAgeF(l) > 1.5 ? 'bad' : '')}
+      <div class="lift-c"><div class="seg adv" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-lift="${l.id}" data-do="spd" data-v="${i}" aria-pressed="${l.spd === i}" title="${esc(x.txt)}">${x.n}</button>`).join('')}</div><button class="btn small" type="button" data-lift="${l.id}" data-do="toggle">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-lift="${l.id}" data-do="rpl" ${l.cons ? 'disabled' : ''}>更新・架け替え</button></div>
+      <details class="more"><summary>くわしく・撤去など</summary>${age > 10 ? `<p class="hint">老朽化で故障しやすさ ×${liftAgeF(l).toFixed(2)}。</p>` : ''}${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}<div class="spec adv">${mkStats(M)}</div>${liftFacts(T, M, hr, up, sp.nominal)}<p class="hint">${T.desc}${M.note}</p><p class="hint adv">${SPD[l.spd].n}：${SPD[l.spd].txt}</p>
+      <div class="lift-c"><button class="btn small" type="button" data-lift="${l.id}" data-do="route" ${l.cons ? 'disabled' : ''}>ルートを引き直す</button><button class="btn small" type="button" data-lift="${l.id}" data-do="remove" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 ${back >= 0 ? '払戻' : '費用'} ${nf(Math.abs(back))} 万円</button></div></details></div>`;
+  }).join(''));
+  const MC = Math.max(...LIFT_ORDER.map(k => liftCost(k, 0)));
+  setHTML($('liftNew'), LIFT_ORDER.map(k => {
+    const T = LIFT_TYPES[k], full = S.lifts.length >= liftMax(S), A = LIFT_MAKERS[k], mi = Math.min(newMk[k] | 0, A.length - 1), M = A[mi], cost = liftCost(k, mi), locked = !!(LIFT_REQ[k] && !techOn(S, LIFT_REQ[k])), poor = S.money < cost * 0.7;
+    return `<div class="card lift l2"><div class="lift-h"><div class="nm"><b>${T.name}</b><small>${T.seats}</small></div><span class="num pr">${nf(cost)} 万円</span></div>
+      <div class="seg wide mkseg adv${A.length >= 4 ? ' n4' : ''}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-mkp="${k}" data-v="${n}" aria-pressed="${n === mi}">${x.mk}<small>${x.model}</small></button>`).join('')}</div>
+      ${barRow('毎時の輸送', T.hourly * M.cap, MH, `${nf(Math.round(T.hourly * M.cap))} 人`)}${barRow('建設費', cost, MC, `${nf(cost)} 万円`)}${barRow('故障のしやすさ', M.bm / 0.7, 3, `×${M.bm.toFixed(2)}`)}
+      ${M.used ? `<p class="hint"><b class="agew">中古・築 ${M.used} 年</b></p>` : ''}<button class="btn primary small" type="button" data-newlift="${k}" ${full || locked || poor ? 'disabled' : ''}>${locked ? '要研究：' + esc(techOf(LIFT_REQ[k]).name) : full ? '本数が上限です' : poor ? '資金が足りません' : '線を引いて新設する'}</button>
+      <details class="more"><summary>くわしく</summary>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}<div class="spec adv">${mkStats(M)}</div>${liftFacts(T, M, hr, T.up * M.um, T.hourly * M.cap * hr / RIDES)}<p class="hint">${T.desc}${M.note}</p></details></div>`;
+  }).join(''));
+}
 /* ===== v65 UI 再設計：いま決めること・運行状況・営業の見込み・朝の日報 =====
    見せ方はスキー場の運行状況ページ（リフト番号と運行中・混雑・運休、コースの難易度と雪面、山頂と山麓の気温）にならう。 */
 const V65 = { waits: {}, wt: 0, base: null, exp: null, lastTab: 'ops' };
@@ -6156,6 +6748,7 @@ function renderBoard() {
 function decideItems() {
   const out = [];
   if (decoOffer(S)) out.push({ tag: '営業', tc: 'acc', title: 'クリスマスと年末年始の催し', body: `ベースにイルミネーションとツリーを飾り、大みそかは年越しナイターとカウントダウン花火、元日は初滑りの振る舞い。12/15〜25 は客足 +3〜8 %・満足度 +2、大みそかのナイター客 1.8 倍（12/19 まで用意できます）。`, b: `用意する（${DECO_COST} 万円）`, a: 'deco:1', dis: S.money < DECO_COST });
+  { const k = skyKeyNight() && S.phase === 'season' ? skyOf(S, 0) : null; if (k) out.push({ tag: '今夜', tc: 'acc', title: `${SKYT[k.t].n}。今夜の段取りを決める`, body: `あすは${WX[k.w].n}の予報です。天気図からいつ降るかを読んで、圧雪の時刻を決めましょう。いまは「${S.np.g === 'crew' ? '担当に任せる' : SHIFT[S.np.g].n}」です。`, b: '天気図を読む', a: 'tab:sky', pri: true }); }
   // v96 故障の兆し
   S.lifts.filter(l => l.sign && !l.cons).forEach(l => { const x = signFix(S, l); if (!x) return;
     out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, l)}：${x.F.sg}`, body: `このままだと数日のうちに「${x.F.n}」で止まるおそれ。止まると修理の日数と費用が 3 割ほど増えます（4 回に 1 回は何も起きません）。前もって替えれば${x.days ? ` ${x.days} 日運休` : '夜間の作業で運休なし'}です。`, b: `部品を替える（${nf(x.c)} 万円）`, a: 'sign:' + l.id, dis: S.money < x.c, pri: true }); });
@@ -6231,6 +6824,7 @@ function nippoHTML(dlg) {
   return `<div class="np-top"><span class="np-k">日報</span><span class="np-d">${esc(l.label)}の営業　${esc(S.name)}</span></div>
     <h2 class="np-h">${kind}。${res}</h2>
     <div class="np-big">${big('来場', nf(l.V), '人', ex != null && l.open ? '見込みより ' + (l.V >= ex ? '+' : '−') + nf(Math.abs(Math.round(l.V - ex))) : esc(l.tag), ex != null && l.V >= ex ? 'up' : '')}${big('売上', nf(Math.round(l.revenue)), '万円', tot > 0 ? 'リフト券 ' + tk + ' %' : '—')}${big('利益', (pf >= 0 ? '+' : '−') + nf(Math.abs(pf)), '万円', '今季 ' + (sp >= 0 ? '' : '−') + nf(Math.abs(Math.round(sp))) + ' 万円', pf >= 0 ? 'up' : 'dn')}${big('評判', Math.round(S.rep), '', S.rep >= g.rep ? '目標に届いています' : '目標 ' + g.rep, S.rep >= g.rep ? 'up' : '')}</div>
+    ${nippoV2()}
     <div class="np-mid"><div>${mix ? '<div class="np-sh">売上の内訳</div>' + mix : ''}</div><div class="np-gb">${good.length ? `<div><div class="np-sh up">よかったこと</div>${good.map(x => `<p>${esc(x.txt)}</p>`).join('')}</div>` : ''}${bad.length ? `<div><div class="np-sh dn">困ったこと</div>${bad.map(x => `<p>${esc(x.txt)}</p>`).join('')}</div>` : ''}${!good.length && !bad.length ? '<p class="muted">大きな出来事はありませんでした。</p>' : ''}</div></div>
     ${lostHTML(l)}
     ${f && p ? `<div class="np-today"><span class="np-sh">${dlg ? 'きょう' : 'あす'}</span><div>${wxIcon(f.w, 22)}<b>${WX[f.w].n} ${tf(f.t)} ℃</b>　来場の見込み <b class="num">${nf(Math.round(p.V))}</b> 人<p>${tmsg}</p></div></div>` : ''}
@@ -6282,6 +6876,7 @@ function showSeasonEnd() {
   const r = S.result, msg = { S: '文句なしの大成功です。', A: '目標をすべて達成しました。', B: 'あと一歩。次のシーズンに期待。', C: '苦しいシーズンでした。', D: '立て直しが必要です。' }[r.rank];
   sheet.innerHTML = `<div class="eyebrow">第 ${r.season} シーズン 終了</div><h2>${esc(S.name)}の成績</h2>
     <div class="rankrow"><div class="rank" aria-label="評価 ${r.rank}">${r.rank}</div><div><b>${msg}</b><div class="hint">目標 ${r.met} / 3 を達成 ・ 開発ポイント +${r.rpGain || 0}</div></div></div>
+    ${S.chron.length ? chronPage(S.chron[S.chron.length - 1], true) + '<button class="btn small" type="button" data-act="postcard">この冬を絵はがきにする</button>' : ''}
     <div>${r.goals.map(g => `<div class="chk"><span>${g.label}</span><span class="${g.ok ? 'ok' : 'ng'}">${g.id === 'profit' ? fmtM(g.now) + ' / ' + fmtM(g.target) : g.id === 'rep' ? Math.round(g.now) + ' / ' + g.target : nf(g.now) + ' / ' + nf(g.target)} ${g.ok ? '達成' : '未達'}</span></div>`).join('')}</div>
     <table class="tbl"><tbody>
       <tr><td>売上</td><td>${fmtM(r.revenue)}</td></tr><tr><td>営業費用</td><td>${fmtM(r.cost)}</td></tr>
@@ -6443,7 +7038,7 @@ function renderKarte() {
   const scn = isScn() ? scnOf(pickMode.slice(4)) : null, L = LOCS[scn ? scn.loc : pickLoc];
   const rows = LMET.map(m => `<div class="kr"><span>${m[0]}</span>${m[1](L)}</div>`).join('');
   $('karte').innerHTML = `<div class="k-h"><b>${scn ? esc(scn.name) : L.area}</b><span>${scn ? `${L.name}・${scn.seasons} シーズン` : L.tag}</span></div>
-    <div class="k-m">${rows}</div>
+    ${scn ? '' : `<p class="k-d">${L.desc}</p><p class="k-d sk">${seaSide({ loc: pickLoc }) ? '雪を運ぶのは、冬型の気圧配置' : '雪を運ぶのは南岸低気圧。冬型の日は晴れます'}</p>`}<div class="k-m">${rows}</div>
     <div class="k-c"><span>初期資金</span><b>${scn ? '約' : ''}<span class="num">${nf(initMoney(L, scn))}</span> 万円</b></div>
     ${scn ? `<ul class="k-g">${scn.goals.map(g => `<li>${esc(g.label)}</li>`).join('')}</ul>` : pickMode === 'rescue' ? '<p class="k-n">借入 7,000 万円・築 30 年の索道つき</p>' : ''}`;
   $('goBtn').textContent = scn ? 'このお題ではじめる' : '開業準備にとりかかる';
@@ -6471,14 +7066,28 @@ function renderStart() {
   $('newBox').hidden = m === 'scn'; $('scnBox').hidden = m !== 'scn';
   document.querySelectorAll('.loc').forEach(x => x.setAttribute('aria-checked', String(x.dataset.loc === pickLoc)));
   if (m === 'scn') buildScns();
-  refreshInit();
+  buildJmap(); refreshInit();
 }
 function buildRidge() {
   const n = 28, pts = []; let y = 30, v = 0;
   for (let i = 0; i <= n; i++) { v = v * 0.55 + (Math.random() - 0.5) * 22; y = Math.max(8, Math.min(50, y * 0.8 + 30 * 0.2 + v)); pts.push((i / n * 400).toFixed(1) + ',' + y.toFixed(1)); }
   $('stRidgeL').setAttribute('points', pts.join(' '));
 }
-function showStart() { buildScns(); buildStart(); buildRidge(); renderStart(); renderTrialNote(); $('start').hidden = false; }
+/* Ver2 日本地図から立地を選ぶ。信越は近くに固まっているので、右に拡大図 */
+function buildJmap() {
+  const pin = (k, x, y, lx, ly, a) => { const L = LOCS[k], on = k === pickLoc; return `<g class="jp${on ? ' on' : ''}" data-loc="${k}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${L.area}：${L.tag}"><path d="M${x} ${y}L${x + lx * 0.82} ${y + ly * 0.82}" class="jl"/><circle cx="${x}" cy="${y}" r="${on ? 7 : 5}"/><text x="${x + lx}" y="${y + ly + 5}" text-anchor="${a || 'start'}">${L.area}</text><rect x="${a === 'end' ? x + lx - 74 : x + Math.min(0, lx) - 8}" y="${y + Math.min(0, ly) - 13}" width="92" height="${26 + Math.abs(ly)}" class="jh"/></g>`; };
+  const B = k => coastB(SITE[k][0], SITE[k][1]), z = 6, c0 = coastB(138.33, 36.66), Z = k => { const p = B(k); return [430 + (p[0] - c0[0]) * z + 145, 290 + (p[1] - c0[1]) * z]; }, zl = { nagano: [-14, -30, 'end'], ng_hakuba: [14, 14], ng_shiga: [16, 6], ng_karui: [-14, 0, 'end'], niigata: [-2, 24], ni_myoko: [-12, 12, 'end'], ni_tsunan: [-30, -28] }, ml = { hokkaido: [-14, 8, 'end'], hk_furano: [14, 12], hk_sapporo: [-10, -20, 'end'], yg_zao: [16, 0] };
+  const tl = [c0[0] - 145 / z, c0[1] - 150 / z], bw = 290 / z, bh = 300 / z;
+  $('jmap').innerHTML = `<svg viewBox="60 40 672 470" role="radiogroup" aria-label="立地を地図から選ぶ"><defs><clipPath id="jzc"><rect x="430" y="140" width="290" height="300"/></clipPath></defs><path d="${COAST_B.d}" class="jc"/><rect x="${tl[0]}" y="${tl[1]}" width="${bw}" height="${bh}" class="jb"/><path d="M${tl[0] + bw} ${tl[1]}L430 140M${tl[0] + bw} ${tl[1] + bh}L430 440" class="jb"/><g clip-path="url(#jzc)"><rect x="430" y="140" width="290" height="300" class="js"/><path d="${COAST_B.d}" class="jc" transform="translate(${575 - c0[0] * z} ${290 - c0[1] * z}) scale(${z})" vector-effect="non-scaling-stroke"/></g><rect x="430" y="140" width="290" height="300" class="jf"/><text x="440" y="160" class="jt">信越（拡大）</text>
+    ${Object.keys(ml).map(k => pin(k, ...B(k), ...ml[k])).join('')}${Object.keys(zl).map(k => pin(k, ...Z(k), ...zl[k])).join('')}</svg>`;
+}
+{ const pick = k => { pickLoc = k; sfx('tap'); renderStart(); const q = document.querySelector(`#jmap [data-loc="${k}"]`); if (q) q.focus({ preventScroll: true }); };
+  $('jmap').addEventListener('click', e => { const g = e.target.closest('[data-loc]'); if (g) pick(g.dataset.loc); });
+  $('jmap').addEventListener('keydown', e => { const ks = Object.keys(LOCS), i = ks.indexOf(pickLoc), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); pick(ks[(i + d + ks.length) % ks.length]); }); }
+/* 開始画面のうしろで動いている見本のスキー場（保存はしない） */
+function demoState() { try { const d = newState('nagano', '見本', 'normal', 'normal'); d.demo = 1; Object.assign(d.lv, { course: 5, lodge: 2, restaurant: 3, snowgun: 2, groomer: 3, parking: 3, school: 2, lights: 2, onsen: 1 }); d.lifts = [{ id: 1, type: 'quad', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 2 }, { id: 2, type: 'pair', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 6 }, { id: 3, type: 'gondola', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 1 }]; d.nextLift = 4; d.money = 50000; startSeason(d); for (let i = 0; i < 46; i++) { advanceDay(d); d.pendingEvent = null; d.phase = 'season'; } d.forecast[0] = { w: 'fine', t: -6 }; d.last.w = 'fine'; d.last.open = true; d.log = []; d.demo = 1; return d; } catch (e) { return null; } }
+function heroPaint() { const h = $('stScene'); if (!h || !h.clientWidth || !cv.width) return; const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(h.clientWidth * k), q = Math.round(h.clientHeight * k); if (h.width !== w || h.height !== q) { h.width = w; h.height = q; } const x = h.getContext('2d'), sc = Math.max(w / cv.width, q / cv.height), sw = w / sc, sh = q / sc; x.drawImage(cv, (cv.width - sw) / 2, Math.max(0, (cv.height - sh) * 0.62), sw, sh, 0, 0, w, q); }
+function showStart() { if (!S || !S.lifts || !S.log || !S.log.length || S.demo) { const d = demoState(); if (d) { S = d; skiers = []; playing = false; renderAll(); } } buildScns(); buildStart(); buildRidge(); renderStart(); renderTrialNote(); $('start').hidden = false; }
 
 /* ================= 進行 ================= */
 function advance() {
@@ -6631,6 +7240,8 @@ sheet.addEventListener('click', e => {
   else if (a === 'io-load') { try { const o = parseSave($('ioIn').value); S = o; skiers = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } closeModal(); $('start').hidden = true; playing = false; tab = 'ops'; syncTabs(); renderAll(); toast('セーブを読み込みました'); if (S.pendingEvent) showEvent(); } catch (er) { showSaveIO('読み込めませんでした。書き出した文字列かファイルを確認してください。'); } }
   else if (a === 'away') { runAway(+b.dataset.n); }
   else if (a === 'nippo-go') { closeModal(); resume = false; advance(); if (!modalOpen() && S.phase === 'season') setPlaying(true); }
+  else if (a === 'postcard') { postcard(); }
+  else if (a === 'postback') { showSeasonEnd(); }
   else if (a === 'nippo-log') { closeModal(); resume = false; tab = 'log'; subSel.log = 'b'; syncTabs(); renderTab(); toast('「翌朝へ」で次の日に進みます'); }
   else if (a === 'nippo-tog' || a === 'nippo-menu') { try { localStorage.setItem('gelande-nippo', nippoOn() ? '0' : '1'); } catch (er) { } if (a === 'nippo-menu') showMenu(false); else { b.setAttribute('aria-pressed', String(nippoOn())); b.textContent = '毎朝この日報を出す：' + (nippoOn() ? '入' : '切'); } }
   else if (a === 'close') closeModal();
@@ -6841,7 +7452,8 @@ const BX_MQ = window.matchMedia('(min-width: 1100px)');
 function bxOn() { return BX_MQ.matches && !ciOn(); }
 let winClosed = false; try { winClosed = localStorage.getItem('gelande-win') === '0'; } catch (e) { }
 const IB_HOME = $('itemBox').parentNode;
-function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
+const WINW = { sky: 820, fac: 820, lift: 820, crs: 560, rent: 560, mgmt: 560, log: 640, biz: 440 };   // Ver2 道具ごとの窓の幅
+function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; $('app').style.setProperty('--ww', (WINW[gt] || 400) + 'px'); const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
 function bxWin(open) { if (open != null) { winClosed = !open; try { localStorage.setItem('gelande-win', open ? '1' : '0'); } catch (e) { } } $('app').classList.toggle('wclosed', bxOn() && winClosed); bxHead(); }
 function bxApply() {
   const on = bxOn(), ib = $('itemBox'), sw = document.querySelector('.scene-wrap'); $('app').classList.toggle('bx', on);
@@ -6885,6 +7497,7 @@ S = newState('nagano', 'ましろ高原スキー場');
 S.log = [];
 window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION,
   decideItems, showNippo, closeModal, renderAll, startSeason, advanceDay, resolveEvent, setTab: t => { tab = t; syncTabs(); renderTab(); }, stop: () => setPlaying(false) };  // v95 画面確認用
+V2F.hands = true;
 buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
@@ -6894,7 +7507,9 @@ function frame(now) {
     acc += dt * 1000;
     while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }
   }
-  drawScene(dt, clock);
+  if (playing && S && S.phase === 'season' && !modalOpen()) { const h = slowHour(), kd = S.season + ':' + S.day; if (h != null && h >= 17.2 && h < 21 && speed > 5 && SKV.asked !== kd && skyKeyNight()) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('山場の夜です。段取りを決めたら再生してください'); } }
+  if (!$('start').hidden) { const g0 = g3on; g3on = false; drawScene(dt, clock); g3on = g0; heroPaint(); } else drawScene(dt, clock);
+  if (S && tab === 'sky' && now - (SKV.pt || 0) > 120) { SKV.pt = now; if (SKV.t == null) skyPaint(); }
   if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }
   if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); if (ITEM && DASH_MQ.matches) renderItemBox(); }
   if (S && now - (V65.ht || 0) > 300) { V65.ht = now; liveHUD(); }
@@ -7149,7 +7764,7 @@ function build() {
   R.dome = new THREE.Mesh(new THREE.SphereGeometry(14000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { nightK: { value: 0 }, moonDir: { value: new THREE.Vector3(-0.4, 0.55, -0.73).normalize() }, zen: { value: new THREE.Color(0x3f7fc8) }, hor: { value: new THREE.Color(0xcfe2f2) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0xfff4d8) }, sunK: { value: 1 } },
     vertexShader: 'varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
-    fragmentShader: 'uniform float nightK; uniform vec3 moonDir; float hs(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } uniform vec3 zen; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunK; varying vec3 vd; void main(){ float h = clamp(vd.y, -0.2, 1.0); vec3 c = mix(hor, zen, pow(max(h, 0.0), 0.55)); float s = max(dot(normalize(vd), normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.35) * sunK; if (nightK > 0.0) { vec3 q = floor(normalize(vd) * 420.0); float r = hs(q); float st = step(0.9975, r) * (0.5 + 0.5 * hs(q + 7.0)) * smoothstep(0.02, 0.25, vd.y); c += vec3(0.9, 0.95, 1.0) * st * 1.4 * nightK; float m = dot(normalize(vd), moonDir); c += vec3(0.95, 0.97, 1.0) * (smoothstep(0.9993, 0.9996, m) * 1.6 + pow(max(m, 0.0), 60.0) * 0.18) * nightK; } gl_FragColor = vec4(c, 1.0); }' }));
+    fragmentShader: 'uniform float nightK; uniform vec3 moonDir; float hs(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } uniform vec3 zen; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunK; varying vec3 vd; void main(){ float h = clamp(vd.y, -0.2, 1.0); vec3 c = mix(hor, zen, pow(max(h, 0.0), 0.42)); float s = max(dot(normalize(vd), normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.35) * sunK; if (nightK > 0.0) { vec3 q = floor(normalize(vd) * 420.0); float r = hs(q); float st = step(0.9975, r) * (0.5 + 0.5 * hs(q + 7.0)) * smoothstep(0.02, 0.25, vd.y); c += vec3(0.9, 0.95, 1.0) * st * 1.4 * nightK; float m = dot(normalize(vd), moonDir); c += vec3(0.95, 0.97, 1.0) * (smoothstep(0.9993, 0.9996, m) * 1.6 + pow(max(m, 0.0), 60.0) * 0.18) * nightK; } gl_FragColor = vec4(c, 1.0); }' }));
   R.dome.renderOrder = -10; R.dome.frustumCulled = false; scene.add(R.dome);
   R.hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4d5a66, 0.9); scene.add(R.hemi);
   const sun = new THREE.DirectionalLight(0xfff2de, 3); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 800, bottom: -800, near: 10, far: 4000 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun, sun.target); sun.target.position.set(0, 100, -100); R.sun = sun;
@@ -7157,7 +7772,7 @@ function build() {
   // 写真に近づける色調整：彩度を落とし、影を青く・明るい所をわずかに暖かく、白飛びを抑え、細かな粒子と周辺減光
   R.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: 0.78 }, t: { value: 0 }, warm: { value: 0.0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat; uniform float t; uniform float warm; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); } void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(0.299,0.587,0.114)); c = mix(vec3(l), c, sat); c = mix(c, c * vec3(0.93,0.97,1.06), (1.0 - smoothstep(0.15, 0.6, l)) * 0.6); c = mix(c, c * vec3(1.03 + warm,1.0,0.96 - warm * 0.5), smoothstep(0.55, 0.95, l) * 0.5); c = c * 0.94 + 0.025; c = 1.0 - (1.0 - c) * (1.0 - c * 0.04); vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * 0.45; c += (h(vUv * 900.0) - 0.5) * 0.028; gl_FragColor = vec4(c, 1.0); }' });
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat; uniform float t; uniform float warm; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); } void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(0.299,0.587,0.114)); c = mix(vec3(l), c, sat); c = mix(c, c * vec3(0.93,0.97,1.06), (1.0 - smoothstep(0.15, 0.6, l)) * 0.6); c = mix(c, c * vec3(1.01 + warm,1.0,0.99 - warm * 0.5), smoothstep(0.55, 0.95, l) * 0.5); c = c * 0.98 + 0.008; c = 1.0 - (1.0 - c) * (1.0 - c * 0.04); vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * 0.45; c += (h(vUv * 900.0) - 0.5) * 0.028; gl_FragColor = vec4(c, 1.0); }' });
   R.composer.addPass(R.grade);
   R.steel = new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.45, metalness: 0.7 }); R.dark = new THREE.MeshStandardMaterial({ color: 0x2b3238, roughness: 0.6, metalness: 0.5 });
   R.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd590, emissiveIntensity: 0 }); R.winMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: winTex(), emissive: 0xffc870, emissiveIntensity: 0, roughness: 0.12, metalness: 0.35 });
@@ -8138,18 +8753,22 @@ function buildFlakes() { const n = 9000, g = new THREE.BufferGeometry(), a = new
   R.flakes = new THREE.Points(g, fm); R.flakes.frustumCulled = false; R.flakes.visible = false; R.scene.add(R.flakes); }
 
 /* ---------- 時刻・天気・季節 ---------- */
+// Ver2 光の移り変わりをなめらかに：目標の値を決めて（applyEnv）、毎フレーム少しずつ近づける
+function envRefs() { const U = R.dome.material.uniforms; return { c: [R.sun.color, R.hemi.color, R.hemi.groundColor, R.scene.fog.color, U.zen.value, U.hor.value, U.sunCol.value], n: [[R.sun, 'intensity'], [R.hemi, 'intensity'], [R.renderer, 'toneMappingExposure'], [R.scene.fog, 'near'], [R.scene.fog, 'far'], [R.bloom, 'strength'], [U.sunK, 'value'], [U.nightK, 'value'], [R.grade.uniforms.sat, 'value']] }; }
+function applyEnvSoft(st, now) { const E = envRefs(), c0 = E.c.map(x => x.clone()), n0 = E.n.map(([o, k]) => o[k]); applyEnv(st, now); const first = !R.evT; R.evT = { c: E.c.map(x => x.clone()), n: E.n.map(([o, k]) => o[k]) }; if (first || window.__setDayF && window.__noEase) return; E.c.forEach((x, i) => x.copy(c0[i])); E.n.forEach(([o, k], i) => { o[k] = n0[i]; }); }
+function easeEnv(dt) { if (!R.evT) return; const E = envRefs(), f = 1 - Math.exp(-dt * 3); E.c.forEach((x, i) => x.lerp(R.evT.c[i], f)); E.n.forEach(([o, k], i) => { o[k] += (R.evT.n[i] - o[k]) * f; }); }
 function applyEnv(st, now) {
   const h = st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = window.__W3 || st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
   const k = clamp((h - 6) / 12, 0, 1), elev = night ? -14 : Math.max(2.5, Math.sin(k * Math.PI) * 38), az = lerp(80, -80, k) + ({ S: 0, E: -90, W: 90, N: 180 }[regOf().face] || 0);
   const sv = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az)); R.sky.material.uniforms.sunPosition.value.copy(sv);
   if (R.cloudMat) { const cn = w === 'clear' ? 0 : w === 'fine' ? 0.3 : over ? 0.85 : 0.5; R.clouds.forEach((s, i) => { s.visible = i / R.clouds.length < cn; }); R.cloudMat.color.setHex(night ? 0x2a3448 : dusk ? 0xffc8a8 : over ? 0xb8c2cc : 0xffffff); R.cloudMat.opacity = over ? 1 : 0.85; }
   R.sky.material.uniforms.turbidity.value = over ? 12 : dusk ? 6 : 3; R.sky.material.uniforms.rayleigh.value = night ? 0.15 : over ? 3 : dusk ? 2.4 : 2.2; if (!over && !dusk && !night) R.sky.material.uniforms.turbidity.value = 1.8; R.sky.visible = false; { const U = R.dome.material.uniforms; U.sunDir.value.copy(sv); U.sunK.value = night || over ? 0 : dusk ? 0.8 : 1;
-    U.zen.value.setHex(night ? 0x060b18 : over ? (w === 'blizzard' ? 0x9aa4ae : 0x8a98a6) : dusk ? 0x3a5a8c : 0x2f6fbf); U.hor.value.setHex(night ? 0x16203a : over ? 0xc6ced6 : dusk ? 0xf0b28a : st.summer ? 0xbcd8ee : 0xd2e4f4); U.sunCol.value.setHex(dusk ? 0xffb070 : 0xfff2d0); U.nightK.value = night && !over ? 1 : night ? 0.15 : 0; }
+    U.zen.value.setHex(!night && !over && !dusk ? 0x1f62bd : night ? 0x060b18 : over ? (w === 'blizzard' ? 0xb4bdc6 : 0xa9b5c0) : dusk ? 0x3a5a8c : 0x2f6fbf); U.hor.value.setHex(night ? 0x16203a : over ? 0xdbe2e8 : dusk ? (h < 12 ? 0xf6b9ab : 0xf2ac7c) : st.summer ? 0xbcd8ee : 0x9cc4ee); U.sunCol.value.setHex(dusk ? 0xffb070 : 0xfff2d0); U.nightK.value = night && !over ? 1 : night ? 0.15 : 0; }
   if (night) R.sun.position.set(-700, 1000, 500); else R.sun.position.copy(sv.clone().multiplyScalar(1800).add(new THREE.Vector3(0, 0, -100)));
-  R.sun.color.setHex(night ? 0x9db4ff : dusk ? 0xffc79e : 0xfff2de); R.sun.intensity = night ? 0.3 : over ? 0.8 : dusk ? 1.6 : 3.1;
-  R.hemi.color.setHex(night ? 0x2a3b66 : dusk ? 0x9fb4d8 : 0xcfe6ff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x4a5a3a : 0x4d5a66); R.hemi.intensity = night ? 0.5 : over ? 1.6 : 0.9;
-  const fogC = night ? 0x0d1628 : dusk ? 0xc8a8a0 : over ? 0xc5ced6 : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); if (R.farMat) { const FU = R.farMat.userData.U, RGs = regOf(); FU.uHaze.value.setHex(fogC); FU.uSummer.value = st.summer ? 1 : 0; FU.uAutumn.value = st.autumn || 0; FU.uSnowA.value = st.summer ? 0 : clamp(st.sA * 1.4, 0.25, 1); FU.uSnowL.value = (RGs.far.snow + 380 + (st.summer ? 0 : (1 - clamp(st.sA, 0, 1)) * 220)) * 0.7; FU.uHazeK.value = night ? 0.85 : over ? 1.25 : 1; } R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 1100; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2600 : 9500;
-  R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.85 : dusk ? 0.7 : over ? 0.75 : 0.62;
+  const dawn = dusk && h < 12; R.sun.color.setHex(night ? 0x9db4ff : dawn ? 0xffa58c : dusk ? 0xffb887 : 0xfff2de); R.sun.intensity = night ? 0.3 : over ? 1.25 : dusk ? 2.1 : 3.1;
+  R.hemi.color.setHex(night ? 0x2a3b66 : over ? 0xeaf0f6 : dusk ? 0xa9b8dc : 0xcfe6ff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x4a5a3a : over ? 0xa3afb9 : 0x66747f); R.hemi.intensity = night ? 0.5 : over ? 2.05 : 1.0;  // Ver2 雪面の照り返しで、曇りや雪の日も雪が灰色に沈まないように
+  const fogC = night ? 0x0d1628 : over ? 0xd9e0e6 : dusk ? (h < 12 ? 0xd8b4b0 : 0xd3ac9a) : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); if (R.farMat) { const FU = R.farMat.userData.U, RGs = regOf(); FU.uHaze.value.setHex(fogC); FU.uSummer.value = st.summer ? 1 : 0; FU.uAutumn.value = st.autumn || 0; FU.uSnowA.value = st.summer ? 0 : clamp(st.sA * 1.4, 0.25, 1); FU.uSnowL.value = (RGs.far.snow + 380 + (st.summer ? 0 : (1 - clamp(st.sA, 0, 1)) * 220)) * 0.7; FU.uHazeK.value = night ? 0.85 : over ? 1.25 : 1; } R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 1100; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2600 : 9500;
+  R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.85 : over ? 0.95 : dusk ? 0.8 : 0.9; R.grade.uniforms.sat.value = night ? 0.85 : over ? 0.88 : dusk ? 0.95 : 1.12;  // Ver2 快晴の日は、冬の濃い青空と白い雪に
   const lit = night || dusk, lightsOn = night && G.S.lv.lights > 0 && h < 21.5 && h > 6; R.bloom.strength = night ? 0.8 : dusk ? 0.3 : 0;
   R.winMat.emissiveIntensity = lit ? 2.2 : 0; if (R.cityMat) R.cityMat.emissiveIntensity = night ? 0.9 : dusk ? 0.35 : 0; if (R.plainMat && R.plainTex) { if (R.plainSummer !== !!st.summer) { R.plainSummer = !!st.summer; R.plainMat.map = st.summer ? R.plainTex.s : R.plainTex.w; R.plainMat.needsUpdate = true; if (R.plainCaps) R.plainCaps.visible = !st.summer; } R.plainMat.emissiveIntensity = night ? 1.5 : dusk ? 0.45 : 0; } if (R.stGlass) R.stGlass.emissiveIntensity = lit ? 0.9 : 0; (R.signs || []).concat(R.liftSigns || []).forEach(m => m.emissiveIntensity = lit ? 0.6 : 0);
   if (R.courseMat && !st.summer) { if (lightsOn) { R.courseMat.emissive.setHex(0xffe6c0); R.courseMat.emissiveIntensity = 0.16; } else { R.courseMat.emissive.setHex(0x1c2228); R.courseMat.emissiveIntensity = night ? 0.3 : 0.6; } }
@@ -8184,7 +8803,7 @@ function tick(now) {
   // 森は索道・コース・地形の作り直しが済んでから 1 回だけ
   if (!heavy && R.needForest) { heavy = true; R.needForest = false; try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); } }
   if (!R.ready) { if (heavy) return; R.ready = true; reveal(); }
-  if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnv(st, now); }
+  if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnvSoft(st, now); } easeEnv(rawDt);
   updLifts(now); updSel(now); updSummer(now); updDeco(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const U = R.flakeU, t = R.controls.target; U.uFall.value = (U.uFall.value + dt * R.fall) % 300; U.uWind.value = (U.uWind.value + dt * R.wind) % 700; U.uT.value = (now * 0.001) % 300; R.flakes.position.set(t.x, t.y - 80, t.z); }
   if (R.train) { R.train.position.x += dt * 140; if (R.train.position.x > 1900) R.train.position.x = -1900 - Math.random() * 3000; }

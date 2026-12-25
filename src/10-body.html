@@ -1,0 +1,206 @@
+<div id="app">
+  <div class="col-left">
+    <header>
+      <div class="titlebar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg></span>
+          <div class="names"><div id="resortName" class="resort"></div><div id="seasonLine" class="sub"></div></div>
+        </div>
+        <button class="btn small" id="menuBtn" type="button">メニュー</button>
+      </div>
+      <div class="hd-when" id="hdWhen"><span id="hdDate"></span><b class="num" id="hdClock"></b><span class="hd-wxi" id="hdWxI"></span></div>
+      <div class="hd-wx" id="hdWx"></div>
+      <div class="stats" role="group" aria-label="主な指標" tabindex="0">
+        <div class="tile t-money"><div class="k">資金</div><div class="v big" id="mMoney"></div><div class="d" id="mMoneyD"></div></div>
+        <div class="tile"><div class="k">来場</div><div class="v" id="mVis"></div><div class="d" id="mVisD"></div></div>
+        <div class="tile t-lift"><div class="k">リフト使用率</div><div class="v" id="mLift"></div><div class="d" id="mLiftD"></div></div>
+        <div class="tile t-rep"><div class="k">評判</div><div class="v"><span id="mRep"></span> <span class="stars" id="mStars"></span></div><div class="d" id="mRepD"></div></div>
+        <div class="tile t-snow"><div class="k">積雪</div><div class="v" id="mSnow"></div><div class="d" id="mSnowD"></div></div>
+        <div class="tile t-wx"><div class="k">天気</div><div class="v wx" id="mWx"></div><div class="d" id="mWxD"></div></div>
+      </div>
+      <div class="cstrip" id="courseStrip"></div>
+    </header>
+    <div class="scene-wrap" role="region" aria-label="ゲレンデの眺め">
+      <canvas id="scene" role="img" aria-label="ゲレンデの眺め。コース、リフト、滑る人々が見える"></canvas>
+      <div class="badge l" id="bDate"></div>
+      <div class="badge r" id="bState"></div>
+      <div class="badge clk" id="bClock" hidden></div>
+      <div class="scene-msg" id="sceneMsg" hidden></div>
+      <div class="bx-news" id="bxNews" aria-label="いま決めること" hidden></div>
+      <button class="zbtn pbtn" id="pinBtn" type="button" aria-pressed="false" aria-label="施設・索道のピンを表示">ピン</button>
+      <button class="zbtn" id="zoomBtn" type="button" aria-label="ゲレンデを拡大表示">拡大</button>
+      <button class="zbtn g3b" id="g3Btn" type="button" aria-pressed="false" hidden>3Dで表示</button>
+    </div>
+    <div class="controls">
+      <button id="startBtn" class="btn primary wide" type="button" hidden></button>
+      <div id="playGroup" class="play" hidden>
+        <button id="playBtn" class="btn primary" type="button">再生</button>
+        <div class="seg" role="group" aria-label="進行の速さ（×1 は 1 日 5 分）">
+          <button type="button" data-speed="300" aria-pressed="false" title="1 日 5 分" aria-label="×1（1 日 5 分）">×1</button>
+          <button type="button" data-speed="60" aria-pressed="false" title="1 日 1 分" aria-label="×5（1 日 1 分）">×5</button>
+                    <button type="button" data-speed="15" aria-pressed="true" title="1 日 15 秒" aria-label="×20（1 日 15 秒）">×20</button>
+                    <button type="button" data-speed="5" aria-pressed="false" title="1 日 5 秒" aria-label="×60（1 日 5 秒）">×60</button>
+        </div>
+        <button id="nextBtn" class="btn grow" type="button" aria-label="翌朝まで進める"><svg class="nx-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span class="nx-t">翌朝へ</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <section class="dash" id="dash" aria-label="経営の状況" hidden></section>
+    <nav aria-label="操作メニュー" style="display:contents"><div class="tabs" role="tablist" aria-label="操作パネル">
+      <button type="button" role="tab" data-tab="ops" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg></span><span class="tl">現場</span></button>
+      <button type="button" role="tab" data-tab="sky" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7c4-3 7 3 11 0s5-1 7-2M3 12.5c4-3 7 3 11 0s5-1 7-2M3 18c4-3 7 3 11 0s5-1 7-2"/></svg></span><span class="tl">空</span></button>
+      <button type="button" role="tab" data-tab="lift" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L21 6"/><path d="M12.4 12.6v3M10 15.6h5v2.8h-5z"/></svg></span><span class="tl">索道</span></button>
+      <button type="button" role="tab" data-tab="crs" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c8 3-6 8 2 12s4 6 4 6"/></svg></span><span class="tl">コース</span></button>
+      <button type="button" role="tab" data-tab="fac" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/></svg></span><span class="tl">施設</span></button>
+      <button type="button" role="tab" data-tab="rent" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21L17 3M10 21L22 4"/></svg></span><span class="tl">レンタル</span></button>
+      <button type="button" role="tab" data-tab="gr" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></span><span class="tl">夏の事業</span></button>
+      <button type="button" role="tab" data-tab="biz" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h16v9H4z"/><path d="M8 7.5V5.5h8v2M9 12h6"/></svg></span><span class="tl">営業</span></button>
+      <button type="button" role="tab" data-tab="mgmt" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg></span><span class="tl">経営</span></button>
+      <button type="button" role="tab" data-tab="fin" aria-selected="false" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20.5V13M12 20.5V4.5M19 20.5V9"/></svg></span><span class="tl">収支</span></button>
+      <button type="button" role="tab" data-tab="log" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg></span><span class="tl">記録</span></button>
+    </div></nav>
+    <div class="whead" id="wHead"><span class="wi" id="wIc" aria-hidden="true"></span><b id="wT"></b><button type="button" class="wx" id="wX" aria-label="窓を閉じる"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button type="button" class="grip" id="grip" aria-label="パネルの高さを切り替える"><i></i></button>
+    <div class="ci-hud" id="ciHud"><button class="ci-pill ci-co" id="ciCo" type="button" aria-label="メニューを開く"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg></span><span class="tx"><small id="ciName"></small><b id="ciMoney"></b></span></button><div class="ci-pill ci-dt"><small id="ciDate"></small><span class="r"><span id="ciWx"></span><b id="ciClock"></b></span></div></div>
+    <button class="ci-news" id="ciNews" type="button" hidden></button>
+    <button class="ci-menu" id="ciMenu" type="button" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>メニュー<b class="ci-bdg" id="ciBdg" hidden></b></button>
+    <div class="ci-head" id="ciHead"><div class="ci-top"><span class="mk" aria-hidden="true" id="ciHM"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l7-12 4 6 3-4 6 10z"/></svg></span><div class="ci-t"><b id="ciHT"></b><small id="ciHS"></small></div><button class="ci-x" id="ciX" type="button">地図へ</button></div><canvas id="ciVis" hidden></canvas></div>
+    <main class="panel" id="panel" tabindex="0" aria-label="運営パネル">
+      <section class="pane on" id="tab-ops" role="tabpanel">
+        <section class="itm" id="itemBox" aria-live="polite" hidden></section>
+        <section class="dec" aria-labelledby="decH">
+          <div class="bh"><h3 id="decH">いま決めること</h3><b class="num cnt" id="decN"></b><span class="sp"></span><span class="bsm" id="decSub">時間は進んだまま</span></div>
+          <div id="decide"></div>
+          <div class="card guide" id="guide" hidden></div>
+        </section>
+        <section class="board" aria-labelledby="brdH">
+          <div class="bh rule"><h3 id="brdH">運行状況</h3><span class="sp"></span><span class="bsm num" id="brdUpd"></span></div>
+          <div id="board"></div>
+        </section>
+        <section class="fcbox" aria-labelledby="fcH">
+          <div class="bh rule"><h3 id="fcH">天気予報</h3></div>
+          <div class="fc" id="fc"></div>
+        </section>
+        <div hidden><div class="kpis" id="kpis"></div><div class="card todo" id="todo"></div><h3 class="h" id="tmrH" hidden>明日の見込み</h3><div class="card" id="tmr" hidden></div></div>
+      </section>
+
+      <section class="pane" id="tab-sky" role="tabpanel" data-subs="a:今夜|b:答え合わせ|c:雪の断面|d:天気図帳"><div data-sub="a" id="skyA"></div><div data-sub="b" id="skyB"></div><div data-sub="c" id="skyC"></div><div data-sub="d" id="skyD"></div></section>
+
+      <section class="pane" id="tab-biz" role="tabpanel" data-subs="a:料金|b:営業|c:施策" data-subs-s="b:夏の施策">
+        <div data-sub="a"><div class="w-only"><div class="card advbar" id="advBar" hidden><span id="advTxt"></span><button class="btn small" id="advBtn" type="button"></button></div>
+        <div class="peek" id="bizPeek" hidden></div>
+        <div class="card prms" id="prmPrice"></div>
+        </div></div>
+        <div data-sub="b">
+        <div class="w-only"><div class="card prms" id="prmOps"></div></div>
+        <div class="s-only"><div class="card sinfo" id="gInfo"></div><h3 class="h">夏の施策</h3><div class="camps" id="gcamps"></div><div class="chips" id="gmods"></div></div>
+        </div>
+        <div data-sub="c"><div class="w-only">
+        <div class="camps" id="camps"></div>
+        <div class="chips" id="mods"></div><div id="tournBox"></div></div>
+        </div>
+      </section>
+
+      <section class="pane" id="tab-lift" role="tabpanel" data-subs="a:稼働中|b:新設">
+        <div id="workLift"></div>
+        <p class="hint s-only">夏は営業しないので、索道の更新工事や新設に最適な時期です。更新しても冬の運転に影響しません。</p>
+        <div data-sub="a"><div class="card" id="liftSum"></div>
+        <h3 class="h">いまの索道</h3>
+        <div class="stack" id="liftList"></div></div>
+        <div data-sub="b"><h3 class="h">新設できる索道</h3>
+        <div class="stack" id="liftNew"></div></div>
+      </section>
+
+      <section class="pane" id="tab-rent" role="tabpanel">
+        <div class="card" id="rentSum"></div>
+        <p class="hint easyonly">品ぞろえ・料金・整備は「おまかせ」です。在庫は来場者数に合わせて自動で補充されます（仕入れ代は毎日かかります）。</p>
+        <h3 class="h adv">品ぞろえと料金</h3>
+        <div class="stack adv" id="rentItems"></div>
+        <h3 class="h adv">整備方針</h3>
+        <div class="card adv" id="rentMaint"></div>
+        <h3 class="h">レンタルショップ</h3>
+        <div class="card" id="rentShop"></div>
+      </section>
+
+      <section class="pane" id="tab-gr" role="tabpanel">
+        <div class="card" id="grSum"></div>
+        <div class="stack" id="grList"></div>
+      </section>
+
+      <section class="pane" id="tab-crs" role="tabpanel">
+        <div id="workCrs"></div>
+        <p class="hint" id="crsHint"></p>
+        <div class="stack" id="crsList"></div>
+      </section>
+
+      <section class="pane" id="tab-fac" role="tabpanel">
+        <div id="workFac"></div>
+        <details class="more fh"><summary>投資のリスクについて</summary><p class="hint" id="facHint">施設は増強すると使えます。投資には、工事費の超過や効果が出るまでの遅れというリスクがあります。</p></details>
+        <div id="facs" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+
+      <section class="pane" id="tab-mgmt" role="tabpanel" data-subs="a:目標|b:広げる|c:研究|d:人と商品|e:会社|f:市場">
+        <div data-sub="a"><h3 class="h">今シーズンの目標</h3><div class="card" id="goals"></div></div>
+        <div data-sub="e"><h3 class="h">資金調達</h3>
+        <div class="card loan">
+          <div class="amt"><div class="k small muted" id="loanNote">借入残高（年 8%）</div><div class="num" id="debtOut" style="font-size:18px;font-weight:600"></div></div>
+          <button class="btn small" id="loanBtn" type="button">1,000 万円借りる</button>
+          <button class="btn small" id="repayBtn" type="button">1,000 万円返す</button>
+        </div></div>
+        <div id="mgmt"></div>
+      </section>
+
+      <section class="pane" id="tab-fin" role="tabpanel"></section>
+
+      <section class="pane" id="tab-log" role="tabpanel" data-subs="a:日報|e:打った手|f:常連帳|g:年史|b:収支|c:グラフ|d:声と出来事">
+        <div data-sub="a"><div id="nippoBox"></div></div>
+        <div data-sub="e" id="handBox"></div><div data-sub="f" id="regBox"></div><div data-sub="g" id="chronBox"></div>
+        <div class="cols" data-sub="b">
+          <div class="card"><h3 class="h" style="margin:0 0 6px">前日の収支</h3><div id="ledger"></div></div>
+          <div class="card"><h3 class="h" style="margin:0 0 6px">今シーズンの累計</h3><div id="season"></div></div>
+        </div>
+        <div data-sub="c">
+        <div class="card"><h3 class="h" style="margin:0 0 6px">日ごとの来場者</h3><div id="chartV"></div></div>
+        <div class="card"><h3 class="h" style="margin:0 0 6px">資金の推移</h3><div id="chartM"></div></div>
+        </div>
+        <div data-sub="d">
+        <div class="card" id="voices"></div>
+        <ul class="logs" id="logs"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<div class="start" id="start" role="region" aria-label="ゲームの開始" hidden>
+  <div class="st-hero"><canvas id="stScene" aria-hidden="true"></canvas><div class="st-ttl"><h1 class="ttl">ゲレンデ支配人</h1><p>天気図を読み、夜に仕込み、朝に答えが出る。小さなスキー場を育てる 121 日。</p></div></div>
+  <div class="stw">
+    <div class="st-head">
+      <svg class="st-ridge" id="stRidge" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><polyline id="stRidgeL" fill="none" stroke="currentColor" stroke-width="1.25" vector-effect="non-scaling-stroke"/></svg>
+      <p class="st-gen" id="genNote" hidden></p>
+      <p class="st-gen" id="trialNote" hidden></p>
+      <p class="st-lead">雪と天気と人の流れを読みながら、小さなスキー場を育てる。12 月 1 日の開幕から 3 月末までの 121 日間が、1 シーズンです。</p>
+      <button class="st-cont" id="contBtn" type="button" hidden><span>続きから遊ぶ</span><small id="contSub">前回のセーブデータ</small></button>
+      <div class="field"><label for="inName">スキー場の名前</label><input type="text" id="inName" maxlength="16" value="ましろ高原スキー場" autocomplete="off"></div>
+      <div class="field"><span class="lb" id="dfLb">難易度</span><div class="seg wide" id="diffs" role="group" aria-labelledby="dfLb"><button type="button" data-diff="easy" aria-pressed="false">やさしい</button><button type="button" data-diff="normal" aria-pressed="true">ふつう</button><button type="button" data-diff="hard" aria-pressed="false">むずかしい</button><button type="button" data-diff="real" aria-pressed="false">リアル</button></div><p class="hint" id="diffDesc">標準の難しさ。全項目を自分で調整（1 日券は「おまかせ」も可、平日割引も使える）。設備の維持費−20%。索道の検査・大規模改修（建設費の 10%）、設備への固定資産税 0.6%、国内客の緩やかな減少あり。設置 12 年のリフトから開始</p></div>
+    </div>
+    <div class="st-pick">
+      <div class="field"><span class="lb" id="mLb">はじめ方</span><div class="seg wide" id="modes" role="group" aria-labelledby="mLb"><button type="button" data-mode="normal" aria-pressed="true">新規開業</button><button type="button" data-mode="rescue" aria-pressed="false">再生</button><button type="button" data-mode="scn" aria-pressed="false">シナリオ</button></div><p class="hint" id="modeDesc"></p></div>
+      <div id="newBox"><div class="field"><span class="lb" id="locLb">立地を選ぶ</span><div class="jmap" id="jmap"></div><details class="more"><summary>11 か所を文章で比べる</summary><div class="locs" id="locs" role="radiogroup" aria-labelledby="locLb"></div></details></div></div>
+      <div id="scnBox" hidden><div class="field"><span class="lb" id="scLb">お題を選ぶ</span><div class="scns" id="scns" role="radiogroup" aria-labelledby="scLb"></div></div></div>
+      <div class="st-foot"><button class="btn small ghost" id="impBtn" type="button">セーブを読み込む</button><span class="hint">進行状況はこのブラウザに自動で保存されます。</span></div>
+    </div>
+    <div class="st-plan" aria-live="polite">
+      <div class="karte" id="karte"></div>
+      <button class="btn primary wide" id="goBtn" type="button">開業準備にとりかかる</button>
+    </div>
+  </div>
+</div>
+
+<div class="zoomwrap" id="zoom" role="dialog" aria-modal="true" aria-label="ゲレンデの拡大表示" hidden><div class="zoomin"><canvas id="scene2" role="img" tabindex="0" aria-label="ゲレンデの拡大表示。矢印キーで移動、プラスとマイナスで拡大縮小、ダブルクリックで寄る、Escで閉じる"></canvas><div class="zbar" id="zbarView"><span class="muted small" id="zHelp">ドラッグで移動、2 本指・ホイールで拡大縮小。タップで詳細</span><span class="zdb"><button class="btn small" id="zOut" type="button" aria-label="縮小">－</button><button class="btn small" id="zIn" type="button" aria-label="拡大">＋</button><button class="btn small" id="zoomClose" type="button">閉じる</button></span></div><div class="zbar zdraw" id="zbarDraw" hidden><p id="zdMsg" class="small"></p><div class="zdb"><button class="btn small" id="zdRedo" type="button">描き直す</button><button class="btn small" id="zdAuto" type="button" hidden>おまかせの位置に建てる</button><button class="btn small" id="zdCancel" type="button">中止</button><button class="btn primary small" id="zdOk" type="button" disabled>この線で作る</button></div></div></div></div>
+<div class="toast" id="toast" hidden></div>
+

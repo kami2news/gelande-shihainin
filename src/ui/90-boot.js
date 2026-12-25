@@ -1,0 +1,36 @@
+/* ================= 起動 ================= */
+S = newState('nagano', 'ましろ高原スキー場');
+S.log = [];
+window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION,
+  decideItems, showNippo, closeModal, renderAll, startSeason, advanceDay, resolveEvent, setTab: t => { tab = t; syncTabs(); renderTab(); }, stop: () => setPlaying(false) };  // v95 画面確認用
+V2F.hands = true;
+buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); showStart();
+if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
+let lastT = performance.now(), clock = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; clock += dt;
+  if (playing && !modalOpen()) {
+    acc += dt * 1000;
+    while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }
+  }
+  if (playing && S && S.phase === 'season' && !modalOpen()) { const h = slowHour(), kd = S.season + ':' + S.day; if (h != null && h >= 17.2 && h < 21 && speed > 5 && SKV.asked !== kd && skyKeyNight()) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('山場の夜です。段取りを決めたら再生してください'); } }
+  if (!$('start').hidden) { const g0 = g3on; g3on = false; drawScene(dt, clock); g3on = g0; heroPaint(); } else drawScene(dt, clock);
+  if (S && tab === 'sky' && now - (SKV.pt || 0) > 120) { SKV.pt = now; if (SKV.t == null) skyPaint(); }
+  if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }
+  if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); if (ITEM && DASH_MQ.matches) renderItemBox(); }
+  if (S && now - (V65.ht || 0) > 300) { V65.ht = now; liveHUD(); }
+  if (S && bxOn() && now - (V65.bt || 0) > 1000) { V65.bt = now; bxNews(); if (ITEM) renderItemBox(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
+window.G3 = {
+  get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
+  LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen, decoKind: () => decoKind(S, -1), dateNow: () => S && S.phase === 'season' ? dateOf(S, S.day) : null,
+  set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
+};
+window.dispatchEvent(new Event('g3-ready'));
+
+})();
+</script>
