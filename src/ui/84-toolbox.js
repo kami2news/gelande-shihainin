@@ -3,7 +3,7 @@ const BX_MQ = window.matchMedia('(min-width: 1100px)');
 function bxOn() { return BX_MQ.matches && !ciOn(); }
 let winClosed = false; try { winClosed = localStorage.getItem('gelande-win') === '0'; } catch (e) { }
 const IB_HOME = $('itemBox').parentNode;
-const WINW = { sky: 820, fac: 820, lift: 820, crs: 560, rent: 560, mgmt: 560, log: 640, biz: 440 };   // Ver2 道具ごとの窓の幅
+const WINW = { sky: 820, fac: 820, lift: 820, crs: 820, rent: 820, mgmt: 820, log: 640, biz: 520 };   // Ver2 道具ごとの窓の幅
 function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; $('app').style.setProperty('--ww', (WINW[gt] || 400) + 'px'); const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
 function bxWin(open) { if (open != null) { winClosed = !open; try { localStorage.setItem('gelande-win', open ? '1' : '0'); } catch (e) { } } $('app').classList.toggle('wclosed', bxOn() && winClosed); bxHead(); }
 function bxApply() {

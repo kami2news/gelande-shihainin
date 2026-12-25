@@ -28,10 +28,11 @@ function updateOps() {
   const g = goalsFor(S.season, S), st = S.stats;
   const rows = [['営業利益', st.revenue - st.cost, g.profit, v => fmtM(v)], ['評判', S.rep, g.rep, v => Math.round(v)], ['延べ来場者', st.visitors, g.visitors, v => nf(v) + ' 人']];
   if (S.phase === 'green' || S.phase === 'gend') { const gs = S.gstats || { rev: 0, cost: 0, visitors: 0 }; $('goals').innerHTML = `<div style="font-size:15px"><b>グリーンシーズン</b>（7/1〜10/31）${S.day}/${GREEN_LEN} 日</div><table class="tbl" style="margin-top:6px"><tbody><tr><td>売上</td><td>${fmtM(gs.rev)}</td></tr><tr><td>費用</td><td>${fmtM(gs.cost)}</td></tr><tr class="tot"><td>収益</td><td>${fmtM(gs.rev - gs.cost)}</td></tr><tr><td>延べ来場者</td><td>${nf(Math.round(gs.visitors))} 人</td></tr></tbody></table><p class="hint">夏は「夏の料金水準」で客数と単価のバランスを調整します。台風の日は休業です。</p>`; }
-  else $('goals').innerHTML = rows.map(([lb, now, tg, f]) => `<div class="goal"><b>${lb}</b><span class="v">${f(now)} / ${f(tg)}</span><div class="meter ${now >= tg ? 'ok' : ''}"><i style="width:${clamp(now / tg * 100, 0, 100).toFixed(0)}%"></i></div></div>`).join('') +
+  else { const pc = S.phase === 'season' ? paceOf() : null; $('goals').innerHTML = rows.map(([lb, now, tg, f], k) => goalRow(lb, now, tg, f, k === 1 ? null : pc)).join('') +
+    (pc != null && pc > 0.01 ? '<p class="hint">縦の印は、休日と時期の重みをつけた「きょうまでの目安」です。</p>' : '') +
     (S.scn ? scnGoalsHTML() : '') +
     (S.mode === 'rescue' ? `<div class="goal"><b>再生の目標（第 3 シーズンまでに）</b><span class="v">借入 ${nf(S.debt)} 万円 → 0</span><div class="meter ${S.debt <= 0 ? 'ok' : ''}"><i style="width:${clamp((1 - S.debt / 7000) * 100, 0, 100).toFixed(0)}%"></i></div></div>` : '') +
-    `<p class="hint" style="margin-top:8px">客単価（今季）${S.stats.visitors ? nf(Math.round(st.revenue * 10000 / S.stats.visitors)) + ' 円' : '—'}${S.history.length && S.history[S.history.length - 1].spend ? ' ／ 前季 ' + nf(S.history[S.history.length - 1].spend) + ' 円（+10%で開発ポイント+1）' : ''}${S.pass ? ' ・ シーズン券 ' + nf(S.pass.sold) + ' 枚' : ''}<br>営業利益から、借入の利息・オフシーズン費・法人税などを引いた額が最終的な利益です。<br>評価S：目標を 3つとも達成し、最終的な利益が ${fmtM(Math.round(g.profit * dfOf(S).sK))} 以上（${dfOf(S).n}）</p>`;
+    `<p class="hint" style="margin-top:8px">客単価（今季）${S.stats.visitors ? nf(Math.round(st.revenue * 10000 / S.stats.visitors)) + ' 円' : '—'}${S.history.length && S.history[S.history.length - 1].spend ? ' ／ 前季 ' + nf(S.history[S.history.length - 1].spend) + ' 円（+10%で開発ポイント+1）' : ''}${S.pass ? ' ・ シーズン券 ' + nf(S.pass.sold) + ' 枚' : ''}<br>営業利益から、借入の利息・オフシーズン費・法人税などを引いた額が最終的な利益です。<br>評価S：目標を 3つとも達成し、最終的な利益が ${fmtM(Math.round(g.profit * dfOf(S).sK))} 以上（${dfOf(S).n}）</p>`; }
   $('fc').innerHTML = [0, 1, 2].map(i => {
     const f = S.forecast[i]; if (!f) return '';
     const d = (S.phase === 'green' || S.phase === 'gend') ? greenDate(S, S.day + i) : dateOf(S, S.day + i), lb = i === 0 ? (S.phase === 'pre' ? '開幕日' : '明日') : i === 1 ? (S.phase === 'pre' ? '2 日目' : '明後日') : '3 日後';
@@ -78,18 +79,11 @@ function tournHTML() {
 }
 function renderMgmt() {
   ensureMgmt(S);
-  const ri = rankInfo(S), sg = segMix(S), ses = S.phase === 'season';
-  let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">${esc(ri.name)}</b><span class="muted small">規模スコア ${ri.score}${ri.next ? ' / 次 ' + ri.next : ''}</span></div>`;
-  if (ri.held) h += `<p class="hint warnt">規模は「${RANK_NAMES[ri.held.want]}」相当ですが、昇格には ${ri.held.miss.map(esc).join('、')} が必要です。</p>`;
-  else if (ri.nx) h += `<p class="hint">次の「${esc(ri.nx.name)}」：${ri.nx.scoreOk ? '規模は十分' : '施設・輸送力を増強'}${ri.nx.miss.length ? ' ／ 条件：' + ri.nx.miss.map(esc).join('、') : ''}</p>`;
-  else h += `<p class="hint">最高ランクに到達しています。</p>`;
-  h += `<p class="hint">昇格すると開発ポイント+2・評判+1。ランクはスポンサーや大会の条件にもなります。</p></div>`;
+  const ses = S.phase === 'season';
+  let h = rankHTML();
   // v79 目標（ランク・星）／市場（市況・土地・客層）／研究／会社／広げる／人と商品 に分ける
   h = `<div data-sub="a"><h3 class="h">規模ランク</h3>` + h + starsHTML() + `</div><div data-sub="f">` + rivalHTML() + trendHTML() + locCardHTML(S);
-  h += `<h3 class="h">客層（来場者の構成）</h3><div class="card">` + SEGS.map(g => {
-    const a = sg.aff[g.id], pct = Math.round(sg.sh[g.id] * 100);
-    return `<div class="seg-row"><span class="sn">${g.name}</span><span class="sp num">${pct}%</span><div class="meter ${a >= 1 ? 'ok' : ''}"><i style="width:${clamp((a - 0.8) / 0.55 * 100, 4, 100).toFixed(0)}%"></i></div><span class="sa num">${a >= 1 ? '+' : '−'}${Math.abs(Math.round((a - 1) * 100))}%</span></div>`;
-  }).join('') + `<p class="hint" style="margin-top:6px">右の％は、その客層の「受けの良さ」。全体の集客は ${sg.mult >= 1 ? '+' : '−'}${Math.abs(Math.round((sg.mult - 1) * 100))}% です。ファミリーはスクール・食堂、若者はナイター・コース・ショップ、上級者はコース・整備・高速リフト、海外客は宿泊・温泉・ショップに反応します。</p></div>`;
+  h += segHTML();
 
   h += `</div><div data-sub="c">`;
   h += researchHTML();
@@ -119,15 +113,6 @@ function techCard(t) {
   const on = techOn(S, t.id), need = t.need && !techOn(S, t.need), exOther = t.ex && TECHS.some(x => x.ex === t.ex && x.id !== t.id && techOn(S, x.id)), rk = t.rank && rankInfo(S).i < t.rank, ok = !on && !need && !exOther && !rk && S.rp >= t.rp && S.money >= t.cost;
   const why = exOther ? 'もう一方を選択済み' : rk ? `要：規模「${RANK_NAMES[t.rank]}」` : need ? `要：${techOf(t.need).name}` : S.rp < t.rp ? 'ポイント不足' : S.money < t.cost ? '資金不足' : '研究する';
   return `<div class="card mg${exOther ? ' off' : ''}"><div class="mg-h"><b>${t.name}</b>${on ? '<span class="st on">導入済み</span>' : `<span class="num muted">${t.rp}pt${VS}${nf(t.cost)} 万円</span>`}</div><div class="spec">${t.desc}</div>${on || exOther ? '' : `<button class="btn small primary" type="button" data-mg="tech:${t.id}" ${ok ? '' : 'disabled'}>${why}</button>`}</div>`;
-}
-function researchHTML() {
-  const base = TECHS.filter(t => !t.ex && !t.rank), adv = TECHS.filter(t => !t.ex && t.rank);
-  let h = `<h3 class="h">研究・開発 <span class="muted small">開発ポイント ${S.rp}</span></h3><div class="stack">` + base.map(techCard).join('') + `</div>`;
-  h += `<h3 class="h">経営の路線 <span class="muted small">各組どちらか 1つ・規模「${RANK_NAMES[1]}」から</span></h3>` + Object.keys(TECH_EX).map(k => `<div class="h" style="margin:10px 0 4px;font-size:13px">${TECH_EX[k]}</div><div class="stack">${TECHS.filter(t => t.ex === k).map(techCard).join('')}</div>`).join('');
-  h += `<h3 class="h">上級の研究</h3><div class="stack">` + adv.map(techCard).join('') + `</div>`;
-  h += `<h3 class="h">開発ポイントの使い道 <span class="muted small">毎シーズン 1 回ずつ</span></h3><div class="stack">` + RPACTS.map(a => { const done = rpOn(S, a.id), c = a.cost ? a.cost(S) : 0, ok = !done && S.rp >= a.rp && S.money >= c;
-    return `<div class="card mg"><div class="mg-h"><b>${a.name}</b><span class="num muted">${a.rp}pt${c ? VS + nf(c) + ' 万円' : ''}</span></div><div class="spec">${a.desc}</div><button class="btn small primary" type="button" data-mg="rpact:${a.id}" ${ok ? '' : 'disabled'}>${done ? '今季は実施済み' : S.rp < a.rp ? 'ポイント不足' : S.money < c ? '資金不足' : '実施する'}</button></div>`; }).join('') + `</div>`;
-  return h + `<p class="hint">開発ポイントはシーズン終了時（達成した目標の数）、規模ランクの昇格、この立地の星で増えます。</p>`;
 }
 function starsHTML() {
   const ok = S.starOk || [], r = S.phase === 'season' ? { visitors: S.stats.visitors, profit: S.stats.revenue - S.stats.cost } : (S.result || { visitors: 0, profit: 0 });
@@ -270,6 +255,7 @@ function applySubs() {
     bar.addEventListener('click', e => { const bt = e.target.closest('button[data-st]'); if (!bt) return; subSel[tab] = bt.dataset.st; applySubs(); if (tab === 'sky') renderSky(); const m = $('panel'); if (m) m.scrollTop = 0; }); }
   bar.innerHTML = items.map(x => `<button type="button" role="tab" data-st="${x[0]}" aria-selected="${subSel[tab] === x[0]}">${x[1]}</button>`).join('');
   pane.querySelectorAll('[data-sub]').forEach(el => el.classList.toggle('sub-off', el.dataset.sub !== subSel[tab]));
+  if (tab === 'biz') { clearTimeout(CRV.t); CRV.t = setTimeout(crvRun, 40); }
 }
 const FNAV = [['fac', '設備'], ['crs', 'コース'], ['lift', '索道'], ['rent', 'レンタル', 'w'], ['gr', '夏の事業', 's']];
 function buildFnav(sm) {
@@ -294,7 +280,7 @@ function renderTab() { syncPhaseTabs(); renderTab0(); renderWorks(); applySubs()
 function renderTab0() {
   if (tab === 'fin') { tab = 'log'; subSel.log = 'b'; syncTabs(); }
   if (tab === 'biz' && V65.lastTab !== 'biz') V65.base = null;
-  V65.lastTab = tab;
+  V65.lastTab = tab; if (!winClosed || !bxOn()) SEEN[tab] = 1;
   if (tab === 'ops') { updateOps(); renderBoard(); renderDecide(); }
   else if (tab === 'biz') { updateOps(); renderBizPeek(); const tbx = $('tournBox'); if (tbx) tbx.innerHTML = tournHTML(); }
   else if (tab === 'crs') { renderCrs(); updateFac(); }
@@ -304,31 +290,6 @@ function renderTab0() {
   else { renderFin(); renderLog(); renderNippoBox(); renderPeople(); }
 }
 // v66 コース：段階（切り開き → 整地 → 造雪配管）と特色を 1 本ずつ育てる
-function renderCrs() {
-  const el = $('crsList'); if (!el || !S) return; ensureMgmt(S);
-  const n = nCourses(S), snowy = S.phase === 'season', gun = lvOf(S, 'snowgun') > 0;
-  $('crsHint').innerHTML = `コースは「切り開き」→「整地」→「造雪配管」の順に育てます。段階が上がるほど少ない雪で開けられ、滑りやすくなります。整地と配管は土を動かすので、雪のない時期（夏・シーズン前）だけ工事できます。いまの積雪 <b class="num">${Math.round(S.depth)}</b> cm。`;
-  let h = '';
-  for (let i = 0; i < n; i++) {
-    const c = courseOf(S, i), d = cdevOf(S, i), need = courseNeed(S, i), op = courseOpen(S, i), w = workOf(S, 'cdev', 'c' + i), g = c.g || 'g';
-    const steps = [['切り開き', true], ['整地', d.st >= 1], ['造雪配管', !!d.pipe]].map(([t, on], k) => `<span class="cstep${on ? ' on' : ''}"><i>${k + 1}</i>${t}</span>`).join('');
-    let act = '';
-    if (!w) {
-      if (d.st < 1) act += `<button class="btn small primary" type="button" data-cdev="grade:${i}" ${snowy || S.money < gradeCost(S, i) ? 'disabled' : ''}>整地する ${nf(gradeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '12 日'}</button>`;
-      else if (!d.pipe) act += `<button class="btn small primary" type="button" data-cdev="pipe:${i}" ${snowy || !gun || S.money < pipeCost(S, i) ? 'disabled' : ''}>造雪配管を埋める ${nf(pipeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '6 日'}</button>`;
-      if (snowy && (d.st < 1 || (!d.pipe && gun))) act += `<span class="hint">雪が消えたら工事できます</span>`;
-      else if (!gun && d.st >= 1 && !d.pipe) act += `<span class="hint">造雪機があると配管を埋められます</span>`;
-    }
-    const feats = CFEAT_K.map(k => `<button type="button" data-cdev="feat:${i}:${k}" aria-pressed="${d.f === k}" ${w || (k && k !== 'powder' && d.st < 1) ? 'disabled' : ''}>${CFEAT[k].n}${CFEAT[k].cost && d.f !== k ? `<small>${nf(CFEAT[k].cost)} 万円</small>` : ''}</button>`).join('');
-    h += `<div class="card crs"><div class="crs-h"><span class="cg ${g}" aria-label="${GN[g]}"></span><b>コース ${i + 1}</b><span class="muted small">${GN[g]}・約 ${nf(courseLenM(S, i))} m・幅 ${courseWidthM(S, i)} m</span><span class="sp"></span><span class="crs-st ${op ? 'ok' : 'ng'}">${op ? '滑走可' : '閉鎖'}</span></div>
-      <div class="csteps">${steps}</div>
-      <div class="spec">開けられる積雪 <b class="num">${need}</b> cm${d.st < 1 ? '（根株や藪が埋まるまで開けない）' : d.pipe && gun ? '（造雪で先に雪を置ける）' : ''}</div>
-      ${w ? workHTML(w) : act ? `<div class="crs-a">${act}</div>` : ''}
-      <div class="crs-f"><span class="lb">特色</span><div class="seg wide" role="group" aria-label="コース ${i + 1} の特色">${feats}</div></div>
-      <p class="hint">${esc(CFEAT[d.f].d)}</p></div>`;
-  }
-  el.innerHTML = h;
-}
 $('crsList').addEventListener('click', e => {
   const b = e.target.closest('button[data-cdev]'); if (!b || b.disabled || !S) return; const [w, i, v] = b.dataset.cdev.split(':');
   const r = devCourse(S, +i, w, v || ''); sfx(r.ok ? 'build' : 'bad'); if (r.msg) toast(r.msg); renderAll(); save();

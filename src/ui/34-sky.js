@@ -4,7 +4,7 @@ const SKC = () => isDark() ? { sea: '#0f2531', land: '#27424c', coast: '#5d7f8c'
 let CoastP = null; function coastPath() { return CoastP || (CoastP = new Path2D(COAST_A)); }
 function skyK(i) { return i <= 0 ? skyPrev(S) : skyOf(S, i - 1); }
 function skyAt(t) { const i = clamp(Math.floor(t), 0, 2), f = clamp(t - i, 0, 1), a = skyK(i), b = skyK(i + 1) || a, h = 9 + 24 * f; return { a, b, f, ma: skyMove(S, a, h + 24), mb: skyMove(S, b, h) }; }   // h は「前の日の 0 時から」の時刻。a の低気圧は通り過ぎたあとの位置
-function skyGrid(o) { const st = 8, nx = 76, ny = 56, G = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * st, y = j * st; G[j * nx + i] = o.f <= 0 ? skyP(o.a, x, y, o.ma) : o.f >= 1 ? skyP(o.b, x, y, o.mb) : skyP(o.a, x, y, o.ma) * (1 - o.f) + skyP(o.b, x, y, o.mb) * o.f; } return { G, st, nx, ny }; }
+function skyGrid(o) { const st = 8, nx = 76, ny = 56, G = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * st, y = j * st; G[j * nx + i] = o.f <= 0 ? skyP(o.a, x, y, o.ma) : o.f >= 1 ? skyP(o.b, x, y, o.mb) : skyP(o.a, x, y, o.ma) * (1 - o.f) + skyP(o.b, x, y, o.mb) * o.f; } if (o.ex) for (const q of o.ex) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const dx = (i * st - q[0]) / q[3], dy = (j * st - q[1]) / q[4], e = dx * dx + dy * dy; if (e < 40) G[j * nx + i] += q[2] * Math.exp(-0.5 * e); } return { G, st, nx, ny }; }
 function isoPath(g, lv) {   // 4 hPa ごとの等値線（マーチングスクエア）
   const { G, st, nx, ny } = g, p = new Path2D(); let any = 0;
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -34,19 +34,21 @@ function drawSky(cvs, o, opt) {
   opt = opt || {}; const W0 = cvs.clientWidth || opt.w || 300, dpr0 = Math.min(2, window.devicePixelRatio || 1), k = W0 / SKYW0; const cw = Math.round(W0 * dpr0), ch = Math.round(SKYH0 * k * dpr0); if (cvs.width !== cw || cvs.height !== ch) { cvs.width = cw; cvs.height = ch; }
   const c = cvs.getContext('2d'), C = SKC(), th = opt.thumb; c.setTransform(k * dpr0, 0, 0, k * dpr0, 0, 0); c.fillStyle = C.sea; c.fillRect(0, 0, SKYW0, SKYH0); c.fillStyle = C.land; c.fill(coastPath());
   if (opt.cloud !== false) { skyCloud(c, o.a, 1 - o.f, o.ma, C); skyCloud(c, o.b, o.f, o.mb, C); }
+  if (o.g) gUnder(c, o, C);
   c.strokeStyle = C.coast; c.lineWidth = th ? 2 : 1; c.lineJoin = 'round'; c.stroke(coastPath());
   const g = skyGrid(o); let lo = 1e9, hi = -1e9; for (const v of g.G) { if (v < lo) lo = v; if (v > hi) hi = v; }
   c.strokeStyle = C.iso; c.lineCap = 'round'; for (let lv = Math.ceil(lo / 4) * 4; lv <= hi; lv += 4) { const p = isoPath(g, lv); if (!p) continue; c.lineWidth = (lv % 20 === 0 ? 2.1 : 1.1) * (th ? 2 : 1); c.stroke(p); }
   if (th) return; skyFront(c, o.a, 1 - o.f, o.ma, C); skyFront(c, o.b, o.f, o.mb, C);
   // 高・低
   const R1 = 7, pts = []; for (let j = 3; j < g.ny - 3; j++) for (let i = 3; i < g.nx - 3; i++) { const v = g.G[j * g.nx + i]; let mx = 1, mn = 1; for (let y = -R1; y <= R1 && (mx || mn); y++) for (let x = -R1; x <= R1; x++) { if (!x && !y) continue; const jj = j + y, ii = i + x; if (jj < 0 || ii < 0 || jj >= g.ny || ii >= g.nx) continue; const q = g.G[jj * g.nx + ii]; if (q >= v) mx = 0; if (q <= v) mn = 0; } if (mx || mn) pts.push([i * g.st, j * g.st, mx, v]); }
-  c.textAlign = 'center'; c.textBaseline = 'middle'; pts.forEach(([x, y, h, v]) => { c.fillStyle = h ? C.hi : C.lo; c.strokeStyle = C.land; c.lineWidth = 4; c.font = '900 26px "Zen Kaku Gothic New",sans-serif'; const s1 = h ? '高' : '低', s2 = String(Math.round(v / 2) * 2); c.strokeText(s1, x, y - 6); c.fillText(s1, x, y - 6); c.font = '600 16px "Barlow Semi Condensed",sans-serif'; c.strokeText(s2, x, y + 14); c.fillText(s2, x, y + 14); });
+  c.textAlign = 'center'; c.textBaseline = 'middle'; pts.forEach(([x, y, h, v]) => { if (o.ty && !h && Math.hypot(x - o.ty.x, y - o.ty.y) < 34) return; c.fillStyle = h ? C.hi : C.lo; c.strokeStyle = C.land; c.lineWidth = 4; c.font = '900 26px "Zen Kaku Gothic New",sans-serif'; const s1 = h ? '高' : '低', s2 = String(Math.round(v / 2) * 2); c.strokeText(s1, x, y - 6); c.fillText(s1, x, y - 6); c.font = `600 ${Math.max(16, 12 / k)}px "Barlow Semi Condensed",sans-serif`; c.strokeText(s2, x, y + 15); c.fillText(s2, x, y + 15); });
+  const fs = 12 / k; if (o.g) gOver(c, o, C, fs);
   // この山
   const p = siteXY(S); c.fillStyle = C.site; c.strokeStyle = C.land; c.lineWidth = 3; c.beginPath(); c.moveTo(p[0] - 8, p[1] + 6); c.lineTo(p[0], p[1] - 8); c.lineTo(p[0] + 8, p[1] + 6); c.closePath(); c.stroke(); c.fill();
-  c.font = '700 14px "Zen Kaku Gothic New",sans-serif'; c.textAlign = 'left'; c.strokeText('この山', p[0] + 12, p[1] + 1); c.fillText('この山', p[0] + 12, p[1] + 1);
+  c.font = `700 ${Math.max(14, fs)}px "Zen Kaku Gothic New",sans-serif`; c.textAlign = 'left'; c.strokeText('この山', p[0] + 12, p[1] + 1); c.fillText('この山', p[0] + 12, p[1] + 1);
 }
-function skyNowT() { const h = slowHour(); if (S.phase !== 'season' || h == null) return 0; const q = h < 9 ? h + 24 : h; return S.last ? clamp((q - 9) / 24, 0, 0.98) : 0; }
-function skyTLabel(t) { const base = S.day - 1, h = 9 + t * 24, d = Math.floor(h / 24), hh = Math.floor(h % 24), g = dateOf(S, base + d); return `${dlabel(g)} ${hh} 時`; }
+function skyNowT() { if (S.phase === 'green') return gNowT(); const h = slowHour(); if (S.phase !== 'season' || h == null) return 0; const q = h < 9 ? h + 24 : h; return S.last ? clamp((q - 9) / 24, 0, 0.98) : 0; }
+function skyTLabel(t) { const base = S.day - 1, h = 9 + t * 24, d = Math.floor(h / 24), hh = Math.floor(h % 24), g = skyDate(base + d); return `${dlabel(g)} ${hh} 時`; }
 /* 夜の時間の図：気温の線（予報でわかる）と、雪・雨の棒（夜が明けるまでわからない） */
 function nightSVG(o) {   // o: tp, sn, rn, g(選んだ時刻), pick, cur
   const W1 = 640, Hh = o.sn ? 178 : 150, L = 34, Rr = 12, x = h => L + (h - 17) / 16 * (W1 - L - Rr), tp = o.tp, lo = Math.min(-8, ...tp) - 1, hi = Math.max(1, ...tp) + 1, y0 = 14, y1 = Hh - 52, y = t => y1 - (t - lo) / (hi - lo) * (y1 - y0); let h = '';
@@ -78,7 +80,7 @@ function skyTonight() {
     ${snowy ? bookPlot(b) : ''}<div class="sk-f"><div class="lb">この先</div>${[1, 2].map(i => { const q = skyOf(S, i); return q ? `<div><span>${dlabel(dateOf(S, S.day + i))}</span>${wxIcon(q.w, 20)}<b>${WX[q.w].n} ${tf(q.tp)} ℃</b><small>${SKYT[q.t].n}</small></div>` : ''; }).join('')}<p class="hint">2 日より先の予報は、入れ替わることがあります。</p></div></div></div>
    <div class="sk-n"><div class="nh"><b>今夜の段取り</b><span class="sp"></span><label class="tgl"><input type="checkbox" data-npx="crew" ${np.g === 'crew' ? 'checked' : ''}> 圧雪の担当に任せる${crew ? '' : '（経験が浅い）'}</label></div>
     ${has ? nightSVG({ tp: N.tp, g: np.g, pick: 1 }) : '<p class="hint">圧雪車がないので、圧雪の段取りはできません。</p>'}
-    ${has ? `<p class="hint">${np.g === 'crew' ? `担当が時刻を決めます。いまの腕なら、良い時刻を選べるのは約 ${Math.round((0.4 + 0.18 * crew) * 100)} %。` : SHIFT[np.g].d + '。この時刻は、変えるまで毎晩続きます。'}</p>` : ''}
+    ${has ? `<p class="hint">${np.g === 'crew' ? `担当が時刻を決めます。いまの腕なら、良い時刻を選べるのは約 ${Math.round((0.4 + 0.18 * crew) * 100)} %。` : SHIFT[np.g].d + '。この時刻は、変えるまで毎晩続きます。'}</p>${ses ? '<button type="button" class="btn small" data-watch="1">今夜の圧雪を見に行く</button>' : ''}` : ''}
     <div class="skx"><div><div class="lb">圧雪せずに残すコース</div><div class="seg wide" role="group" aria-label="圧雪せずに残すコース">${[0, 1, 2].map(v => `<button type="button" data-np="leave:${v}" aria-pressed="${np.leave === v}" ${v > nCourses(S) - 1 ? 'disabled' : ''}>${v ? v + ' 本' : 'なし'}</button>`).join('')}</div><p class="hint">夜に 12 cm 以上積もれば、朝いちの新雪として喜ばれます。外すと荒れた斜面が残るだけです。</p></div>
      <div><div class="lb">早出の除雪（${EARLY_COST} 万円）</div><div class="seg wide" role="group" aria-label="早出の除雪">${[[0, 'なし'], [1, '頼む']].map(([v, n]) => `<button type="button" data-np="early:${v}" aria-pressed="${!!np.early === !!v}">${n}</button>`).join('')}</div><p class="hint">15 cm 以上積もった朝は、駐車場と通路が早く開き、客足 +3 %・満足度 +1.5。</p></div>
      <div><div class="lb">今夜だけの造雪</div><div class="seg wide" role="group" aria-label="今夜だけの造雪">${[['', 'いつも'], [0, '止める'], [2, 'フル']].map(([v, n]) => `<button type="button" data-np="gun:${v}" aria-pressed="${(np.gun == null ? '' : np.gun) === v}" ${S.lv.snowgun > 0 ? '' : 'disabled'}>${n}</button>`).join('')}</div><p class="hint">いつも：${GUNMODE[S.cfg.gun].n}。冷え込む夜ほど、よく雪ができます。</p></div></div>
@@ -103,20 +105,28 @@ function packHTML() {
 function bookHTML() { const B = S.skyBook, seen = Object.keys(SKYT).filter(k => B[k]).length; return `<p class="hint">出会った型 ${seen} / 9。出会うと天気図が残り、この山での降り方が書き足されます。</p><div class="bkg">${Object.keys(SKYT).map(k => { const T = SKYT[k], b = B[k], o = b ? b.o.filter(q => !q[2]).map(q => q[1]) : []; return `<div class="card bkc${b ? '' : ' no'}">${b ? `<canvas data-bk="${k}" aria-hidden="true"></canvas>` : '<div class="bk0" aria-hidden="true"></div>'}<div class="bk-t"><b>${b ? T.n : 'まだ見ぬ型'}</b>${b ? `<span class="num">${b.n} 回</span>` : ''}</div>${b ? `<p class="hint">${T.k}</p><p class="bk-s">この山では ${o.length ? `平均 <b class="num">${Math.round(o.reduce((x, y) => x + y, 0) / o.length)}</b> cm、最大 <b class="num">${Math.max(...o)}</b> cm` : '雨'}</p>` : '<p class="hint">この型の日が来るまで、伏せてあります。</p>'}</div>`; }).join('')}</div>
   <details class="more"><summary>天気図の読み方と出典</summary><ul class="how"><li>等圧線は 4 hPa ごと。間隔が狭いほど風が強くなります。</li><li>冬型の日は、日本海の筋状の雲が大陸の岸の近くから始まるほど、寒気が強いしるしです。</li><li>低気圧は、この図では 1 時間に約 45 km 東へ進みます。「この山」の真上を通る時刻が、いちばん降る時刻です。</li><li>夜に圧雪した雪が固まるには約 8 時間かかります（WSL/SLF の圧雪の手引き、ドイツ・オーストリアのスキー場の説明）。</li><li>山雪型・里雪型：気象庁「北陸地方の天候」、tenki.jp。JPCZ・冬型の気圧配置：気象庁 予報用語。海岸線：Natural Earth。</li><li>天気図はゲームのために描いた架空のもので、雪質や満足度への効き目はゲームの目安です。</li></ul></details>`; }
 function skyStop() { try { return localStorage.getItem('gelande-skystop') || 'key'; } catch (e) { return 'key'; } }
+/* 今夜の圧雪を見に行く：決めた時刻まで時計を進め、夜がゆっくり流れる速さにする。3D なら圧雪車の後ろにつく。夜が明けたら元の速さに戻す */
+let WG = null;
+function watchGroom() {
+  if (!S || S.phase !== 'season' || !S.last) return; const g = SHIFT[S.np.g] || SHIFT.fuke, cl = S.lv.lights > 0 ? 21.5 : 17.5; if (!WG) WG = { sp: speed, day: S.day }; slowHour(); speed = 60; dayFresh = false; SKV.asked = S.season + ':' + S.day;
+  keepHour(Math.max(cl, g.a) + 0.12); if (bxOn()) bxWin(false); if (ciOn()) ciClose(); const h = Math.max(cl, g.a) + 0.12, [h0, h1] = dayWin(); dayF = clamp((h - h0) / (h1 - h0), 0, 0.99); acc = dayF * STEP[speed]; skiers = []; playing = true; renderControls(); if (g3on && window.G3R && window.G3R.followCat) setTimeout(() => window.G3R.followCat(), 500);
+}
+function watchEnd() { if (WG && S && (S.day !== WG.day || S.phase !== 'season')) { if (speed === 60) { const hv = slowHour(); speed = WG.sp; keepHour(hv); } WG = null; renderControls(); } }
 function skyKeyNight() { if (!S || S.phase !== 'season' || !S.last) return false; const b = skyOf(S, 0); if (!b || !(S.lv.groomer > 0)) return false; const wet = ['snow', 'blizzard', 'rain'].includes(b.w), we = dayInfo(dateOf(S, S.day)).tag !== '平日'; const m = skyStop(); return m === 'all' ? wet : m === 'key' ? b.w === 'blizzard' || b.w === 'rain' || (b.w === 'snow' && we) : false; }
 function renderSky() {
-  if (!S) return; v2Ensure(S); const live = S.phase === 'season' || S.phase === 'pre'; setHTML($('skyA'), live ? skyTonight() : '<p class="muted">天気図と夜の段取りは、冬の営業で使います。</p>'); setHTML($('skyB'), skyAnswer()); setHTML($('skyC'), packHTML()); setHTML($('skyD'), bookHTML());
+  if (!S) return; v2Ensure(S); const live = S.phase === 'season' || S.phase === 'pre'; setHTML($('skyA'), live ? skyTonight() : S.phase === 'green' ? gskyHTML() : '<p class="muted">天気図と夜の段取りは、冬の営業で使います。</p>'); setHTML($('skyB'), S.phase === 'green' || S.phase === 'gend' ? tyLogHTML() : skyAnswer()); setHTML($('skyC'), packHTML()); setHTML($('skyD'), bookHTML());
   const r = $('skyR'); if (r && document.activeElement !== r) r.value = SKV.t == null ? Math.max(skyNowT(), 0) : SKV.t; skyPaint(true);
   document.querySelectorAll('canvas[data-bk]').forEach(cn => { if (cn._d || !cn.clientWidth) return; cn._d = 1; const t = cn.dataset.bk, k = { t, u: 0.7, j: 0.5, pk: 24, w: ['yama', 'sato', 'nangan', 'futatsu', 'tani'].includes(t) ? 'snow' : t === 'nihonkai' ? 'rain' : 'fine' }; const m = PASS.includes(t) ? siteXY(S)[0] - skySys(k)[0][0] : 0; drawSky(cn, { a: k, b: k, f: 0, ma: m, mb: m }, { thumb: true }); });
 }
 function skyPaint(force) {
-  const cn = $('skyCv'); if (!cn || !cn.clientWidth || !S || !S.forecast || S.phase === 'green') return; const t = SKV.t == null ? skyNowT() : SKV.t, sig = [S.season, S.day, t.toFixed(3), cn.clientWidth, isDark(), S.loc].join('|'); if (!force && sig === SKV.sig) return; SKV.sig = sig;
-  drawSky(cn, skyAt(t)); $('skyT').textContent = skyTLabel(t); const r = $('skyR'); if (r && SKV.t == null && document.activeElement !== r) r.value = t; document.querySelectorAll('[data-skt]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.skt - t) < 0.02)));
+  const cn = $('skyCv'); if (!cn || !cn.clientWidth || !S || !S.forecast ) return; if (S.phase === 'green' && !S.last) return; const t = SKV.t == null ? skyNowT() : SKV.t, sig = [S.season, S.day, t.toFixed(3), cn.clientWidth, isDark(), S.loc].join('|'); if (!force && sig === SKV.sig) return; SKV.sig = sig;
+  { const o = S.phase === 'green' ? gskyAt(t) : skyAt(t); if (!o) return; drawSky(cn, o); } $('skyT').textContent = skyTLabel(t); const r = $('skyR'); if (r && SKV.t == null && document.activeElement !== r) r.value = t; document.querySelectorAll('[data-skt]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.skt - t) < 0.02)));
 }
 { const el = $('tab-sky');
   el.addEventListener('input', e => { if (e.target.id === 'skyR') { SKV.t = +e.target.value; skyPaint(); } });
   el.addEventListener('change', e => { const d = e.target.dataset.npx; if (d === 'crew') { setNP(S, 'g', e.target.checked ? 'crew' : 'fuke'); save(); renderSky(); } });
   const act = e => { const g = e.target.closest('[data-ng]'), b = e.target.closest('button'); if (g) { setNP(S, 'g', g.dataset.ng); sfx('tap'); save(); renderSky(); const q = el.querySelector(`[data-ng="${g.dataset.ng}"]`); if (q && e.type === 'keydown') q.focus(); return; } if (!b || b.disabled) return;
+    if (b.dataset.watch) { watchGroom(); return; }
     if (b.dataset.skt) { SKV.t = +b.dataset.skt; const r = $('skyR'); if (r) r.value = SKV.t; skyPaint(); return; }
     if (b.dataset.np) { const [k, v] = b.dataset.np.split(':'); setNP(S, k, k === 'early' ? v === '1' : v === '' ? null : k === 'call' && S.np.call === +v ? null : +v); sfx('tap'); save(); renderSky(); }
     else if (b.dataset.npx && b.dataset.npx.startsWith('stop:')) { try { localStorage.setItem('gelande-skystop', b.dataset.npx.slice(5)); } catch (er) { } SKV.stopSet = b.dataset.npx.slice(5); renderSky(); } };

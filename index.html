@@ -1,6 +1,12 @@
 <!doctype html>
-<!-- ゲレンデ支配人 Ver2 α1（2026-12-25）
+<!-- ゲレンデ支配人 Ver2 α2（2026-12-25）
   このファイルは src/ の部品から組み立てたもの。直すときは src/ を直して node tools/build/assemble.mjs
+  Ver2 α2 残りの画面と夏の空。難易度は α1 と同じ（夏は何もしなければ v96 と同じ売上）。
+       画面：コース（地図で選び、積雪と開けられる高さを見比べる。特色の見立て）、レンタル（どこで取りこぼしたか、品ごとの需要と在庫）、
+         営業（つまみの下に、来場・利益・満足度の線）、経営（目標と「きょうまでの目安」、研究のつながりの図、客層の受けの良さ）。元の説明と操作は全部残した。
+       夏の空：夏の天気図と台風の進路。太平洋高気圧の縁と予報円から、直撃か逸れるかを読み、2 日前までに振替を案内するか決める。
+       3D：常連の名札、常連や夜の圧雪車を追う視点。「今夜の圧雪を見に行く」。圧雪は客が斜面からいなくなってから。
+       はじめてガイドを、天気図 → 段取り → 答え合わせの 1 日の流れに合わせた。絵はがきは埋め込みの閲覧枠でも保存できる。
   Ver2 α1「天気図を読み、夜に仕込み、朝に答えが出る」。v96 の中身（データ・できごと・機能・セーブ）は全部そのまま（tools/check/inventory.mjs で照合）。
        空：天気図（9 つの型、等圧線・前線・筋状の雲・JPCZ、時刻を動かせる）、今夜の段取り（圧雪の時刻・残すコース・早出の除雪・今夜だけの造雪）、朝の答え合わせ、雪の断面と雪崩の危険度、天気図帳。
          天気の出方と降雪量の分布は v96 と同じ。気圧配置は決まった天気に合う型を当てている。積もる量と時刻は、公式の予報には出ない。
@@ -1570,6 +1576,56 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 #app.ci ~ .toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
 .st-ttl { position: absolute; left: max(16px, calc((100% - 1180px) / 2 + 40px)); bottom: 16px; background: rgba(12, 26, 34, .9); color: #fff; padding: 11px 20px 12px; border-radius: 2px; max-width: min(620px, calc(100% - 32px)); } #start .st-ttl .ttl { margin: 0; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.2; color: #fff; } .st-ttl p { font-size: 13px; line-height: 1.6; margin-top: 2px; color: rgba(255,255,255,.86); }
 .sk-f > div:not(.lb) { display: grid; grid-template-columns: 74px 22px auto 1fr; gap: 8px; align-items: center; font-size: 13px; padding: 5px 0; border-top: 1px solid var(--line); } .sk-f small { color: var(--muted); font-size: 12.5px; text-align: right; } .sk-f { margin-top: 14px; } .sk-f b { font-weight: 500; }
+/* ===== コース・レンタル・営業・経営（39-screens.js） ===== */
+.dv { display: block; position: relative; height: 8px; background: linear-gradient(var(--control-line), var(--control-line)) center / 1px 100% no-repeat, var(--line); } .dv b { position: absolute; top: 0; bottom: 0; } .dv b.p { left: 50%; background: var(--good); } .dv b.m { right: 50%; background: var(--bad); }
+/* コース */
+#crsHint { font-size: 14px; color: var(--ink); margin-top: 14px; margin-bottom: 8px; } #fac-course { margin-top: 22px; } .cr-add { margin-top: 12px; min-height: 44px; width: 100%; } .cmap { margin-bottom: 12px; } .cr2 { display: grid; gap: 18px 24px; align-items: start; }
+.cmap { display: block; width: 100%; height: auto; background: var(--surface2); overflow: hidden; } .cm-m { fill: var(--surface); stroke: var(--control-line); stroke-width: 1.2; } .cm-l { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 5 4; opacity: .7; }
+.cm-c { cursor: pointer; outline: none; color: var(--cat-1); } .cm-c.r { color: var(--cat-2); } .cm-c.k { color: var(--cat-3); } .cm-c polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; } .cm-c .hit { stroke: transparent; stroke-width: 24; } .cm-c .ln { stroke: currentColor; stroke-width: 5; } .cm-c.ng .ln { stroke-dasharray: 2 8; } .cm-c .hl { stroke: var(--ink); stroke-width: 11; opacity: .22; }
+.cm-c circle { fill: var(--surface); stroke: currentColor; stroke-width: 2; } .cm-c text { font: 700 13px var(--f-num); fill: var(--ink); } .cm-c.on circle { fill: var(--ink); stroke: var(--ink); } .cm-c.on text { fill: var(--bg); } .cm-c:focus-visible circle { stroke: var(--sig); stroke-width: 4; }
+.cr-h { display: grid; grid-template-columns: 42px 1fr 112px; gap: 8px; font-size: 12px; color: var(--muted); padding: 12px 4px 4px; } .cr-l { border-top: 1px solid var(--rule); }
+.cr-r { display: grid; grid-template-columns: 38px minmax(50px, 1fr) 44px 34px 58px; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 3px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; } .cr-r.on { background: var(--surface2); box-shadow: inset 3px 0 0 var(--ink); }
+.cr-n { display: flex; align-items: center; gap: 7px; padding-left: 5px; } .cr-n .cg { flex: none; } .cr-b { position: relative; display: block; height: 9px; background: var(--line); } .cr-b b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good); } .cr-b b.ng { background: var(--muted); } .cr-b em { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }
+.cr-s { font-size: 12px; color: var(--muted); text-align: right; } .cr-p { display: flex; gap: 3px; } .cr-p i { width: 9px; height: 9px; background: var(--line); } .cr-p i.on { background: var(--ink); } .cr-t { font-size: 12px; font-weight: 700; text-align: right; } .cr-t.ok { color: var(--good); } .cr-t.ng { color: var(--bad); } .cr-t.wk { color: var(--sig-t, var(--accent)); }
+.cr2 .crs { padding: 0; } .cr2 .crs-h b { font-size: 18px; } .cr2 .crs-h .sp { flex: 1; }
+.cst { list-style: none; margin: 10px 0; padding: 0; } .cst li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); opacity: .55; } .cst li.on, .cst li.nx { opacity: 1; } .cst i { font-style: normal; font-size: 22px; font-weight: 600; line-height: 1.1; text-align: right; color: var(--muted); } .cst .on i { color: var(--ink); } .cst i small { font-size: 12px; margin-left: 2px; } .cst b { font-size: 14px; margin-right: 8px; } .cst div small { font-size: 12px; color: var(--muted); } .cst .on div small { color: var(--good); font-weight: 700; } .cst p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.crs-a { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .crs-a .btn { min-height: 44px; flex: 1 1 200px; }
+.cfs { display: grid; gap: 7px; } .cf { display: grid; gap: 3px; text-align: left; padding: 9px 12px; border: 1px solid var(--control-line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; border-radius: 2px; } .cf[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); cursor: default; } .cf:disabled { opacity: .5; cursor: default; }
+.cf-n { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .cf-n b { font-size: 14px; } .cf-n small { font-size: 12px; } .cf-d { font-size: 12.5px; line-height: 1.55; opacity: .82; } .cf-v { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; margin-top: 2px; } .cf-v small { font-size: 12px; }
+/* レンタル */
+.rn2 { display: grid; gap: 14px 24px; margin: 10px 0 4px; } .rn2 .lb span { font-weight: 400; font-size: 12px; } #tab-rent .rchart { height: 92px; width: 100%; }
+#tab-rent .rent { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px 6px; } #rentItems { gap: 12px; align-items: start; } .rent .rent-row { grid-template-columns: 34px 78px 1fr; margin: 0; } .rent .rent-row .btns { justify-content: flex-end; } .rent .rent-row .btns .btn { min-height: 40px; min-width: 46px; } #tab-rent .rent .hint { margin: 0; } .rent details.more { margin: 0; border-top: 1px solid var(--line); } .rent details.more > summary { min-height: 40px; padding: 9px 0; font-weight: 500; font-size: 13px; color: var(--muted); }
+.rtr { display: block; width: 100%; height: 54px; border-bottom: 1px solid var(--control-line); } .rtr .a { fill: var(--accent); opacity: .7; } .rtr .o { fill: var(--bad); } .rtr .s { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; } #rentShop .use { margin: 8px 0; } #rentShop .gn { margin-top: 8px; }
+/* 営業：見立ての線 */
+.crv { margin: 4px 0 6px; } .crv-r { display: grid; grid-template-columns: 46px 1fr 102px; gap: 8px; align-items: center; font-size: 12px; } .crv-r > span { color: var(--muted); } .crv-r > b { white-space: nowrap; font-size: 14px; font-weight: 600; text-align: right; } .crv-r > b small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+.crv-g { position: relative; } .crv-g svg { display: block; width: 100%; height: 100%; border-bottom: 1px solid var(--line); overflow: visible; } .crv-g polyline { fill: none; stroke: var(--muted); stroke-width: 1.8; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .crv-r.p polyline { stroke: var(--good); stroke-width: 2.4; } .crv-r.v polyline { stroke: var(--accent); } .crv-g i { position: absolute; width: 11px; height: 11px; margin: -5.5px; background: var(--ink); border: 2px solid var(--surface); border-radius: 50%; }
+.prm input[type="range"] { width: 100%; } #tab-biz .prm[data-k="price"] .crv, #tab-biz .prm .crv { container-type: inline-size; } .prm .crv + .hint { margin-top: 4px; }
+.crv-o { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 6px; } .crv-o small { font-size: 12px; line-height: 1.5; color: var(--muted); display: block; margin-top: 3px; text-align: center; } .crv-o .on small { color: var(--ink); font-weight: 700; } .crv-o .on .dv { visibility: hidden; }
+/* 経営 */
+.gl { padding: 10px 0 9px; border-top: 1px solid var(--line); } .gl:first-child { border-top: 0; padding-top: 2px; } .gl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .gl-h b { font-size: 14px; } .gl-h .num { font-size: 13px; color: var(--muted); } .gl-h strong { font-size: 19px; font-weight: 600; color: var(--ink); } .gl-b { position: relative; height: 12px; background: var(--line); margin: 6px 0 5px; } .gl-b i { display: block; height: 100%; background: var(--accent); } .gl.ok .gl-b i { background: var(--good); } .gl.late .gl-b i { background: var(--bad); } .gl-b em { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); } .gl small { font-size: 12.5px; color: var(--muted); } .gl.late > small { color: var(--bad); }
+.rk-n { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; } .rk-n > b { font-size: 19px; } .rk-l { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0; margin: 12px 0 8px; align-items: end; } .rk-l i { display: block; background: var(--line); } .rk-l .on i { background: var(--muted); } .rk-l .now i { background: var(--ink); } .rk-l small { display: block; font-size: 12px; line-height: 1.35; margin-top: 5px; color: var(--muted); min-height: 2.7em; } .rk-l .now small { color: var(--ink); font-weight: 700; }
+.sgm { display: flex; gap: 2px; height: 20px; margin-bottom: 10px; } .seg-row.s2 { max-width: none; grid-template-columns: minmax(8em, 1.1fr) 3.2em 1.4fr 3.6em; gap: 10px; margin: 0; padding: 7px 0; border-top: 1px solid var(--line); } .s2 .sn { display: flex; align-items: center; gap: 7px; } .s2 .sn i { width: 11px; height: 11px; flex: none; }
+.tm2 { display: grid; gap: 14px 22px; } .tr { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr); gap: 0 18px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); } .tr.th { border: 0; font-size: 12px; color: var(--muted); padding: 0 0 5px; } .tr-l { font-size: 12.5px; font-weight: 700; } .tr:not(.th):has(> .tr-l:empty) { border-top: 0; padding-top: 0; }
+.tr-a, .tr-b, .tr-c { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; } .tr.w3 { grid-template-columns: 58px 1fr; } .tr-b.or { position: relative; }
+.tn { position: relative; min-height: 48px; padding: 5px 8px; text-align: left; border: 1px solid var(--control-line); background: var(--surface); color: var(--ink); font: inherit; border-radius: 2px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 1px; } .tn b { font-size: 12.5px; line-height: 1.35; font-weight: 700; } .tn small { font-size: 12px; color: var(--muted); }
+.tn.on { background: var(--ink); color: var(--bg); border-color: var(--ink); } .tn.on small { color: inherit; opacity: .75; } .tn.can { border-width: 2px; border-color: var(--good); } .tn.can small { color: var(--good); font-weight: 700; } .tn.lock, .tn.x { background: transparent; border-style: dashed; color: var(--muted); } .tn.x b { text-decoration: line-through; } .tn.sel { outline: 2px solid var(--sig); outline-offset: 2px; }
+.tn.nd::before { content: ""; position: absolute; right: 100%; top: 50%; width: 18px; height: 2px; background: var(--control-line); margin-right: 1px; } .tr.far .tn.nd::before { width: calc(190% + 38px); }
+.td { position: sticky; bottom: 0; background: var(--surface); border-top: 2px solid var(--ink); padding: 11px 0 8px; z-index: 2; } .td .card { border: 0; padding: 0; background: transparent; } .td .mg-h b { font-size: 16px; } .td .btn { width: 100%; min-height: 44px; }
+@media (min-width: 620px) {
+  .cr2 { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); } .cfs { grid-template-columns: 1fr; } .rn2 { grid-template-columns: 1fr 1fr; } #rentItems { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tab-mgmt #mgmt .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } #tab-mgmt .stack > .mg { display: flex; flex-direction: column; } #tab-mgmt .stack > .mg > .btn, #tab-mgmt .stack > .mg > .mg-b { margin-top: auto; align-self: flex-start; } .tm2 { grid-template-columns: minmax(0, 1fr); } .td .btn { width: auto; min-width: 220px; }
+}
+@media (min-width: 1100px) { #tab-biz #prmOps { display: grid; gap: 20px; } }
+@media (min-width: 620px) { .cr-c { position: sticky; top: 8px; } }
+@media (max-width: 619px) { .cm-c circle { r: 19px; } .cm-c text { font-size: 23px; transform: translateY(3px); } .td { background: var(--bg); } .td .hint { display: none; } .tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); gap: 5px 12px; } .tr-l { grid-column: 1 / -1; } .tr.th > span { display: none; } .tr.w3 { grid-template-columns: 1fr; } .tr-a, .tr-b, .tr-c { gap: 6px; } .tn { padding: 5px 6px; } .tn b { font-size: 12px; } .tn.nd::before { width: 12px; } .tr.far .tn.nd::before { width: calc(175% + 24px); } .rk-l small { font-size: 11px; } .cr-r { grid-template-columns: 36px minmax(40px, 1fr) 42px 34px 54px; } .crv-r { grid-template-columns: 42px 1fr 96px; } }
+/* 夏の空 */
+.ty { border-top: 2px solid var(--bad); padding-top: 9px; margin-bottom: 18px; } .ty .nh b { font-size: 17px; } .ty-s { font-size: 14px; margin: 0 0 10px; } .ty .seg.wide { grid-template-columns: 1fr 1fr; } .ty .seg button { min-height: 44px; font-family: var(--f-body); font-size: 13px; }
+/* 3D の常連の名札と、追いかける視点 */
+.g3t { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; } .g3t button { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: rgba(12, 26, 34, .9); color: #fff; font: 700 13px var(--f-body); padding: 4px 9px 5px; border-radius: 2px; cursor: pointer; white-space: nowrap; will-change: transform; } .g3t button[hidden] { display: none; } .g3t button.bt { background: #b8400d; } .g3t button::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent; border-top-color: rgba(12, 26, 34, .9); } .g3t button.bt::after { border-top-color: #b8400d; } .g3t button:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; } #app:not(.g3d) .g3t { display: none; }
+.g3v button[hidden] { display: none; } .g3v button.fl { color: var(--ink) !important; font-weight: 700; }
+/* はじめてガイド */
+.gds { list-style: none; padding: 0; margin: 8px 0 14px; } .gds li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 5px 0; border-top: 1px solid var(--line); } .gds i { width: 24px; height: 24px; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; background: var(--line); color: var(--muted); border-radius: 50%; } .gds li > div > b { font-size: 14px; font-weight: 500; } .gds small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.55; } .gds .nx i { background: var(--ink); color: var(--bg); } .gds .nx > div > b { font-weight: 700; } .gds .ok { color: var(--muted); } .gds .ok i { background: var(--good); position: relative; } .gds .ok i::after { content: ""; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.gdl { border-top: 2px solid var(--ink); padding-top: 9px; } .gdl > b { font-size: 14px; } .gdl ol { list-style: none; margin: 8px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 12.5px; line-height: 1.6; } .gdl li b { display: block; font-size: 13px; } .gdl li { border-left: 3px solid var(--accent); padding-left: 9px; } .gdl li:nth-child(2) { border-color: var(--ink); } .gdl li:nth-child(3) { border-color: var(--good); }
 </style>
 <div id="app">
   <div class="col-left">
@@ -1659,7 +1715,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
         <div hidden><div class="kpis" id="kpis"></div><div class="card todo" id="todo"></div><h3 class="h" id="tmrH" hidden>明日の見込み</h3><div class="card" id="tmr" hidden></div></div>
       </section>
 
-      <section class="pane" id="tab-sky" role="tabpanel" data-subs="a:今夜|b:答え合わせ|c:雪の断面|d:天気図帳"><div data-sub="a" id="skyA"></div><div data-sub="b" id="skyB"></div><div data-sub="c" id="skyC"></div><div data-sub="d" id="skyD"></div></section>
+      <section class="pane" id="tab-sky" role="tabpanel" data-subs="a:今夜|b:答え合わせ|c:雪の断面|d:天気図帳" data-subs-s="a:天気図|b:台風の記録"><div data-sub="a" id="skyA"></div><div data-sub="b" id="skyB"></div><div data-sub="c" id="skyC"></div><div data-sub="d" id="skyD"></div></section>
 
       <section class="pane" id="tab-biz" role="tabpanel" data-subs="a:料金|b:営業|c:施策" data-subs-s="b:夏の施策">
         <div data-sub="a"><div class="w-only"><div class="card advbar" id="advBar" hidden><span id="advTxt"></span><button class="btn small" id="advBtn" type="button"></button></div>
@@ -3599,7 +3655,7 @@ function startGreen(s) {
   for (let i = 0; i < 4; i++) { prev = genSummerDay(s, prev, i); s.forecast.push(prev); }
   const d = greenDate(s, 0), info = dayInfo(d);
   s.last = { day: 0, label: dlabel(d), tag: info.tag, w: s.forecast[0].w, temp: s.forecast[0].t, depth: 0, Q: 50, D: 0, V: 0, dayV: 0, nightV: 0, ratio: 0, open: true, lc: 0, passV: 0, guests: 0, sat: s.rep, profit: 0, revenue: 0, costT: 0, rev: {}, costs: {}, green: true };
-  log(s, `グリーンシーズン開幕（7/1〜10/31）。`, 'info');
+  s.typ = null; tyScan(s); log(s, `グリーンシーズン開幕（7/1〜10/31）。`, 'info');
 }
 function advanceGreen(s) {
   const L = LOCS[s.loc], date = greenDate(s, s.day), info = dayInfo(date), f = s.forecast[0], w = f.w, m = date.getMonth(), dm = date.getDate();
@@ -3607,13 +3663,13 @@ function advanceGreen(s) {
   const mf = { 6: 0.8, 7: 1.4, 8: 0.85, 9: 1.0 }[m] || 1;
   const dayF = (obon ? 1.7 : weekend ? 1.35 : 0.85);
   const wxBase = { clear: 1.1, fine: 1.05, cloudy: 0.9, rain: 0.35 }[w] || 1;
-  const repF = 0.6 + s.rep / 120;
+  const repF = 0.6 + s.rep / 120, tyF = tyBefore(s);
   const df = dfOf(s), rev = {}, per = s.gstats.per; let totRev = 0, totCost = 0, V = 0;
   GREENS.forEach(g => {
     if (!s.green[g.id]) return;
     const gp = clamp((s.gpx[g.id] == null ? 100 : s.gpx[g.id]) / 100 * s.cfg.gprice / 100, 0.5, 1.8);
     const shut = s.gopen[g.id] === false;
-    let gm = 1; s.gmods.forEach(m => { if (!m.t || m.t.includes(g.id)) gm *= m.val; });
+    let gm = tyF; s.gmods.forEach(m => { if (!m.t || m.t.includes(g.id)) gm *= m.val; });
     let x = (f.ty || shut) ? 0 : wxBase * gm;
     if (g.id === 'mtb' || g.id === 'camp') x *= (w === 'rain' ? 0.6 : 1);
     if (g.id === 'view' || g.id === 'terrace') x *= (m === 9 ? 1.3 : 1) * (w === 'rain' ? 1.2 : 1);
@@ -3636,12 +3692,12 @@ function advanceGreen(s) {
   s.lifts.forEach(l => { if (l.down > 0) l.down--; }); tickWorks(s);
   const gs = s.gstats; gs.rev += totRev; gs.cost += totCost; gs.visitors += V; if (V > gs.best) gs.best = V; if (f.ty) gs.bad++;
   const Vr = Math.round(V);
-  s.last = { day: s.day, label: dlabel(date), tag: obon ? 'お盆' : info.tag, w, temp: f.t, depth: 0, Q: 50, D: Vr, V: Vr, dayV: Vr, nightV: 0, ratio: 0, open: true, lc: 0, passV: 0, guests: 0, sat: s.rep, profit, revenue: totRev, costT: totCost, rev: Object.assign({ gr: rev }, {}), costs: { ops: totCost }, green: true, ty: f.ty };
+  s.last = { day: s.day, label: dlabel(date), tag: obon ? 'お盆' : info.tag, w: f.ty ? 'rain' : w, temp: f.t, depth: 0, Q: 50, D: Vr, V: Vr, dayV: Vr, nightV: 0, ratio: 0, open: true, lc: 0, passV: 0, guests: 0, sat: s.rep, profit, revenue: totRev, costT: totCost, rev: Object.assign({ gr: rev }, {}), costs: { ops: totCost }, green: true, ty: f.ty };
   s.ghist.push({ d: s.day, v: Vr, m: s.money, p: profit, rev: Object.assign({}, rev) });
-  if (f.ty) log(s, `台風接近で夏の営業を中止。`, 'bad');
+  if (f.ty) log(s, `台風接近で夏の営業を中止。`, 'bad'); tyAfter(s);
   s.day++;
   s.forecast.shift();
-  s.forecast.push(genSummerDay(s, s.forecast[s.forecast.length - 1], s.day + 3));
+  s.forecast.push(genSummerDay(s, s.forecast[s.forecast.length - 1], s.day + 3)); tyScan(s);
   if (s.money < dfOf(s).bk) { s.phase = 'over'; return 'over'; }
   if (s.day >= GREEN_LEN) { finishGreen(s); return s.phase === 'over' ? 'over' : 'end'; }
   return 'ok';
@@ -4080,6 +4136,7 @@ function v2Ensure(s) {
   if (!s.hands) s.hands = [];
   if (!s.reg) s.reg = {};
   if (!s.chron) s.chron = [];
+  if (s.phase === 'green' && !s.tyBook) tyScan(s);
 }
 /* ---- 気圧配置の型 ---- */
 const SKYT = {
@@ -4185,6 +4242,7 @@ function skyXY(lo, la) { const r = Math.tan(Math.PI / 4 - la * Math.PI / 360), t
 /* 気圧の場：型ごとに、高気圧と低気圧（ガウス形）を置いて足す */
 const SKYF = {};
 function skySys(k) {
+  if (k.sys) return k.sys;   // 夏の型は、自分で高気圧と低気圧を持っている
   const id = k.t + '|' + k.w + '|' + Math.round(k.u * 200) + '|' + Math.round(k.j * 200); if (SKYF[id]) return SKYF[id];
   const u = k.u, j = k.j - 0.5, st = k.w === 'blizzard' ? 0.72 + 0.4 * u : k.w === 'snow' ? 0.3 + 0.5 * u : 0.35 + 0.2 * u, A = [], P = (lo, la, a, sx, sy, r) => { const q = skyXY(lo, la); A.push([q[0], q[1], a, sx, sy == null ? sx : sy, r || 0, a < 0 && lo < 143 && PASS.includes(k.t) ? 1 : 0]); };
   if (k.t === 'yama') { P(111, 46.5, 24 + 8 * st, 170, 200); P(151 + j * 3, 46 + j * 2, -18 - 36 * st, 150, 190); }
@@ -4389,6 +4447,58 @@ function v2Season(s) {   // 季の終わりに、年史の 1 ページを書く
   s.skyC0 = { n: c.n, hit: c.hit }; if (s.chron.length > 60) s.chron.shift();
 }
 function v2NewSeason(s) { s.pack = null; s.hoar = 0; s.wetTop = 0; s.skyLast = null; s.nres = null; s.regToday = null; s.yr = null; }
+/* ================= Ver2：夏の空 — 台風の進路を読む =================
+   台風は低緯度では東風で西へ流され、太平洋高気圧のまわりを北上し、中・高緯度では偏西風で速度を上げて北東へ進む
+   （気象庁「台風とは」https://www.jma.go.jp/jma/kishou/know/typhoon/1-1.html ）。
+   だから高気圧の縁がどこにあるかで進路が決まる：西へ張り出せば日本海側へ、東へ下がれば東の海へ、縁が山のあたりなら直撃。
+   台風で休む日の出方（1 日 1.2 %）は v96 のまま。ここでは、それを数日前から天気図で読めるようにし、
+   近づくが逸れる台風を加えた。2 日前までに「振替を案内する」かを決める。何もしなければ損得は v96 と同じ。
+   地図は 1 px がおよそ 6.5 km。予報円は先の予報ほど大きい（48 時間先で半径 約 200 km とした） */
+const TYV = { up: 1.1, days: 3, miss: 0.7 }, TYM = { 6: 0.010, 7: 0.018, 8: 0.022, 9: 0.012 };   // 逸れる台風の出やすさ（月ごと。7〜10 月に接近が多い）
+function tyMake(s, day, hit) { const a = skU(s, day, 92), b = skU(s, day, 93), off = hit ? (a - 0.5) * 26 : (b < 0.5 ? -1 : 1) * (42 + a * 52); s.typ = { day, hit: !!hit, off, e: clamp(-off / 74 + (skU(s, day, 94) - 0.5) * 1.15, -1.5, 1.5), p: Math.round(938 + skU(s, day, 95) * 38), act: 0 }; return s.typ; }
+function tyScan(s) {
+  if (s.phase !== 'green') { s.typ = null; return; } if (!s.tyBook) s.tyBook = { n: 0, ok: 0 }; if (!s.tyLog) s.tyLog = [];
+  if (s.typ && s.day > s.typ.day + 1) s.typ = null; if (s.typ) return;
+  const i = s.forecast.findIndex(f => f.ty); if (i >= 0) { tyMake(s, s.day + i, 1); return; }
+  const d = s.day + 3; if (d < GREEN_LEN - 1 && skU(s, d, 91) < (TYM[greenDate(s, d).getMonth()] || 0)) tyMake(s, d, 0);
+}
+const tyLead = s => s.typ ? s.typ.day - s.day : 99;   // 0 = あす、1 = あさって
+const tyCan = s => !!s.typ && s.phase === 'green' && tyLead(s) >= 1;
+function tyAct(s, v) { if (!tyCan(s)) return false; s.typ.act = v ? 1 : 0; return true; }
+function tyBefore(s) { return s.typ && s.typ.day === s.day && s.typ.act && !s.typ.hit ? TYV.miss : 1; }   // 振替を案内したのに来なかった日
+function tyAfter(s) {
+  const t = s.typ; if (!t || t.day !== s.day || t.done) return; t.done = 1; const ok = !!t.act === t.hit; s.tyBook.n++; if (ok) s.tyBook.ok++;
+  s.tyLog.push({ d: s.day, season: s.season, hit: t.hit, act: t.act, off: Math.round(t.off), p: t.p }); if (s.tyLog.length > 14) s.tyLog.shift();
+  if (t.act && t.hit) { s.gmods.push({ label: '振替のお客様', val: TYV.up, days: TYV.days }); log(s, `台風が直撃。先に振替を案内していたので、このあと ${TYV.days} 日の客足が 1 割増える。`, 'good'); }
+  else if (t.act) log(s, '台風は逸れた。振替を案内していたので、きょうの客足は 3 割減った。', 'warn'); else if (!t.hit) log(s, '台風は逸れ、いつもどおり営業できた。', 'info');
+}
+/* 進路：いちばん近づく時刻を 0 とした H 時間後の位置（地図の px）。前は北北西へゆっくり、後は北東へ加速 */
+const TYP0 = (() => { const o = {}; let x = 0, y = 0; o[0] = [0, 0]; for (let h = 1; h <= 60; h++) { const a = Math.min(64, 20 + h * 1.3) * Math.PI / 180, v = Math.min(9, 4.2 + h * 0.16); x += Math.sin(a) * v; y -= Math.cos(a) * v; o[h] = [x, y]; } x = y = 0; for (let h = -1; h >= -140; h--) { const a = Math.max(-34, 20 + h * 0.55) * Math.PI / 180, v = Math.max(2.2, 4.2 + h * 0.025); x -= Math.sin(a) * v; y += Math.cos(a) * v; o[h] = [x, y]; } return o; })();
+function tyXY(s, H) { const t = s.typ, p = siteXY(s), a = clamp(H, -139, 59), i = Math.floor(a), f = a - i, A = TYP0[i], B = TYP0[i + 1] || A; return [p[0] + Math.cos(0.35) * t.off + A[0] + (B[0] - A[0]) * f, p[1] + Math.sin(0.35) * t.off + A[1] + (B[1] - A[1]) * f]; }
+const tyR = lead => 6 + lead * 0.52;   // 予報円の半径
+function tyFc(s, lead) {   // きょう 9 時に出た予報の、lead 時間先の中心（ずれは先ほど大きい。毎日出し直される）
+  const t = s.typ, H = (s.day - 1 - t.day) * 24 - 3 + lead, q = tyXY(s, H), e = (k, d) => skU(s, d, k) + skU(s, d + 700, k) - 1, m = lead * 1.12; return [q[0] + (e(96, t.day) * 0.6 + e(97, s.day) * 0.7) * m, q[1] + (e(98, t.day) * 0.6 + e(99, s.day) * 0.7) * m * 0.8];
+}
+/* 夏の気圧配置 */
+const GSKT = {
+  natsu: { n: '夏型', k: '南に大きな高気圧、北に低気圧', how: '太平洋高気圧が日本をおおい、晴れて暑くなります。高原や山の上は、涼みに来る客が増える日です。' },
+  fuchi: { n: '高気圧の縁', k: '高気圧が南へ下がる', how: '高気圧の縁をまわって湿った空気が入り、雲が広がりやすい日です。' },
+  zensen: { n: '前線が停滞', k: '東西にのびる前線が動かない', how: '北と南の空気がぶつかる所に前線が居すわり、雨が続きます。台風が南にあると、雨はさらに強まります。' },
+  rai: { n: '大気が不安定', k: '等圧線の間がひろく、はっきりしない', how: '地面が熱せられ、山で雲がわき立ちます。朝は晴れていても、昼すぎから雷雨になりやすい日です。' },
+  ido: { n: '移動性高気圧', k: '高気圧が西から東へ', how: '秋の空気が入り、すっきり晴れます。見晴らしが良く、展望の客が伸びます。' },
+  taifu: { n: '台風が接近', k: '等圧線の混んだ渦が南から', how: '台風は、太平洋高気圧の縁に沿って北へ進みます。縁（太い青の線）が山の真上にあれば直撃、西へ張り出していれば日本海側へ、東へ下がっていれば東の海へ抜けます。' }
+};
+function gsky(s, i) {   // i=-1 はきょう、0 はあす
+  const f = i < 0 ? s.last : s.forecast[i]; if (!f) return null; const day = s.day + i, m = greenDate(s, day).getMonth(), u = skU(s, day, 1), j = skU(s, day, 2) - 0.5, p = siteXY(s), ty = s.typ && Math.abs(s.typ.day - day) <= 3, dry = f.w === 'fine' || f.w === 'clear';
+  const t = ty ? 'taifu' : dry ? (m === 9 || (m === 8 && u < 0.5) ? 'ido' : 'natsu') : f.w === 'cloudy' ? 'fuchi' : m === 7 && u < 0.65 ? 'rai' : 'zensen', A = [], P = (dx, dy, a, sx, sy, r) => A.push([p[0] + dx, p[1] + dy, a, sx, sy, r || 0, 0]);
+  if (t === 'natsu') { P(200 + j * 40, 78, 14, 230, 92); P(-130, 26 + j * 20, 5, 86, 48); P(-60, -190, -14, 250, 70); P(-290, 60, -9, 90, 120); }
+  else if (t === 'fuchi') { P(250, 100, 12, 190, 90); P(-30 + j * 40, -96, -8, 96, 60); P(-280, 40, -5, 90, 110); }
+  else if (t === 'zensen') { P(230, 110, 12, 210, 80); P(20, -140, 9, 170, 62); P(-20, 6 + j * 10, -8, 330, 25, -0.12); }
+  else if (t === 'rai') { P(250, 90, 8, 210, 110); P(-20 + j * 30, 10, -3, 74, 60); P(-240, -90, -7, 110, 90); }
+  else if (t === 'ido') { P(-20 + j * 60, 14, 13, 118, 84); P(210, -110, -17, 100, 100); P(-260, 40, -7, 90, 90); }
+  else { P(228 - s.typ.e * 74, 54, 14, 150, 84); P(-60, -190, -12, 250, 66); P(-290, 0, -4, 90, 120); }
+  return { g: 1, t, w: f.w, u, j: j + 0.5, tp: f.t != null ? f.t : f.temp, day, sys: A, id: 'g' + s.season + '|' + day + '|' + t };
+}
 /* ===== UI: 画面描画・操作・山の眺め ===== */
 const KEY = 'gelande-shihainin-v2';
 const $ = id => document.getElementById(id);
@@ -5518,7 +5628,8 @@ function drawScene(dt, T) {
   const LATE = [];
   if (!summer) {
     if (!skiers.length && target > 12) { for (let k = 0, n = Math.round(target * 0.7); k < n; k++) skiers.push(spawnSkier(true)); }
-    { const dk = S.season + '|' + (S.last ? S.last.label : ''); if (V65.skDay !== dk) { V65.skDay = dk; skiers = skiers.filter(z => !z.leave); } }   // v83 前の日に帰り始めた人は、翌朝には残さない
+    { const dk = S.season + '|' + (S.last ? S.last.label : ''); if (V65.skDay !== dk) { V65.skDay = dk; skiers = skiers.filter(z => !z.leave); } }
+    if (nightOn) skiers = skiers.filter(z => z.st !== 'glide' && z.st !== 'ride' && z.st !== 'q');   // 圧雪は、斜面に客がいなくなってから   // v83 前の日に帰り始めた人は、翌朝には残さない
     let live = skiers.filter(s => !s.leave).length;
     if (live < target && Math.random() < 6 * dtM) { skiers.push(spawnSkier(false)); live++; }
     if (live > target) { for (let k = skiers.length - 1, n = live - target; k >= 0 && n > 0; k--) { const z = skiers[k]; if (!z.leave && z.st !== 'q' && z.st !== 'ride') { z.leave = true; n--; } } }   // v83 列や乗車中の人は帰さない
@@ -5760,10 +5871,13 @@ function drawScene(dt, T) {
 }
 
 /* ===== Ver2 常連の名札：その日に来ている常連（3 人まで）を、滑る人の中から見つけられるように ===== */
+function regShort(id) { const n = regOf(id).n.replace(/^.*[ ・]/, ''); return id === 'hana' ? 'ハナ' : id === 'emma' ? 'エマ' : id === 'ono' || id === 'couple' || id === 'kita' ? n : n.split(' ')[0]; }
+function regAssign(active, hv) {   // きょう来ている常連を、滑っている人の誰かに割り当てる（2D と 3D で共用）
+  const T = S.regToday; if (!active || hv == null || hv < 9 || hv > 20 || !T || !S.last || T.day !== S.last.day || S.phase !== 'season') { skiers.forEach(z => { if (z.reg) z.reg = null; }); return []; } const L = T.L.slice(0, 3), ids = L.map(q => q.id), out = []; skiers.forEach(z => { if (z.reg && !ids.includes(z.reg)) z.reg = null; });
+  L.forEach(q => { let z = skiers.find(k => k.reg === q.id); if (!z) { z = skiers.find(k => !k.reg && !k.leave && k.st !== 'rest' && k.x != null); if (!z) return; const x = regOf(q.id); z.reg = q.id; z.col = x.col; z._c3 = 0; z.kid = x.hair === 'kid'; } if (z.st === 'rest' || z.x == null) return; out.push([z, q]); }); return out;
+}
 function regTags(c, active, hv) {
-  const T = S.regToday; if (!active || hv == null || hv < 9 || hv > 20 || !T || !S.last || T.day !== S.last.day) { skiers.forEach(z => { if (z.reg) z.reg = null; }); return; } const L = T.L.slice(0, 3), ids = L.map(q => q.id); skiers.forEach(z => { if (z.reg && !ids.includes(z.reg)) z.reg = null; });
-  L.forEach(q => { let z = skiers.find(k => k.reg === q.id); if (!z) { z = skiers.find(k => !k.reg && !k.leave && k.st !== 'rest' && k.x != null); if (!z) return; const x = regOf(q.id); z.reg = q.id; z.col = x.col; z.kid = x.hair === 'kid'; } if (z.st === 'rest' || z.x == null) return;
-    const n = regOf(q.id).n.replace(/^.*[ ・]/, ''), nm = q.id === 'hana' ? 'ハナ' : q.id === 'emma' ? 'エマ' : q.id === 'ono' || q.id === 'couple' || q.id === 'kita' ? n : n.split(' ')[0]; c.save(); c.font = '700 6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); const w = c.measureText(nm).width + 5, X = z.x, Y = z.y - 11;
+  regAssign(active, hv).forEach(([z, q]) => { const nm = regShort(q.id); c.save(); c.font = '700 6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); const w = c.measureText(nm).width + 5, X = z.x, Y = z.y - 11;
     c.fillStyle = q.beat ? 'rgba(192,68,15,.94)' : 'rgba(12,26,34,.86)'; c.beginPath(); c.moveTo(X - w / 2, Y - 5); c.lineTo(X + w / 2, Y - 5); c.lineTo(X + w / 2, Y + 3.2); c.lineTo(X + 1.6, Y + 3.2); c.lineTo(X, Y + 5.2); c.lineTo(X - 1.6, Y + 3.2); c.lineTo(X - w / 2, Y + 3.2); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, X, Y - 0.7); c.restore(); });
 }
 /* ===== 細部の演出（冬・夏） ===== */
@@ -5947,7 +6061,7 @@ function updateParams() {
     else document.querySelectorAll(`[data-seg="${p.id}"]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
     $('h-' + p.id).textContent = p.hint(S);
   });
-  if (tab === 'biz') { clearTimeout(V65.pkT); V65.pkT = setTimeout(renderBizPeek, 220); }
+  if (tab === 'biz') { crvMark(); clearTimeout(V65.pkT); V65.pkT = setTimeout(() => { renderBizPeek(); crvRun(); }, 220); }
 }
 
 /* --- 索道タブ --- */
@@ -5974,42 +6088,6 @@ function itemSeason(id) {
   let dem = 0, sv = 0, out = 0; rh.forEach(x => { const q = x.it && x.it[id]; if (!q) return; dem += q[0]; sv += q[1]; if (q[0] > q[2]) out++; });
   return `今季 貸出 ${nf(sv)} 点 / 需要 ${nf(dem)} 点（充足 ${dem ? Math.round(sv / dem * 100) : 100}%）${out ? '・品切れ ' + out + ' 日' : ''}`;
 }
-function renderRent() {
-  const rs = S.rental, l = S.last, proc = FAC.rental.proc[S.lv.rental], slots = FAC.rental.slots[S.lv.rental];
-  const rh = S.rhist || [], sum = k => rh.reduce((a, x) => a + x[k], 0), n = rh.length, no = rh.filter(x => x.o !== 0).length, rl = rh.filter(x => x.o !== 0).slice(-14);
-  let h = '';
-  if (n) {
-    const R0 = sum('R0'), Rs = sum('Rs'), lost = sum('lost'), rev = sum('rev'), cost = sum('cost'), net = rev - cost, mx = Math.max(1, ...rl.map(x => Math.max(x.R0, x.Rs)));
-    const bw = 100 / rl.length, bars = rl.map((x, i) => `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(40 - x.R0 / mx * 40).toFixed(1)}" width="${(bw * 0.7).toFixed(2)}" height="${(x.R0 / mx * 40).toFixed(1)}" class="rb0"/><rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(40 - x.Rs / mx * 40).toFixed(1)}" width="${(bw * 0.7).toFixed(2)}" height="${(x.Rs / mx * 40).toFixed(1)}" class="rb1"/>`).join('');
-    h += `<div class="rs-h"><b>今季の累計</b><span class="muted small">${n} 日分${n > no ? '（休業' + (n - no) + ' 日を含む）' : ''}</span></div><dl class="kv"><div><dt>貸出人数</dt><dd>${nf(Rs)} 人</dd></div><div><dt>売上</dt><dd>${nf(Math.round(rev))} 万円</dd></div><div><dt>費用</dt><dd>${nf(Math.round(cost))} 万円</dd></div><div><dt>差引</dt><dd>${net >= 0 ? '+' : '−'}${nf(Math.abs(Math.round(net)))} 万円</dd></div></dl>
-    <p class="hint" style="margin:6px 0 0">借りたい人の ${R0 ? Math.round(Rs / R0 * 100) : 0}% に貸し出せました。取りこぼしは延べ約${nf(lost)} 人（受付上限 ${nf(proc)} 人/日、または品切れ）。営業日あたり平均 ${nf(Math.round(Rs / Math.max(1, no)))} 人・${(rev / Math.max(1, no)).toFixed(1)} 万円。</p>
-    <div class="rs-h" style="margin-top:12px"><b>直近${rl.length} 日の推移</b><span class="muted small"><i class="lg rb1"></i>貸出 <i class="lg rb0"></i>借りたい人</span></div>
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="rchart" role="img" aria-label="直近の貸出人数と借りたい人数の推移">${bars}</svg>`;
-  } else h += `<div style="font-size:15px">来場者のおよそ 4 割がレンタルを使います。</div><p class="hint" style="margin-top:6px">開幕すると、今季の累計と日ごとの推移がここに出ます。板の料金が高いと借りる人が減り、ブーツ・ウェアなどの付属品は料金が高いほど付ける人が減ります。受付上限は ${nf(proc)} 人/日、各品の保管は ${nf(slots)} 点までです。</p>`;
-  if (l && l.rent) h += `<p class="hint" style="margin-top:8px">前日：借りたい人 ${nf(l.rent.R0)} 人 → 貸出 ${nf(l.rent.Rs)} 人、売上 ${nf(Math.round(l.rent.rev * 10) / 10)} 万円。</p>`;
-  $('rentSum').innerHTML = h;
-  $('rentItems').innerHTML = RENT_ITEMS.map(it => {
-    const st = rs.stock[it.id], pr = rs.price[it.id], x = l && l.rent ? l.rent.items[it.id] : null;
-    const util = x && x.stock > 0 ? Math.round(x.served / x.stock * 100) : 0;
-    const room = slots - st, BR = rbr(S, it.id), unit = rentUnit(S, it.id);
-    return `<div class="card rent"><div class="rent-h"><b>${it.name}</b><span class="muted small">${it.note} ・ 借りる人の${Math.round(it.share * 100)}%${it.opt ? '（任意）' : ''}</span></div>
-      <div class="seg wide mkseg" role="group" aria-label="ブランド">${RENT_BRANDS[it.id].map((x, n) => `<button type="button" data-brand="${it.id}" data-v="${n}" aria-pressed="${n === rbi(S, it.id)}">${x.b}<small>${x.model}</small></button>`).join('')}</div>
-      <div class="spec mk">${BR.b} ${BR.model}</div>
-      <div class="spec">${brStats(BR)}</div>
-      <div class="rent-row"><span class="lb">料金</span><span class="val num">${nf(pr)} 円</span><span class="btns"><button class="btn small" type="button" data-rp="${it.id}" data-d="-100">−100</button><button class="btn small" type="button" data-rp="${it.id}" data-d="100">+100</button></span><span class="ref">基準 ${nf(it.base)} 円</span></div>
-      <div class="rent-row"><span class="lb">在庫</span><span class="val num">${nf(st)} 点</span><span class="btns"><button class="btn small" type="button" data-rs="${it.id}" data-n="-10" ${st <= 0 ? 'disabled' : ''}>−10</button><button class="btn small" type="button" data-rs="${it.id}" data-n="10" ${room <= 0 ? 'disabled' : ''}>+10</button><button class="btn small" type="button" data-rs="${it.id}" data-n="50" ${room <= 0 ? 'disabled' : ''}>+50</button></span><span class="ref">仕入 ${unit.toFixed(2)} 万円/点 ・ 売却 ${(unit * 0.4).toFixed(2)} 万円/点</span></div>
-      <div class="spec">${itemSeason(it.id)}</div>
-      <div class="spec">${x ? `前日の貸出 ${nf(x.served)} 点 / 需要 ${nf(x.dem)} 点 / 在庫 ${nf(x.stock)} 点（稼働率 ${util}%${x.dem > x.stock ? '・品切れ' : ''}）` : '開幕すると貸出の実績が出ます'}</div></div>`;
-  }).join('');
-  const total = RENT_ITEMS.reduce((a, it) => a + rs.stock[it.id], 0);
-  $('rentMaint').innerHTML = `<div class="seg wide" role="group" aria-label="整備方針">${MAINT.map((m, i) => `<button type="button" data-maint="${i}" aria-pressed="${rs.maint === i}">${m.n}</button>`).join('')}</div>
-    <p class="hint" style="margin-top:6px">${MAINT[rs.maint].txt} いまの在庫は計 ${nf(total)} 点で、整備費は 1 日およそ ${(total * MAINT[rs.maint].cost).toFixed(1)} 万円です。貸し出すたびに、道具の消耗費もかかります。</p>`;
-  const lv = S.lv.rental, F = FAC.rental;
-  $('rentShop').innerHTML = `<div><b>${F.names[lv]}</b> <span class="muted small">Lv${lv}/${F.max}</span></div><div class="spec">${F.eff(lv)}</div>
-    ${lv < F.max ? `<div class="spec">次：${F.names[lv + 1]}${VS}${F.eff(lv + 1)}</div><button class="btn primary small" type="button" data-build="rental" ${S.money < F.cost[lv] ? 'disabled' : ''} style="margin-top:6px">拡張する ${nf(F.cost[lv])} 万円</button>` : '<div class="spec">最大です</div>'}
-    <p class="hint" style="margin-top:6px">維持費 ${F.up} 万円/日 × Lv。${F.note}</p>`;
-}
-
 /* --- 夏の運営・事業 --- */
 function renderGOps() {
   if (!isSummer() || !$('gcamps')) return;
@@ -6044,13 +6122,13 @@ const MODNAME = { demand: '集客', liftcap: '輸送力', ticket: '入場料収�
 function buildOps() {
   $('camps').innerHTML = CAMPS.map(c => `<div class="card camp"><div class="nm">${c.name}</div><div class="ds">${c.desc}</div><button class="btn" type="button" data-camp="${c.id}" id="camp-${c.id}"></button></div>`).join('');
 }
+const SEEN = {};   // はじめてガイドで開いた画面
 function guideCard() {
   const el = $('guide'); if (!el) return;
   if (S.season > 1 || S.phase !== 'pre') { el.hidden = true; return; }
-  const dflt = lvOf(S, 'course') > FAC.course.start || lvOf(S, 'snowgun') > FAC.snowgun.start || S.lifts.length > 1 || ORDER.some(id => lvOf(S, id) > FAC[id].start);
-  const steps = [['料金とリフトの輸送力を確認する（営業タブ・索道タブ）', S.cfg.price !== CFG_DEF.price[2] || S.lifts.length > 1], ['資金の範囲で施設を 1つ増強する', dflt], ['レンタルの在庫を揃える', tab === 'rent' || RENT_ITEMS.some(it => S.rental.stock[it.id] !== defaultRental().stock[it.id])], ['「経営」タブで研究・スポンサーを見る', S.rp !== 3 || S.spons.length > 0 || Object.keys(S.tech).length > 0], ['12/1の開幕ボタンを押す', false]];
-  el.hidden = false;
-  el.innerHTML = `<b>はじめてガイド</b>` + steps.map(x => `<div class="gd ${x[1] ? 'ok' : ''}"><i></i>${x[0]}</div>`).join('') + `<p class="hint">天気予報を見て、雪が足りなければ造雪機、混みそうなら索道を足すのが基本です。</p>`;
+  const steps = [['料金とリフトの輸送力を確認する', '営業で値段を動かすと、来場・利益・満足度の線の上で点が動きます', S.cfg.price !== CFG_DEF.price[2] || SEEN.biz, 'biz'], ['資金の範囲で施設を 1つ増強する', '札の数字は「1 段足したら」の見立て。回収の早い順にも並べられます', S.stats.capex > 0 || (S.works || []).length > 0, 'fac'], ['レンタルの在庫を揃える', '品切れは、来た客をそのまま逃がします', SEEN.rent || RENT_ITEMS.some(it => S.rental.stock[it.id] !== defaultRental().stock[it.id]), 'rent'], ['研究・スポンサーを見る', '開発ポイントの使い道は、経営の「研究」の図で', SEEN.mgmt || S.rp !== 3 || S.spons.length > 0 || Object.keys(S.tech).length > 0, 'mgmt'], ['天気図に目を通す', '雪の夜の仕込みは、ここから始まります', SEEN.sky, 'sky'], ['12/1の開幕ボタンを押す', '', false, '']];
+  el.hidden = false; const nx = steps.findIndex(x => !x[2]);
+  setHTML(el, `<b>はじめてガイド</b><ol class="gds">` + steps.map((x, i) => `<li class="${x[2] ? 'ok' : i === nx ? 'nx' : ''}"><i class="num">${x[2] ? '' : i + 1}</i><div><b>${x[0]}</b>${x[1] && i === nx ? `<small>${x[1]}</small>` : ''}</div>${x[3] && !x[2] ? `<button class="btn small" type="button" data-gd="${x[3]}">開く</button>` : ''}</li>`).join('') + `</ol><div class="gdl"><b>開幕したら、1 日はこの繰り返し</b><ol><li><b>夕方</b>天気図を読み、あすまでに積もる雪を当てる</li><li><b>夜</b>圧雪の時刻と、残すコースを決める</li><li><b>翌朝</b>答え合わせ。雪質が客足と評判に出る</li></ol></div><p class="hint">天気予報を見て、雪が足りなければ造雪機、混みそうなら索道を足すのが基本です。</p>`);
 }
 
 /* --- 今日のひと手（運営の先頭） --- */
@@ -6058,11 +6136,11 @@ function tutDone() { try { return localStorage.getItem('gelande-tutdone') === '1
 function todoItems() {
   const out = [], sm = S.phase === 'green' || S.phase === 'gend', ses = S.phase === 'season' || S.phase === 'pre';
   const f0 = S.forecast[0], f1 = S.forecast[1];
-  if (S.season === 1 && S.phase === 'season' && S.day < 3 && !tutDone()) {
-    const tx = ['開幕しました。1 日ずつ自動で進みます。止めたいときは「一時停止」を押してください。', '行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。'][S.day];
-    if (tx) out.push({ t: 'ガイド：' + tx, b: S.day === 1 ? '索道へ' : S.day === 2 ? '記録へ' : '', a: S.day === 1 ? 'tab:lift' : S.day === 2 ? 'tab:log' : '' });
+  if (S.season === 1 && S.phase === 'season' && S.day < 7 && !tutDone()) {
+    const g = [['開幕しました。1 日ずつ自動で進みます。止めたいときは「一時停止」を押してください。'], ['夕方になったら天気図を。あすの雪を読んで圧雪の時刻を決めると、翌朝の雪質が変わります。', '空へ', 'tab:sky'], ['きのうの段取りの答え合わせが届いています。良かった時刻と、その理由が残ります。', '空へ', 'tab:sky'], ['行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '索道へ', 'tab:lift'], ['赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。', '記録へ', 'tab:log'], ['打った手の効き目が出始めています。「打った手」で、しなかった場合との差を見られます。', '記録へ', 'tab:log'], ['顔なじみの客が来ています。好みに合う山にすると、年をまたいで通ってくれます。', '記録へ', 'tab:log']][S.day];
+    if (g) out.push({ t: 'ガイド：' + g[0], b: g[1] || '', a: g[2] || '' });
   }
-  if (S.season === 1 && S.phase === 'season' && S.day >= 3) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
+  if (S.season === 1 && S.phase === 'season' && S.day >= 7) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
   if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録タブで士気を確認できます）。', b: '記録へ', a: 'tab:log' });
   if (!sm && f0) {
     const hasGun = S.lv.snowgun > 0, d0 = dateOf(S, S.day), tag = dayInfo(d0).tag;
@@ -6140,10 +6218,11 @@ function updateOps() {
   const g = goalsFor(S.season, S), st = S.stats;
   const rows = [['営業利益', st.revenue - st.cost, g.profit, v => fmtM(v)], ['評判', S.rep, g.rep, v => Math.round(v)], ['延べ来場者', st.visitors, g.visitors, v => nf(v) + ' 人']];
   if (S.phase === 'green' || S.phase === 'gend') { const gs = S.gstats || { rev: 0, cost: 0, visitors: 0 }; $('goals').innerHTML = `<div style="font-size:15px"><b>グリーンシーズン</b>（7/1〜10/31）${S.day}/${GREEN_LEN} 日</div><table class="tbl" style="margin-top:6px"><tbody><tr><td>売上</td><td>${fmtM(gs.rev)}</td></tr><tr><td>費用</td><td>${fmtM(gs.cost)}</td></tr><tr class="tot"><td>収益</td><td>${fmtM(gs.rev - gs.cost)}</td></tr><tr><td>延べ来場者</td><td>${nf(Math.round(gs.visitors))} 人</td></tr></tbody></table><p class="hint">夏は「夏の料金水準」で客数と単価のバランスを調整します。台風の日は休業です。</p>`; }
-  else $('goals').innerHTML = rows.map(([lb, now, tg, f]) => `<div class="goal"><b>${lb}</b><span class="v">${f(now)} / ${f(tg)}</span><div class="meter ${now >= tg ? 'ok' : ''}"><i style="width:${clamp(now / tg * 100, 0, 100).toFixed(0)}%"></i></div></div>`).join('') +
+  else { const pc = S.phase === 'season' ? paceOf() : null; $('goals').innerHTML = rows.map(([lb, now, tg, f], k) => goalRow(lb, now, tg, f, k === 1 ? null : pc)).join('') +
+    (pc != null && pc > 0.01 ? '<p class="hint">縦の印は、休日と時期の重みをつけた「きょうまでの目安」です。</p>' : '') +
     (S.scn ? scnGoalsHTML() : '') +
     (S.mode === 'rescue' ? `<div class="goal"><b>再生の目標（第 3 シーズンまでに）</b><span class="v">借入 ${nf(S.debt)} 万円 → 0</span><div class="meter ${S.debt <= 0 ? 'ok' : ''}"><i style="width:${clamp((1 - S.debt / 7000) * 100, 0, 100).toFixed(0)}%"></i></div></div>` : '') +
-    `<p class="hint" style="margin-top:8px">客単価（今季）${S.stats.visitors ? nf(Math.round(st.revenue * 10000 / S.stats.visitors)) + ' 円' : '—'}${S.history.length && S.history[S.history.length - 1].spend ? ' ／ 前季 ' + nf(S.history[S.history.length - 1].spend) + ' 円（+10%で開発ポイント+1）' : ''}${S.pass ? ' ・ シーズン券 ' + nf(S.pass.sold) + ' 枚' : ''}<br>営業利益から、借入の利息・オフシーズン費・法人税などを引いた額が最終的な利益です。<br>評価S：目標を 3つとも達成し、最終的な利益が ${fmtM(Math.round(g.profit * dfOf(S).sK))} 以上（${dfOf(S).n}）</p>`;
+    `<p class="hint" style="margin-top:8px">客単価（今季）${S.stats.visitors ? nf(Math.round(st.revenue * 10000 / S.stats.visitors)) + ' 円' : '—'}${S.history.length && S.history[S.history.length - 1].spend ? ' ／ 前季 ' + nf(S.history[S.history.length - 1].spend) + ' 円（+10%で開発ポイント+1）' : ''}${S.pass ? ' ・ シーズン券 ' + nf(S.pass.sold) + ' 枚' : ''}<br>営業利益から、借入の利息・オフシーズン費・法人税などを引いた額が最終的な利益です。<br>評価S：目標を 3つとも達成し、最終的な利益が ${fmtM(Math.round(g.profit * dfOf(S).sK))} 以上（${dfOf(S).n}）</p>`; }
   $('fc').innerHTML = [0, 1, 2].map(i => {
     const f = S.forecast[i]; if (!f) return '';
     const d = (S.phase === 'green' || S.phase === 'gend') ? greenDate(S, S.day + i) : dateOf(S, S.day + i), lb = i === 0 ? (S.phase === 'pre' ? '開幕日' : '明日') : i === 1 ? (S.phase === 'pre' ? '2 日目' : '明後日') : '3 日後';
@@ -6190,18 +6269,11 @@ function tournHTML() {
 }
 function renderMgmt() {
   ensureMgmt(S);
-  const ri = rankInfo(S), sg = segMix(S), ses = S.phase === 'season';
-  let h = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">${esc(ri.name)}</b><span class="muted small">規模スコア ${ri.score}${ri.next ? ' / 次 ' + ri.next : ''}</span></div>`;
-  if (ri.held) h += `<p class="hint warnt">規模は「${RANK_NAMES[ri.held.want]}」相当ですが、昇格には ${ri.held.miss.map(esc).join('、')} が必要です。</p>`;
-  else if (ri.nx) h += `<p class="hint">次の「${esc(ri.nx.name)}」：${ri.nx.scoreOk ? '規模は十分' : '施設・輸送力を増強'}${ri.nx.miss.length ? ' ／ 条件：' + ri.nx.miss.map(esc).join('、') : ''}</p>`;
-  else h += `<p class="hint">最高ランクに到達しています。</p>`;
-  h += `<p class="hint">昇格すると開発ポイント+2・評判+1。ランクはスポンサーや大会の条件にもなります。</p></div>`;
+  const ses = S.phase === 'season';
+  let h = rankHTML();
   // v79 目標（ランク・星）／市場（市況・土地・客層）／研究／会社／広げる／人と商品 に分ける
   h = `<div data-sub="a"><h3 class="h">規模ランク</h3>` + h + starsHTML() + `</div><div data-sub="f">` + rivalHTML() + trendHTML() + locCardHTML(S);
-  h += `<h3 class="h">客層（来場者の構成）</h3><div class="card">` + SEGS.map(g => {
-    const a = sg.aff[g.id], pct = Math.round(sg.sh[g.id] * 100);
-    return `<div class="seg-row"><span class="sn">${g.name}</span><span class="sp num">${pct}%</span><div class="meter ${a >= 1 ? 'ok' : ''}"><i style="width:${clamp((a - 0.8) / 0.55 * 100, 4, 100).toFixed(0)}%"></i></div><span class="sa num">${a >= 1 ? '+' : '−'}${Math.abs(Math.round((a - 1) * 100))}%</span></div>`;
-  }).join('') + `<p class="hint" style="margin-top:6px">右の％は、その客層の「受けの良さ」。全体の集客は ${sg.mult >= 1 ? '+' : '−'}${Math.abs(Math.round((sg.mult - 1) * 100))}% です。ファミリーはスクール・食堂、若者はナイター・コース・ショップ、上級者はコース・整備・高速リフト、海外客は宿泊・温泉・ショップに反応します。</p></div>`;
+  h += segHTML();
 
   h += `</div><div data-sub="c">`;
   h += researchHTML();
@@ -6231,15 +6303,6 @@ function techCard(t) {
   const on = techOn(S, t.id), need = t.need && !techOn(S, t.need), exOther = t.ex && TECHS.some(x => x.ex === t.ex && x.id !== t.id && techOn(S, x.id)), rk = t.rank && rankInfo(S).i < t.rank, ok = !on && !need && !exOther && !rk && S.rp >= t.rp && S.money >= t.cost;
   const why = exOther ? 'もう一方を選択済み' : rk ? `要：規模「${RANK_NAMES[t.rank]}」` : need ? `要：${techOf(t.need).name}` : S.rp < t.rp ? 'ポイント不足' : S.money < t.cost ? '資金不足' : '研究する';
   return `<div class="card mg${exOther ? ' off' : ''}"><div class="mg-h"><b>${t.name}</b>${on ? '<span class="st on">導入済み</span>' : `<span class="num muted">${t.rp}pt${VS}${nf(t.cost)} 万円</span>`}</div><div class="spec">${t.desc}</div>${on || exOther ? '' : `<button class="btn small primary" type="button" data-mg="tech:${t.id}" ${ok ? '' : 'disabled'}>${why}</button>`}</div>`;
-}
-function researchHTML() {
-  const base = TECHS.filter(t => !t.ex && !t.rank), adv = TECHS.filter(t => !t.ex && t.rank);
-  let h = `<h3 class="h">研究・開発 <span class="muted small">開発ポイント ${S.rp}</span></h3><div class="stack">` + base.map(techCard).join('') + `</div>`;
-  h += `<h3 class="h">経営の路線 <span class="muted small">各組どちらか 1つ・規模「${RANK_NAMES[1]}」から</span></h3>` + Object.keys(TECH_EX).map(k => `<div class="h" style="margin:10px 0 4px;font-size:13px">${TECH_EX[k]}</div><div class="stack">${TECHS.filter(t => t.ex === k).map(techCard).join('')}</div>`).join('');
-  h += `<h3 class="h">上級の研究</h3><div class="stack">` + adv.map(techCard).join('') + `</div>`;
-  h += `<h3 class="h">開発ポイントの使い道 <span class="muted small">毎シーズン 1 回ずつ</span></h3><div class="stack">` + RPACTS.map(a => { const done = rpOn(S, a.id), c = a.cost ? a.cost(S) : 0, ok = !done && S.rp >= a.rp && S.money >= c;
-    return `<div class="card mg"><div class="mg-h"><b>${a.name}</b><span class="num muted">${a.rp}pt${c ? VS + nf(c) + ' 万円' : ''}</span></div><div class="spec">${a.desc}</div><button class="btn small primary" type="button" data-mg="rpact:${a.id}" ${ok ? '' : 'disabled'}>${done ? '今季は実施済み' : S.rp < a.rp ? 'ポイント不足' : S.money < c ? '資金不足' : '実施する'}</button></div>`; }).join('') + `</div>`;
-  return h + `<p class="hint">開発ポイントはシーズン終了時（達成した目標の数）、規模ランクの昇格、この立地の星で増えます。</p>`;
 }
 function starsHTML() {
   const ok = S.starOk || [], r = S.phase === 'season' ? { visitors: S.stats.visitors, profit: S.stats.revenue - S.stats.cost } : (S.result || { visitors: 0, profit: 0 });
@@ -6382,6 +6445,7 @@ function applySubs() {
     bar.addEventListener('click', e => { const bt = e.target.closest('button[data-st]'); if (!bt) return; subSel[tab] = bt.dataset.st; applySubs(); if (tab === 'sky') renderSky(); const m = $('panel'); if (m) m.scrollTop = 0; }); }
   bar.innerHTML = items.map(x => `<button type="button" role="tab" data-st="${x[0]}" aria-selected="${subSel[tab] === x[0]}">${x[1]}</button>`).join('');
   pane.querySelectorAll('[data-sub]').forEach(el => el.classList.toggle('sub-off', el.dataset.sub !== subSel[tab]));
+  if (tab === 'biz') { clearTimeout(CRV.t); CRV.t = setTimeout(crvRun, 40); }
 }
 const FNAV = [['fac', '設備'], ['crs', 'コース'], ['lift', '索道'], ['rent', 'レンタル', 'w'], ['gr', '夏の事業', 's']];
 function buildFnav(sm) {
@@ -6406,7 +6470,7 @@ function renderTab() { syncPhaseTabs(); renderTab0(); renderWorks(); applySubs()
 function renderTab0() {
   if (tab === 'fin') { tab = 'log'; subSel.log = 'b'; syncTabs(); }
   if (tab === 'biz' && V65.lastTab !== 'biz') V65.base = null;
-  V65.lastTab = tab;
+  V65.lastTab = tab; if (!winClosed || !bxOn()) SEEN[tab] = 1;
   if (tab === 'ops') { updateOps(); renderBoard(); renderDecide(); }
   else if (tab === 'biz') { updateOps(); renderBizPeek(); const tbx = $('tournBox'); if (tbx) tbx.innerHTML = tournHTML(); }
   else if (tab === 'crs') { renderCrs(); updateFac(); }
@@ -6416,31 +6480,6 @@ function renderTab0() {
   else { renderFin(); renderLog(); renderNippoBox(); renderPeople(); }
 }
 // v66 コース：段階（切り開き → 整地 → 造雪配管）と特色を 1 本ずつ育てる
-function renderCrs() {
-  const el = $('crsList'); if (!el || !S) return; ensureMgmt(S);
-  const n = nCourses(S), snowy = S.phase === 'season', gun = lvOf(S, 'snowgun') > 0;
-  $('crsHint').innerHTML = `コースは「切り開き」→「整地」→「造雪配管」の順に育てます。段階が上がるほど少ない雪で開けられ、滑りやすくなります。整地と配管は土を動かすので、雪のない時期（夏・シーズン前）だけ工事できます。いまの積雪 <b class="num">${Math.round(S.depth)}</b> cm。`;
-  let h = '';
-  for (let i = 0; i < n; i++) {
-    const c = courseOf(S, i), d = cdevOf(S, i), need = courseNeed(S, i), op = courseOpen(S, i), w = workOf(S, 'cdev', 'c' + i), g = c.g || 'g';
-    const steps = [['切り開き', true], ['整地', d.st >= 1], ['造雪配管', !!d.pipe]].map(([t, on], k) => `<span class="cstep${on ? ' on' : ''}"><i>${k + 1}</i>${t}</span>`).join('');
-    let act = '';
-    if (!w) {
-      if (d.st < 1) act += `<button class="btn small primary" type="button" data-cdev="grade:${i}" ${snowy || S.money < gradeCost(S, i) ? 'disabled' : ''}>整地する ${nf(gradeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '12 日'}</button>`;
-      else if (!d.pipe) act += `<button class="btn small primary" type="button" data-cdev="pipe:${i}" ${snowy || !gun || S.money < pipeCost(S, i) ? 'disabled' : ''}>造雪配管を埋める ${nf(pipeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '6 日'}</button>`;
-      if (snowy && (d.st < 1 || (!d.pipe && gun))) act += `<span class="hint">雪が消えたら工事できます</span>`;
-      else if (!gun && d.st >= 1 && !d.pipe) act += `<span class="hint">造雪機があると配管を埋められます</span>`;
-    }
-    const feats = CFEAT_K.map(k => `<button type="button" data-cdev="feat:${i}:${k}" aria-pressed="${d.f === k}" ${w || (k && k !== 'powder' && d.st < 1) ? 'disabled' : ''}>${CFEAT[k].n}${CFEAT[k].cost && d.f !== k ? `<small>${nf(CFEAT[k].cost)} 万円</small>` : ''}</button>`).join('');
-    h += `<div class="card crs"><div class="crs-h"><span class="cg ${g}" aria-label="${GN[g]}"></span><b>コース ${i + 1}</b><span class="muted small">${GN[g]}・約 ${nf(courseLenM(S, i))} m・幅 ${courseWidthM(S, i)} m</span><span class="sp"></span><span class="crs-st ${op ? 'ok' : 'ng'}">${op ? '滑走可' : '閉鎖'}</span></div>
-      <div class="csteps">${steps}</div>
-      <div class="spec">開けられる積雪 <b class="num">${need}</b> cm${d.st < 1 ? '（根株や藪が埋まるまで開けない）' : d.pipe && gun ? '（造雪で先に雪を置ける）' : ''}</div>
-      ${w ? workHTML(w) : act ? `<div class="crs-a">${act}</div>` : ''}
-      <div class="crs-f"><span class="lb">特色</span><div class="seg wide" role="group" aria-label="コース ${i + 1} の特色">${feats}</div></div>
-      <p class="hint">${esc(CFEAT[d.f].d)}</p></div>`;
-  }
-  el.innerHTML = h;
-}
 $('crsList').addEventListener('click', e => {
   const b = e.target.closest('button[data-cdev]'); if (!b || b.disabled || !S) return; const [w, i, v] = b.dataset.cdev.split(':');
   const r = devCourse(S, +i, w, v || ''); sfx(r.ok ? 'build' : 'bad'); if (r.msg) toast(r.msg); renderAll(); save();
@@ -6458,7 +6497,7 @@ const SKC = () => isDark() ? { sea: '#0f2531', land: '#27424c', coast: '#5d7f8c'
 let CoastP = null; function coastPath() { return CoastP || (CoastP = new Path2D(COAST_A)); }
 function skyK(i) { return i <= 0 ? skyPrev(S) : skyOf(S, i - 1); }
 function skyAt(t) { const i = clamp(Math.floor(t), 0, 2), f = clamp(t - i, 0, 1), a = skyK(i), b = skyK(i + 1) || a, h = 9 + 24 * f; return { a, b, f, ma: skyMove(S, a, h + 24), mb: skyMove(S, b, h) }; }   // h は「前の日の 0 時から」の時刻。a の低気圧は通り過ぎたあとの位置
-function skyGrid(o) { const st = 8, nx = 76, ny = 56, G = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * st, y = j * st; G[j * nx + i] = o.f <= 0 ? skyP(o.a, x, y, o.ma) : o.f >= 1 ? skyP(o.b, x, y, o.mb) : skyP(o.a, x, y, o.ma) * (1 - o.f) + skyP(o.b, x, y, o.mb) * o.f; } return { G, st, nx, ny }; }
+function skyGrid(o) { const st = 8, nx = 76, ny = 56, G = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * st, y = j * st; G[j * nx + i] = o.f <= 0 ? skyP(o.a, x, y, o.ma) : o.f >= 1 ? skyP(o.b, x, y, o.mb) : skyP(o.a, x, y, o.ma) * (1 - o.f) + skyP(o.b, x, y, o.mb) * o.f; } if (o.ex) for (const q of o.ex) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const dx = (i * st - q[0]) / q[3], dy = (j * st - q[1]) / q[4], e = dx * dx + dy * dy; if (e < 40) G[j * nx + i] += q[2] * Math.exp(-0.5 * e); } return { G, st, nx, ny }; }
 function isoPath(g, lv) {   // 4 hPa ごとの等値線（マーチングスクエア）
   const { G, st, nx, ny } = g, p = new Path2D(); let any = 0;
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -6488,19 +6527,21 @@ function drawSky(cvs, o, opt) {
   opt = opt || {}; const W0 = cvs.clientWidth || opt.w || 300, dpr0 = Math.min(2, window.devicePixelRatio || 1), k = W0 / SKYW0; const cw = Math.round(W0 * dpr0), ch = Math.round(SKYH0 * k * dpr0); if (cvs.width !== cw || cvs.height !== ch) { cvs.width = cw; cvs.height = ch; }
   const c = cvs.getContext('2d'), C = SKC(), th = opt.thumb; c.setTransform(k * dpr0, 0, 0, k * dpr0, 0, 0); c.fillStyle = C.sea; c.fillRect(0, 0, SKYW0, SKYH0); c.fillStyle = C.land; c.fill(coastPath());
   if (opt.cloud !== false) { skyCloud(c, o.a, 1 - o.f, o.ma, C); skyCloud(c, o.b, o.f, o.mb, C); }
+  if (o.g) gUnder(c, o, C);
   c.strokeStyle = C.coast; c.lineWidth = th ? 2 : 1; c.lineJoin = 'round'; c.stroke(coastPath());
   const g = skyGrid(o); let lo = 1e9, hi = -1e9; for (const v of g.G) { if (v < lo) lo = v; if (v > hi) hi = v; }
   c.strokeStyle = C.iso; c.lineCap = 'round'; for (let lv = Math.ceil(lo / 4) * 4; lv <= hi; lv += 4) { const p = isoPath(g, lv); if (!p) continue; c.lineWidth = (lv % 20 === 0 ? 2.1 : 1.1) * (th ? 2 : 1); c.stroke(p); }
   if (th) return; skyFront(c, o.a, 1 - o.f, o.ma, C); skyFront(c, o.b, o.f, o.mb, C);
   // 高・低
   const R1 = 7, pts = []; for (let j = 3; j < g.ny - 3; j++) for (let i = 3; i < g.nx - 3; i++) { const v = g.G[j * g.nx + i]; let mx = 1, mn = 1; for (let y = -R1; y <= R1 && (mx || mn); y++) for (let x = -R1; x <= R1; x++) { if (!x && !y) continue; const jj = j + y, ii = i + x; if (jj < 0 || ii < 0 || jj >= g.ny || ii >= g.nx) continue; const q = g.G[jj * g.nx + ii]; if (q >= v) mx = 0; if (q <= v) mn = 0; } if (mx || mn) pts.push([i * g.st, j * g.st, mx, v]); }
-  c.textAlign = 'center'; c.textBaseline = 'middle'; pts.forEach(([x, y, h, v]) => { c.fillStyle = h ? C.hi : C.lo; c.strokeStyle = C.land; c.lineWidth = 4; c.font = '900 26px "Zen Kaku Gothic New",sans-serif'; const s1 = h ? '高' : '低', s2 = String(Math.round(v / 2) * 2); c.strokeText(s1, x, y - 6); c.fillText(s1, x, y - 6); c.font = '600 16px "Barlow Semi Condensed",sans-serif'; c.strokeText(s2, x, y + 14); c.fillText(s2, x, y + 14); });
+  c.textAlign = 'center'; c.textBaseline = 'middle'; pts.forEach(([x, y, h, v]) => { if (o.ty && !h && Math.hypot(x - o.ty.x, y - o.ty.y) < 34) return; c.fillStyle = h ? C.hi : C.lo; c.strokeStyle = C.land; c.lineWidth = 4; c.font = '900 26px "Zen Kaku Gothic New",sans-serif'; const s1 = h ? '高' : '低', s2 = String(Math.round(v / 2) * 2); c.strokeText(s1, x, y - 6); c.fillText(s1, x, y - 6); c.font = `600 ${Math.max(16, 12 / k)}px "Barlow Semi Condensed",sans-serif`; c.strokeText(s2, x, y + 15); c.fillText(s2, x, y + 15); });
+  const fs = 12 / k; if (o.g) gOver(c, o, C, fs);
   // この山
   const p = siteXY(S); c.fillStyle = C.site; c.strokeStyle = C.land; c.lineWidth = 3; c.beginPath(); c.moveTo(p[0] - 8, p[1] + 6); c.lineTo(p[0], p[1] - 8); c.lineTo(p[0] + 8, p[1] + 6); c.closePath(); c.stroke(); c.fill();
-  c.font = '700 14px "Zen Kaku Gothic New",sans-serif'; c.textAlign = 'left'; c.strokeText('この山', p[0] + 12, p[1] + 1); c.fillText('この山', p[0] + 12, p[1] + 1);
+  c.font = `700 ${Math.max(14, fs)}px "Zen Kaku Gothic New",sans-serif`; c.textAlign = 'left'; c.strokeText('この山', p[0] + 12, p[1] + 1); c.fillText('この山', p[0] + 12, p[1] + 1);
 }
-function skyNowT() { const h = slowHour(); if (S.phase !== 'season' || h == null) return 0; const q = h < 9 ? h + 24 : h; return S.last ? clamp((q - 9) / 24, 0, 0.98) : 0; }
-function skyTLabel(t) { const base = S.day - 1, h = 9 + t * 24, d = Math.floor(h / 24), hh = Math.floor(h % 24), g = dateOf(S, base + d); return `${dlabel(g)} ${hh} 時`; }
+function skyNowT() { if (S.phase === 'green') return gNowT(); const h = slowHour(); if (S.phase !== 'season' || h == null) return 0; const q = h < 9 ? h + 24 : h; return S.last ? clamp((q - 9) / 24, 0, 0.98) : 0; }
+function skyTLabel(t) { const base = S.day - 1, h = 9 + t * 24, d = Math.floor(h / 24), hh = Math.floor(h % 24), g = skyDate(base + d); return `${dlabel(g)} ${hh} 時`; }
 /* 夜の時間の図：気温の線（予報でわかる）と、雪・雨の棒（夜が明けるまでわからない） */
 function nightSVG(o) {   // o: tp, sn, rn, g(選んだ時刻), pick, cur
   const W1 = 640, Hh = o.sn ? 178 : 150, L = 34, Rr = 12, x = h => L + (h - 17) / 16 * (W1 - L - Rr), tp = o.tp, lo = Math.min(-8, ...tp) - 1, hi = Math.max(1, ...tp) + 1, y0 = 14, y1 = Hh - 52, y = t => y1 - (t - lo) / (hi - lo) * (y1 - y0); let h = '';
@@ -6532,7 +6573,7 @@ function skyTonight() {
     ${snowy ? bookPlot(b) : ''}<div class="sk-f"><div class="lb">この先</div>${[1, 2].map(i => { const q = skyOf(S, i); return q ? `<div><span>${dlabel(dateOf(S, S.day + i))}</span>${wxIcon(q.w, 20)}<b>${WX[q.w].n} ${tf(q.tp)} ℃</b><small>${SKYT[q.t].n}</small></div>` : ''; }).join('')}<p class="hint">2 日より先の予報は、入れ替わることがあります。</p></div></div></div>
    <div class="sk-n"><div class="nh"><b>今夜の段取り</b><span class="sp"></span><label class="tgl"><input type="checkbox" data-npx="crew" ${np.g === 'crew' ? 'checked' : ''}> 圧雪の担当に任せる${crew ? '' : '（経験が浅い）'}</label></div>
     ${has ? nightSVG({ tp: N.tp, g: np.g, pick: 1 }) : '<p class="hint">圧雪車がないので、圧雪の段取りはできません。</p>'}
-    ${has ? `<p class="hint">${np.g === 'crew' ? `担当が時刻を決めます。いまの腕なら、良い時刻を選べるのは約 ${Math.round((0.4 + 0.18 * crew) * 100)} %。` : SHIFT[np.g].d + '。この時刻は、変えるまで毎晩続きます。'}</p>` : ''}
+    ${has ? `<p class="hint">${np.g === 'crew' ? `担当が時刻を決めます。いまの腕なら、良い時刻を選べるのは約 ${Math.round((0.4 + 0.18 * crew) * 100)} %。` : SHIFT[np.g].d + '。この時刻は、変えるまで毎晩続きます。'}</p>${ses ? '<button type="button" class="btn small" data-watch="1">今夜の圧雪を見に行く</button>' : ''}` : ''}
     <div class="skx"><div><div class="lb">圧雪せずに残すコース</div><div class="seg wide" role="group" aria-label="圧雪せずに残すコース">${[0, 1, 2].map(v => `<button type="button" data-np="leave:${v}" aria-pressed="${np.leave === v}" ${v > nCourses(S) - 1 ? 'disabled' : ''}>${v ? v + ' 本' : 'なし'}</button>`).join('')}</div><p class="hint">夜に 12 cm 以上積もれば、朝いちの新雪として喜ばれます。外すと荒れた斜面が残るだけです。</p></div>
      <div><div class="lb">早出の除雪（${EARLY_COST} 万円）</div><div class="seg wide" role="group" aria-label="早出の除雪">${[[0, 'なし'], [1, '頼む']].map(([v, n]) => `<button type="button" data-np="early:${v}" aria-pressed="${!!np.early === !!v}">${n}</button>`).join('')}</div><p class="hint">15 cm 以上積もった朝は、駐車場と通路が早く開き、客足 +3 %・満足度 +1.5。</p></div>
      <div><div class="lb">今夜だけの造雪</div><div class="seg wide" role="group" aria-label="今夜だけの造雪">${[['', 'いつも'], [0, '止める'], [2, 'フル']].map(([v, n]) => `<button type="button" data-np="gun:${v}" aria-pressed="${(np.gun == null ? '' : np.gun) === v}" ${S.lv.snowgun > 0 ? '' : 'disabled'}>${n}</button>`).join('')}</div><p class="hint">いつも：${GUNMODE[S.cfg.gun].n}。冷え込む夜ほど、よく雪ができます。</p></div></div>
@@ -6557,24 +6598,80 @@ function packHTML() {
 function bookHTML() { const B = S.skyBook, seen = Object.keys(SKYT).filter(k => B[k]).length; return `<p class="hint">出会った型 ${seen} / 9。出会うと天気図が残り、この山での降り方が書き足されます。</p><div class="bkg">${Object.keys(SKYT).map(k => { const T = SKYT[k], b = B[k], o = b ? b.o.filter(q => !q[2]).map(q => q[1]) : []; return `<div class="card bkc${b ? '' : ' no'}">${b ? `<canvas data-bk="${k}" aria-hidden="true"></canvas>` : '<div class="bk0" aria-hidden="true"></div>'}<div class="bk-t"><b>${b ? T.n : 'まだ見ぬ型'}</b>${b ? `<span class="num">${b.n} 回</span>` : ''}</div>${b ? `<p class="hint">${T.k}</p><p class="bk-s">この山では ${o.length ? `平均 <b class="num">${Math.round(o.reduce((x, y) => x + y, 0) / o.length)}</b> cm、最大 <b class="num">${Math.max(...o)}</b> cm` : '雨'}</p>` : '<p class="hint">この型の日が来るまで、伏せてあります。</p>'}</div>`; }).join('')}</div>
   <details class="more"><summary>天気図の読み方と出典</summary><ul class="how"><li>等圧線は 4 hPa ごと。間隔が狭いほど風が強くなります。</li><li>冬型の日は、日本海の筋状の雲が大陸の岸の近くから始まるほど、寒気が強いしるしです。</li><li>低気圧は、この図では 1 時間に約 45 km 東へ進みます。「この山」の真上を通る時刻が、いちばん降る時刻です。</li><li>夜に圧雪した雪が固まるには約 8 時間かかります（WSL/SLF の圧雪の手引き、ドイツ・オーストリアのスキー場の説明）。</li><li>山雪型・里雪型：気象庁「北陸地方の天候」、tenki.jp。JPCZ・冬型の気圧配置：気象庁 予報用語。海岸線：Natural Earth。</li><li>天気図はゲームのために描いた架空のもので、雪質や満足度への効き目はゲームの目安です。</li></ul></details>`; }
 function skyStop() { try { return localStorage.getItem('gelande-skystop') || 'key'; } catch (e) { return 'key'; } }
+/* 今夜の圧雪を見に行く：決めた時刻まで時計を進め、夜がゆっくり流れる速さにする。3D なら圧雪車の後ろにつく。夜が明けたら元の速さに戻す */
+let WG = null;
+function watchGroom() {
+  if (!S || S.phase !== 'season' || !S.last) return; const g = SHIFT[S.np.g] || SHIFT.fuke, cl = S.lv.lights > 0 ? 21.5 : 17.5; if (!WG) WG = { sp: speed, day: S.day }; slowHour(); speed = 60; dayFresh = false; SKV.asked = S.season + ':' + S.day;
+  keepHour(Math.max(cl, g.a) + 0.12); if (bxOn()) bxWin(false); if (ciOn()) ciClose(); const h = Math.max(cl, g.a) + 0.12, [h0, h1] = dayWin(); dayF = clamp((h - h0) / (h1 - h0), 0, 0.99); acc = dayF * STEP[speed]; skiers = []; playing = true; renderControls(); if (g3on && window.G3R && window.G3R.followCat) setTimeout(() => window.G3R.followCat(), 500);
+}
+function watchEnd() { if (WG && S && (S.day !== WG.day || S.phase !== 'season')) { if (speed === 60) { const hv = slowHour(); speed = WG.sp; keepHour(hv); } WG = null; renderControls(); } }
 function skyKeyNight() { if (!S || S.phase !== 'season' || !S.last) return false; const b = skyOf(S, 0); if (!b || !(S.lv.groomer > 0)) return false; const wet = ['snow', 'blizzard', 'rain'].includes(b.w), we = dayInfo(dateOf(S, S.day)).tag !== '平日'; const m = skyStop(); return m === 'all' ? wet : m === 'key' ? b.w === 'blizzard' || b.w === 'rain' || (b.w === 'snow' && we) : false; }
 function renderSky() {
-  if (!S) return; v2Ensure(S); const live = S.phase === 'season' || S.phase === 'pre'; setHTML($('skyA'), live ? skyTonight() : '<p class="muted">天気図と夜の段取りは、冬の営業で使います。</p>'); setHTML($('skyB'), skyAnswer()); setHTML($('skyC'), packHTML()); setHTML($('skyD'), bookHTML());
+  if (!S) return; v2Ensure(S); const live = S.phase === 'season' || S.phase === 'pre'; setHTML($('skyA'), live ? skyTonight() : S.phase === 'green' ? gskyHTML() : '<p class="muted">天気図と夜の段取りは、冬の営業で使います。</p>'); setHTML($('skyB'), S.phase === 'green' || S.phase === 'gend' ? tyLogHTML() : skyAnswer()); setHTML($('skyC'), packHTML()); setHTML($('skyD'), bookHTML());
   const r = $('skyR'); if (r && document.activeElement !== r) r.value = SKV.t == null ? Math.max(skyNowT(), 0) : SKV.t; skyPaint(true);
   document.querySelectorAll('canvas[data-bk]').forEach(cn => { if (cn._d || !cn.clientWidth) return; cn._d = 1; const t = cn.dataset.bk, k = { t, u: 0.7, j: 0.5, pk: 24, w: ['yama', 'sato', 'nangan', 'futatsu', 'tani'].includes(t) ? 'snow' : t === 'nihonkai' ? 'rain' : 'fine' }; const m = PASS.includes(t) ? siteXY(S)[0] - skySys(k)[0][0] : 0; drawSky(cn, { a: k, b: k, f: 0, ma: m, mb: m }, { thumb: true }); });
 }
 function skyPaint(force) {
-  const cn = $('skyCv'); if (!cn || !cn.clientWidth || !S || !S.forecast || S.phase === 'green') return; const t = SKV.t == null ? skyNowT() : SKV.t, sig = [S.season, S.day, t.toFixed(3), cn.clientWidth, isDark(), S.loc].join('|'); if (!force && sig === SKV.sig) return; SKV.sig = sig;
-  drawSky(cn, skyAt(t)); $('skyT').textContent = skyTLabel(t); const r = $('skyR'); if (r && SKV.t == null && document.activeElement !== r) r.value = t; document.querySelectorAll('[data-skt]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.skt - t) < 0.02)));
+  const cn = $('skyCv'); if (!cn || !cn.clientWidth || !S || !S.forecast ) return; if (S.phase === 'green' && !S.last) return; const t = SKV.t == null ? skyNowT() : SKV.t, sig = [S.season, S.day, t.toFixed(3), cn.clientWidth, isDark(), S.loc].join('|'); if (!force && sig === SKV.sig) return; SKV.sig = sig;
+  { const o = S.phase === 'green' ? gskyAt(t) : skyAt(t); if (!o) return; drawSky(cn, o); } $('skyT').textContent = skyTLabel(t); const r = $('skyR'); if (r && SKV.t == null && document.activeElement !== r) r.value = t; document.querySelectorAll('[data-skt]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.skt - t) < 0.02)));
 }
 { const el = $('tab-sky');
   el.addEventListener('input', e => { if (e.target.id === 'skyR') { SKV.t = +e.target.value; skyPaint(); } });
   el.addEventListener('change', e => { const d = e.target.dataset.npx; if (d === 'crew') { setNP(S, 'g', e.target.checked ? 'crew' : 'fuke'); save(); renderSky(); } });
   const act = e => { const g = e.target.closest('[data-ng]'), b = e.target.closest('button'); if (g) { setNP(S, 'g', g.dataset.ng); sfx('tap'); save(); renderSky(); const q = el.querySelector(`[data-ng="${g.dataset.ng}"]`); if (q && e.type === 'keydown') q.focus(); return; } if (!b || b.disabled) return;
+    if (b.dataset.watch) { watchGroom(); return; }
     if (b.dataset.skt) { SKV.t = +b.dataset.skt; const r = $('skyR'); if (r) r.value = SKV.t; skyPaint(); return; }
     if (b.dataset.np) { const [k, v] = b.dataset.np.split(':'); setNP(S, k, k === 'early' ? v === '1' : v === '' ? null : k === 'call' && S.np.call === +v ? null : +v); sfx('tap'); save(); renderSky(); }
     else if (b.dataset.npx && b.dataset.npx.startsWith('stop:')) { try { localStorage.setItem('gelande-skystop', b.dataset.npx.slice(5)); } catch (er) { } SKV.stopSet = b.dataset.npx.slice(5); renderSky(); } };
   el.addEventListener('click', act); el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-ng]')) { e.preventDefault(); act(e); } }); }
+/* ================= Ver2：夏の「空」— 天気図で台風の進路を読む ================= */
+const skyDate = d => S.phase === 'green' || S.phase === 'gend' ? greenDate(S, d) : dateOf(S, d);
+function gskyAt(t) {   // t：きょう 9 時から何日先か（0〜3）
+  const i = clamp(Math.floor(t), 0, 2), f = clamp(t - i, 0, 1), a = gsky(S, i - 1), b = gsky(S, i) || a, o = { a: a || b, b: b || a, f, ma: 0, mb: 0, g: 1 }; if (!o.a) return null; const T = S.typ;
+  if (T) { const lead = Math.max(0, (t - gNowT()) * 24), H = (S.day - 1 - T.day) * 24 - 3 + t * 24; if (H < 40) { const q = lead < 1 ? tyXY(S, H) : tyFc(S, t * 24), g = clamp((H + 100) / 100, 0.55, 1) * (H > 0 ? Math.max(0.35, 1 - H / 60) : 1), dp = (1014 - T.p) * g; o.ty = { x: q[0], y: q[1], p: 1014 - dp, now: lead < 1, H }; o.ex = [[q[0], q[1], -dp * 0.72, 17, 17], [q[0], q[1], -dp * 0.28, 46, 42]]; } o.fc = 1; }
+  return o;
+}
+function gNowT() { const h = S.phase === 'green' ? slowHour() : null; return S.last && h != null ? clamp((h - 9) / 24, 0, 0.6) : 0; }
+function gUnder(c, o, C) {   // 雲：台風の渦、前線の帯、夕立の雲
+  const cl = a => `rgba(${C.cloud},${(a * C.ca).toFixed(3)})`, p = siteXY(S);
+  [[o.a, 1 - o.f], [o.b, o.f]].forEach(([k, w]) => { if (!k || w < 0.05) return; const r = mkRnd(311 + Math.round(k.u * 999));
+    if (k.t === 'zensen' || (k.t === 'taifu' && k.w === 'rain')) for (let i = 0; i < 90; i++) { const x = r() * 640 - 20, y = p[1] + 6 + (x - p[0]) * -0.12 - 12 + (r() - 0.5) * 40; c.fillStyle = cl(0.2 * w); c.beginPath(); c.ellipse(x, y, 24, 11, -0.12, 0, 7); c.fill(); }
+    else if (k.t === 'rai') for (let i = 0; i < 26; i++) { const x = p[0] - 110 + r() * 210, y = p[1] - 50 + r() * 90; c.fillStyle = cl(0.42 * w); c.beginPath(); c.arc(x, y, 5 + r() * 9, 0, 7); c.fill(); }
+    else if (k.t === 'fuchi') for (let i = 0; i < 34; i++) { const x = p[0] - 190 + r() * 340, y = p[1] - 70 + r() * 130; c.fillStyle = cl(0.17 * w); c.beginPath(); c.ellipse(x, y, 30, 12, -0.3, 0, 7); c.fill(); } });
+  if (o.ty) { const { x, y } = o.ty, sp = o.ty.H * -0.09; c.lineCap = 'round'; for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 34; i++) { const f = i / 33, a = arm * 2.094 + sp - f * 3.5, d = 9 + f * f * 86; c.fillStyle = cl(0.5 * (1 - f * 0.75)); c.beginPath(); c.ellipse(x + Math.cos(a) * d * 1.12, y + Math.sin(a) * d * 0.9, 12 - 3 * f, 9 - 2 * f, a, 0, 7); c.fill(); } c.fillStyle = cl(0.85); c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill(); }
+}
+function gOver(c, o, C, fs) {
+  const p = siteXY(S), lb = (tx, x, y, col, sz) => { sz = Math.max(sz || 14, fs || 0); c.font = `700 ${sz}px "Zen Kaku Gothic New",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = C.land; c.lineWidth = 4; c.lineJoin = 'round'; x = clamp(x, 40, SKYW0 - 40); y = clamp(y, 12, SKYH0 - 12); c.strokeText(tx, x, y); c.fillStyle = col; c.fillText(tx, x, y); };
+  [[o.a, 1 - o.f], [o.b, o.f]].forEach(([k, w]) => { if (!k || k.t !== 'zensen' || w < 0.3) return; c.save(); c.globalAlpha = clamp((w - 0.2) / 0.5, 0, 1); const y = x => p[1] + 6 - (x - p[0]) * 0.12; c.lineWidth = 2;   // 停滞前線：寒冷と温暖の記号を交互に
+    for (let x = 60, n = 0; x < 560; x += 34, n++) { const col = n % 2 ? C.warm : C.cold; c.strokeStyle = c.fillStyle = col; c.beginPath(); c.moveTo(x, y(x)); c.lineTo(x + 34, y(x + 34)); c.stroke(); c.beginPath(); if (n % 2) c.arc(x + 17, y(x + 17), 5, Math.PI - 0.12, -0.12); else { c.moveTo(x + 11, y(x + 11)); c.lineTo(x + 23, y(x + 23)); c.lineTo(x + 17, y(x + 17) + 9); } c.fill(); } c.restore(); });
+  if (!S.typ) return;
+  if (o.a.t === 'taifu' || o.b.t === 'taifu') { const g = skyGrid({ a: o.a, b: o.b, f: o.f, ma: 0, mb: 0 }), q = isoPath(g, 1020); if (q) { c.save(); c.strokeStyle = C.hi; c.lineWidth = 3.6; c.lineCap = 'round'; c.stroke(q); c.restore(); const e = p[0] + 228 - S.typ.e * 74 - 196; lb('高気圧の縁', e + 70, p[1] + 84, C.hi, 14); } }
+  const n0 = gNowT(), t0 = tyXY(S, (S.day - 1 - S.typ.day) * 24 - 3 + n0 * 24), L = [24, 48, 72, 96].filter(l => l > n0 * 24 + 6).map(l => [tyFc(S, l), tyR(l - n0 * 24), l, (S.day - 1 - S.typ.day) * 24 - 3 + l]).filter(q => q[3] < 36);   // 予報円
+  if (S.typ.day >= S.day - 1) { c.save(); c.strokeStyle = C.lo; c.lineWidth = 1.6; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(t0[0], t0[1]); L.forEach(q => c.lineTo(q[0][0], q[0][1])); c.stroke(); c.setLineDash([]); L.forEach(q => { c.beginPath(); c.arc(q[0][0], q[0][1], q[1], 0, 7); c.globalAlpha = 0.12; c.fillStyle = C.lo; c.fill(); c.globalAlpha = 1; c.stroke(); }); c.restore();
+    L.forEach(q => { if (q[0][1] < SKYH0 + 10) { const g = greenDate(S, S.day - 1 + q[2] / 24); const nr = Math.abs(q[0][0] - p[0]) < 70 && Math.abs(q[0][1] - p[1]) < 24 ? -1 : 1; lb(`${g.getDate()} 日 9 時`, q[0][0] + nr * (q[1] + 8 + Math.max(12.5, fs || 0) * 2.1), q[0][1], C.lo, 12.5); } }); }
+  if (o.ty) { const { x, y } = o.ty, off = y > SKYH0 - 8; c.save(); c.strokeStyle = C.land; c.fillStyle = C.lo; c.lineWidth = 2.5; if (!off) { c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fill(); c.fillStyle = C.land; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); } c.restore(); lb(off ? '台風（図の外、はるか南）' : `台風 ${Math.round(o.ty.p / 5) * 5}`, off ? 300 : x, off ? SKYH0 - 14 : y - 22, C.lo, 15); }
+}
+function gskyHTML() {
+  if (!S.last) return '<p class="muted">夏の営業が始まると、毎日の天気図が届きます。</p>';
+  const k = gsky(S, 0) || gsky(S, -1), T = GSKT[k.t], t = S.typ, ld = tyLead(S), can = tyCan(S), B = S.tyBook || { n: 0, ok: 0 }, d = t ? dlabel(greenDate(S, t.day)) : '', any = GREENS.some(g => S.green[g.id]);
+  const day = i => { const f = S.forecast[i]; return f ? `<div><span>${dlabel(greenDate(S, S.day + i))}</span>${wxIcon(i === 0 && f.ty ? "rain" : f.w, 20)}<b>${i === 0 && f.ty ? "台風" : WX[f.w].n} ${tf(f.t)} ℃</b><small>${GSKT[gsky(S, i).t].n}</small></div>` : ''; };
+  let ty = '';
+  if (t && ld >= 0) { const st = ld === 0 ? (t.hit ? 'あす直撃します' : 'あすは近くを通りますが、逸れる見込みです') : `${d} ごろ、いちばん近づきます`;
+    ty = `<div class="ty"><div class="nh"><b>台風が${ld === 0 ? '目の前です' : '近づいています'}</b></div><p class="ty-s">${st}</p>
+      <div class="lb">その日の予約の客に、振替を案内する</div><div class="seg wide" role="group" aria-label="振替の案内">${[[0, 'いつもどおり'], [1, '振替を案内する']].map(([v, n]) => `<button type="button" data-ty="${v}" aria-pressed="${t.act === v}" ${can ? '' : 'disabled'}>${n}</button>`).join('')}</div>
+      <p class="hint">${can ? (ld === 1 ? 'きょうが締め切りです（2 日前まで）。' : `あと ${ld} 日のうちに決めます（2 日前まで）。`) : '締め切りました。'}直撃なら、案内した客が後日来るので ${TYV.days} 日のあいだ客足 +10 %。逸れたら、その日の客足が −30 %。直撃の日はどちらでも休業です。</p></div>`; }
+  else if (t) ty = `<div class="ty"><p class="ty-s">${(d => t.hit ? `${d}、台風が直撃しました。` : `${d}、台風は逸れました。`)(ld === -1 ? 'きょう' : 'きのう')}${!!t.act === t.hit ? '進路の読みは当たりです。' : '進路の読みは外れでした。'}</p></div>`;
+  return `<div class="sky2"><div>${skyChartHTML()}<div class="skn"><div class="skn-h"><b>${T.n}</b><span>${T.k}</span></div><p>${T.how}</p></div></div>
+    <div>${ty}<div class="sk-f"><div class="lb">この先の天気</div>${[0, 1, 2].map(day).join('')}</div>
+    <p class="hint">${any ? '雨の日は屋外の事業の客足が大きく落ちます。晴れと週末が重なる日は、料金を上げても客が来ます。' : '夏の事業を開業すると、天気が毎日の売上に効きます。'}</p>${B.n ? `<p class="hint">進路の読み：${B.n} 回のうち ${B.ok} 回が当たり。</p>` : ''}
+    ${t ? '' : '<p class="hint">台風は、近づく 3〜4 日前から天気図の南に現れます。多いのは 8 月と 9 月です。</p>'}</div></div>`;
+}
+function tyLogHTML() {
+  const L = (S.tyLog || []).slice().reverse(); if (!L.length) return '<p class="muted">この山に近づいた台風が、ここに残ります。</p>';
+  return `<div class="hds">${L.map(q => { const ok = !!q.act === q.hit, km = Math.round(Math.abs(q.off) * 6.5 / 10) * 10; return `<div class="hd-r"><div class="hd-t"><b>${q.hit ? '直撃' : `${q.off < 0 ? '日本海側' : '東の海'}へ逸れた`}</b><small>${dlabel(new Date(S.startYear + 1 - (S.season - q.season), 6, 1 + q.d))}・第 ${q.season} 期・中心 ${Math.round(q.p / 5) * 5} hPa・山から 約 ${nf(km)} km</small></div><p class="hint">${q.act ? '振替を案内した' : 'いつもどおり営業した'}。<b class="${ok ? 'up' : 'dn'}">${ok ? '読みは当たり' : '読みは外れ'}</b>${q.act && q.hit ? '。後日の客足が増えた' : q.act ? '。その日の客足が減った' : ''}</p></div>`; }).join('')}</div>`;
+}
+function tyKey() { return !!S && S.phase === 'green' && tyCan(S) && tyLead(S) === 1 && GREENS.some(g => S.green[g.id]) && skyStop() !== 'off'; }   // 振替の締め切りの日
+$('tab-sky').addEventListener('click', e => { const b = e.target.closest('[data-ty]'); if (!b || b.disabled) return; if (tyAct(S, +b.dataset.ty)) { sfx('tap'); save(); renderSky(); const q = document.querySelector(`[data-ty="${b.dataset.ty}"]`); if (q) q.focus(); } });
 /* ================= Ver2：打った手・常連帳・年史の画面、日報に載せるひとこと ================= */
 function faceSVG(x, sz) {   // 平らな面だけで描いた似顔絵（KG1 の角ばった形に合わせる）
   const sk = x.id === 'emma' ? '#f6d8c2' : '#eec6a0', gray = '#b9bec2', dk = '#2b2320', hr = { kid: dk, old: gray, two: dk, cap: '#5b4130', long: '#d9b36a', beard: '#6d6a66', short: dk, bob: '#3a2a24', bun: '#4b4645', glass: dk }[x.hair];
@@ -6611,7 +6708,8 @@ function postcard() {
   try { const k = Math.max((W1 - 80) / cv.width, 500 / cv.height), w = (W1 - 80) / k, h = 500 / k; x.drawImage(cv, (cv.width - w) / 2, (cv.height - h) * 0.6, w, h, 40, 40, W1 - 80, 500); } catch (e) { }
   const F = '"Zen Kaku Gothic New",sans-serif'; x.fillStyle = '#0f2630'; x.font = `900 50px ${F}`; x.fillText(c.title, 40, 618); x.font = `700 24px ${F}`; x.fillText(`${S.name}　${c.y}–${String((c.y + 1) % 100).padStart(2, '0')} シーズン`, 40, 660); x.font = `500 21px ${F}`; x.fillStyle = '#566b75'; const b = c.bt[c.bt.length - 1]; const ln = b ? b.x : c.sn ? `いちばん降った日は ${c.snD} の ${c.sn} cm。` : ''; let l = '', y = 706; for (const ch of ln) { if (x.measureText(l + ch).width > W1 - 300) { x.fillText(l, 40, y); l = ''; y += 32; if (y > 776) break; } l += ch; } if (y <= 776) x.fillText(l, 40, y);
   x.textAlign = 'right'; x.fillStyle = '#0f2630'; x.font = `600 40px "Barlow Semi Condensed",${F}`; x.fillText(`${nf(c.V)} 人`, W1 - 40, 620); x.font = `700 19px ${F}`; x.fillStyle = '#566b75'; x.fillText('来場', W1 - 40, 652); x.fillText('ゲレンデ支配人', W1 - 40, 770);
-  const u = cn.toDataURL('image/png'); sheet.innerHTML = `<h2>この冬の絵はがき</h2><img class="pcd" src="${u}" alt="${esc(S.name)}の ${esc(c.title)}"><p class="hint">画像を長押し（PC は右クリック）でも保存できます。</p><div class="np-act"><a class="btn primary" href="${u}" download="gelande-${c.y}.png">画像を保存</a><span class="sp"></span><button class="btn" type="button" data-act="postback">戻る</button></div>`; openModal();
+  const u = cn.toDataURL('image/png'); sheet.innerHTML = `<h2>この冬の絵はがき</h2><img class="pcd" src="${u}" alt="${esc(S.name)}の ${esc(c.title)}"><p class="hint">画像を長押し（PC は右クリック）でも保存できます。</p><div class="np-act"><a class="btn primary" id="pcSave" href="${u}" download="gelande-${c.y}.png">画像を保存</a><span class="sp"></span><button class="btn" type="button" data-act="postback">戻る</button></div>`; openModal();
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { const a = $('pcSave'); if (!d || !a) return; a.addEventListener('click', e => { e.preventDefault(); cn.toBlob(b => d.save({ filename: `gelande-${c.y}.png`, data: b }).then(() => toast('絵はがきを保存しました')).catch(() => toast('保存しませんでした')), 'image/png'); }); }).catch(() => { });   // 埋め込みの閲覧枠では、枠の側の保存を使う
 }
 /* ================= Ver2：施設と索道の札。文字の羅列をやめ、「いまの詰まり具合」「次の段」「足したらどうなるか」を図でそろえる ================= */
 let facSort = 'kind', prbC = {};
@@ -6633,7 +6731,7 @@ function buildFac() {
     <div data-r="use"></div><div class="ef" data-r="ef"></div><div data-r="gain"></div>
     <div class="f2-a"><button class="btn primary buy" type="button" data-build="${id}" data-r="buy"></button>${id === 'course' ? '<button class="btn small alt" type="button" data-build="course" data-r="alt">おまかせで増設</button>' : ''}</div>
     <details class="more"><summary>くわしく</summary><div class="nt" data-r="nt"></div></details></div>`; }).join('');
-  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList')); }
+  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList').nextSibling); }
   if (!$('synBox')) { const d = document.createElement('div'); d.id = 'synBox'; d.className = 'synbox'; $('facs').after(d); }
   if (!$('facBar')) { const d = document.createElement('div'); d.id = 'facBar'; d.className = 'facbar'; $('facs').before(d); d.addEventListener('click', e => { const b = e.target.closest('button[data-fs]'); if (!b) return; facSort = b.dataset.fs; updateFac(); }); }
 }
@@ -6678,6 +6776,145 @@ function renderLifts() {
       <details class="more"><summary>くわしく</summary>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}<div class="spec adv">${mkStats(M)}</div>${liftFacts(T, M, hr, T.up * M.um, T.hourly * M.cap * hr / RIDES)}<p class="hint">${T.desc}${M.note}</p></details></div>`;
   }).join(''));
 }
+/* ================= Ver2：コース・レンタル・営業・経営の画面。元の操作と説明は全部残し、読む順（いま → 足りない所 → 打つ手 → 見立て）に組み直す ================= */
+const sgn = (v, d) => { const k = d || 1, r = Math.round(v * k) / k, a = Math.abs(r); return (r > 0 ? '+' : r < 0 ? '−' : '±') + (k > 1 && a < 100 ? a.toFixed(1) : nf(Math.round(a))); };
+const VCRS = { i: 0 };
+/* ---- コース：山の図で選び、積雪のものさしで「開くか」を見比べる ---- */
+function crsMapSVG(n) {
+  const x0 = -Math.max(0, PAD) - 6, x1 = W + Math.max(0, PAD) + 6; let rg = ''; for (let x = x0; x <= x1; x += 8) rg += `${x},${rY(x).toFixed(1)} `; let h = `<polygon points="${x0},${GROUND + 10} ${rg}${x1},${GROUND + 10}" class="cm-m"/>`;
+  const line = i => { const p = pathOf(i), k = []; for (let j = 0; j < p.length; j += 2) k.push(p[j][0].toFixed(1) + ',' + p[j][1].toFixed(1)); k.push(p[p.length - 1].map(v => v.toFixed(1)).join()); return k.join(' '); };
+  S.lifts.forEach((l, i) => { const q = liftSlot(i); h += `<line x1="${q.x0}" y1="${q.y0}" x2="${q.x1}" y2="${q.y1}" class="cm-l"/>`; });
+  const ord = Array.from({ length: n }, (_, i) => i).sort((a, b) => (a === VCRS.i) - (b === VCRS.i));
+  ord.forEach(i => { const g = gradeOf(i), op = courseOpen(S, i), on = i === VCRS.i, P = line(i), e = pathOf(i), at = e[Math.floor(e.length * (0.36 + (i % 3) * 0.17))]; h += `<g class="cm-c ${g}${op ? '' : ' ng'}${on ? ' on' : ''}" data-crsel="${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="コース ${i + 1}（${GN[g]}・${op ? '滑走可' : '閉鎖'}）"><polyline points="${P}" class="hit"/>${on ? `<polyline points="${P}" class="hl"/>` : ''}<polyline points="${P}" class="ln"/><circle cx="${at[0]}" cy="${at[1]}" r="${on ? 13 : 10.5}"/><text x="${at[0]}" y="${at[1] + 4.6}" text-anchor="middle">${i + 1}</text></g>`; });
+  const top = Math.min(...RIDGE.map(p => p[1])) - 12; return `<svg class="cmap" viewBox="${x0} ${top} ${x1 - x0} ${GROUND + 10 - top}" role="group" aria-label="コースの地図。押すと選べます">${h}</svg>`;
+}
+function crsGain(i, k) { const m = k === 'grade' ? c => { c.cdev[i].st = 1; } : k === 'pipe' ? c => { c.cdev[i].pipe = 1; } : c => { c.cdev[i].f = k.slice(1); }; const sg = S.cdev.map(d => d.st + '' + (d.pipe ? 1 : 0) + d.f).join(), b = prb('c' + i + k + sg, m), a2 = prb('cb' + sg, null); return a2 && b ? { V: (b.V - a2.V) / a2.n, P: b.P - a2.P, sat: b.sat - a2.sat } : null; }
+function renderCrs() {
+  const el = $('crsList'); if (!el || !S) return; ensureMgmt(S); if (S.cdev == null) cdevInit(S);
+  const n = nCourses(S), snowy = S.phase === 'season', gun = lvOf(S, 'snowgun') > 0, D = Math.round(S.depth), mx = Math.max(100, D * 1.05), i = VCRS.i = clamp(VCRS.i | 0, 0, n - 1), nOp = cdevStats(S).open;
+  const list = Array.from({ length: n }, (_, k) => { const d = cdevOf(S, k), need = courseNeed(S, k), op = courseOpen(S, k), g = gradeOf(k), w = workOf(S, 'cdev', 'c' + k);
+    return `<button type="button" class="cr-r${k === i ? ' on' : ''}" data-crsel="${k}" aria-pressed="${k === i}"><span class="cr-n"><i class="cg ${g}"></i><b class="num">${k + 1}</b></span><span class="cr-g"><i class="cr-b"><b style="width:${clamp(D / mx * 100, 0, 100).toFixed(1)}%" class="${op ? 'ok' : 'ng'}"></b><em style="left:${(need / mx * 100).toFixed(1)}%"></em></i></span><span class="cr-s num">${need} cm</span><span class="cr-p" aria-label="段階 ${1 + d.st + (d.pipe ? 1 : 0)}/3"><i class="on"></i><i class="${d.st ? 'on' : ''}"></i><i class="${d.pipe ? 'on' : ''}"></i></span><span class="cr-t ${w ? 'wk' : op ? 'ok' : 'ng'}">${w ? '工事中' : op ? (d.f ? CFEAT[d.f].n : '滑走可') : '閉鎖'}</span></button>`; }).join('');
+  const d = cdevOf(S, i), need = courseNeed(S, i), op = courseOpen(S, i), w = workOf(S, 'cdev', 'c' + i), g = gradeOf(i);
+  const steps = [['切り開き', true, CST[0].d], ['整地', d.st >= 1, CST[1].d], ['造雪配管', !!d.pipe, '給水と給電の配管を埋める。造雪で先に雪を置けるので、さらに早く開けられる']];
+  const need3 = [CST[0].need, CST[1].need, 20], cost3 = [0, gradeCost(S, i), pipeCost(S, i)];
+  let act = '';
+  if (!w) {
+    if (d.st < 1) act += `<button class="btn primary" type="button" data-cdev="grade:${i}" ${snowy || S.money < gradeCost(S, i) ? 'disabled' : ''}>整地する ${nf(gradeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '12 日'}</button>`;
+    else if (!d.pipe) act += `<button class="btn primary" type="button" data-cdev="pipe:${i}" ${snowy || !gun || S.money < pipeCost(S, i) ? 'disabled' : ''}>造雪配管を埋める ${nf(pipeCost(S, i))} 万円・${offSeason(S) ? 'すぐ' : '6 日'}</button>`;
+    if (snowy && (d.st < 1 || (!d.pipe && gun))) act += `<span class="hint">雪が消えたら工事できます</span>`; else if (!gun && d.st >= 1 && !d.pipe) act += `<span class="hint">造雪機があると配管を埋められます</span>`; }
+  const G = {}; let vm = 1; CFEAT_K.forEach(k => { G[k] = k === d.f ? { V: 0, P: 0, sat: 0 } : crsGain(i, '_' + k); if (G[k]) vm = Math.max(vm, Math.abs(G[k].V)); });
+  const feats = CFEAT_K.map(k => { const q = G[k], on = d.f === k, lock = w || (k && k !== 'powder' && d.st < 1); return `<button type="button" class="cf" data-cdev="feat:${i}:${k}" aria-pressed="${on}" ${lock ? 'disabled' : ''}><span class="cf-n"><b>${CFEAT[k].n}</b><small>${on ? 'いまの特色' : k && k !== 'powder' && d.st < 1 ? '先に整地' : CFEAT[k].cost ? nf(CFEAT[k].cost) + ' 万円' : '無料'}</small></span><span class="cf-d">${esc(CFEAT[k].d)}</span>${on || !q ? '' : `<span class="cf-v"><i class="dv"><b class="${q.V >= 0 ? 'p' : 'm'}" style="width:${(Math.abs(q.V) / vm * 50).toFixed(0)}%"></b></i><small class="num">来場 ${sgn(q.V)}　満足度 ${sgn(q.sat, 10)}　利益 ${sgn(q.P)} 万円</small></span>`}</button>`; }).join('');
+  setHTML($('crsHint'), `いまの積雪 <b class="num">${D}</b> cm。${n} 本のうち <b class="num">${nOp}</b> 本が開いています。`);
+  setHTML(el, `${crsMapSVG(n)}<div class="cr2"><div class="cr-c"><div class="cr-h"><span>コース</span><span>積雪と、開けられる高さ（縦の印）</span><span>段階</span></div><div class="cr-l">${list}</div>${n < 20 ? '<button class="btn small cr-add" type="button" data-cradd="1">コースを増やす</button>' : ''}</div>
+    <div class="crs"><div class="crs-h"><span class="cg ${g}" aria-label="${GN[g]}"></span><b>コース ${i + 1}</b><span class="sp"></span><span class="crs-st ${op ? 'ok' : 'ng'}">${op ? '滑走可' : `閉鎖・あと ${Math.max(1, Math.ceil(need - S.depth))} cm`}</span></div>
+      <p class="hint">${GN[g]}・約 ${nf(courseLenM(S, i))} m・幅 ${courseWidthM(S, i)} m・${(courseLenM(S, i) * courseWidthM(S, i) / 10000).toFixed(1)} ha。開けられる積雪 <b class="num">${need}</b> cm${d.st < 1 ? '（根株や藪が埋まるまで開けない）' : d.pipe && gun ? '（造雪で先に雪を置ける）' : ''}</p>
+      <ol class="cst">${steps.map(([t, on, tx], k) => `<li class="${on ? 'on' : (k === 1 ? true : d.st >= 1) ? 'nx' : ''}"><i class="num">${need3[k]}<small>cm</small></i><div><b>${t}</b><small>${on ? '済み' : cost3[k] ? nf(cost3[k]) + ' 万円' : ''}</small><p>${tx}</p></div></li>`).join('')}</ol>
+      ${w ? workHTML(w) : act ? `<div class="crs-a">${act}</div>` : ''}
+      <div class="lb" style="margin-top:14px">特色</div><div class="cfs" role="group" aria-label="コース ${i + 1} の特色">${feats}</div>
+      <details class="more"><summary>コースの育て方</summary><p class="hint">コースは「切り開き」→「整地」→「造雪配管」の順に育てます。段階が上がるほど少ない雪で開けられ、滑りやすくなります。整地と配管は土を動かすので、雪のない時期（夏・シーズン前）だけ工事できます。特色の数字は、雪が十分ある代表の日で計算した見立てです（来場は 1 日あたり、利益は 1 期ぶん）。</p></details></div></div>`);
+}
+/* ---- レンタル：借りたい人 → 受付 → 品ごとの在庫、の順に「どこで取りこぼしたか」 ---- */
+function rentTrend(id) {   // 品ごとの直近 21 日：需要の棒と、そのときの在庫の線。在庫を超えた日は赤
+  const L = (S.rhist || []).filter(x => x.o !== 0 && x.it && x.it[id]).slice(-21), st = S.rental.stock[id]; if (L.length < 2) return ''; const mx = Math.max(st, 1, ...L.map(x => Math.max(x.it[id][0], x.it[id][2]))) * 1.06, bw = 100 / 21, y = v => 34 - v / mx * 32;
+  return `<svg class="rtr" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="直近 ${L.length} 日の需要と在庫">${L.map((x, k) => { const q = x.it[id], X = (k + 21 - L.length) * bw, over = q[0] > q[2]; return `<rect x="${(X + bw * 0.14).toFixed(2)}" y="${y(Math.min(q[0], q[2])).toFixed(1)}" width="${(bw * 0.72).toFixed(2)}" height="${(34 - y(Math.min(q[0], q[2]))).toFixed(1)}" class="a"/>${over ? `<rect x="${(X + bw * 0.14).toFixed(2)}" y="${y(q[0]).toFixed(1)}" width="${(bw * 0.72).toFixed(2)}" height="${(y(q[2]) - y(q[0])).toFixed(1)}" class="o"/>` : ''}`; }).join('')}<line x1="0" x2="100" y1="${y(st).toFixed(1)}" y2="${y(st).toFixed(1)}" class="s"/></svg>`;
+}
+function renderRent() {
+  const rs = S.rental, l = S.last, proc = FAC.rental.proc[S.lv.rental], slots = FAC.rental.slots[S.lv.rental];
+  const rh = S.rhist || [], sum = k => rh.reduce((a, x) => a + x[k], 0), n = rh.length, no = rh.filter(x => x.o !== 0).length, rl = rh.filter(x => x.o !== 0).slice(-14);
+  let h = '';
+  if (n) {
+    const R0 = sum('R0'), Rs = sum('Rs'), lost = sum('lost'), rev = sum('rev'), cost = sum('cost'), net = rev - cost, mx = Math.max(1, ...rl.map(x => Math.max(x.R0, x.Rs)));
+    const bw = 100 / Math.max(1, rl.length), bars = rl.map((x, i) => `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(40 - x.R0 / mx * 40).toFixed(1)}" width="${(bw * 0.7).toFixed(2)}" height="${(x.R0 / mx * 40).toFixed(1)}" class="rb0"/><rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(40 - x.Rs / mx * 40).toFixed(1)}" width="${(bw * 0.7).toFixed(2)}" height="${(x.Rs / mx * 40).toFixed(1)}" class="rb1"/>`).join('');
+    h += `<div class="ls2"><div><small>今季の差引</small><b class="num ${net < 0 ? 'dn' : ''}">${sgn(net)}</b> 万円</div><div><small>貸出人数</small><b class="num">${nf(Rs)}</b> 人</div><div><small>貸せた割合</small><b class="num">${R0 ? Math.round(Rs / R0 * 100) : 0}</b> %</div></div>`;
+    h += `<div class="rn2"><div><div class="lb">前の営業日、どこで取りこぼしたか</div>`; const r = l && l.rent;
+    if (r) { const m = Math.max(1, r.R0); h += barRow('借りたい人', r.R0, m, `${nf(r.R0)} 人`) + barRow('受付できた', r.acc != null ? r.acc : r.Rs, m, `${nf(r.acc != null ? r.acc : r.Rs)} 人`, r.R0 > proc ? 'bad' : '') + barRow('貸し出せた', r.Rs, m, `${nf(r.Rs)} 人`, r.Rs < r.R0 * 0.97 ? 'bad' : '');
+      const sh = RENT_ITEMS.filter(it => r.items[it.id] && r.items[it.id].dem > r.items[it.id].stock).map(it => it.name); h += `<p class="hint">${r.R0 > proc ? `受付は ${nf(proc)} 人/日が上限です。ショップを広げると増えます。` : ''}${sh.length ? `品切れ：${sh.join('、')}。` : r.R0 <= proc ? '取りこぼしはありません。' : ''}前日の売上 ${nf(Math.round(r.rev * 10) / 10)} 万円。</p>`; } else h += '<p class="hint">前の日は休業でした。</p>';
+    h += `</div><div><div class="lb">直近 ${rl.length} 日の推移<span class="muted small"><i class="lg rb1"></i>貸出 <i class="lg rb0"></i>借りたい人</span></div><svg viewBox="0 0 100 40" preserveAspectRatio="none" class="rchart" role="img" aria-label="直近の貸出人数と借りたい人数の推移">${bars}</svg></div></div>`;
+    h += `<details class="more"><summary>今季の累計</summary><dl class="kv"><div><dt>日数</dt><dd>${n} 日${n > no ? '（休業 ' + (n - no) + ' 日を含む）' : ''}</dd></div><div><dt>売上</dt><dd>${nf(Math.round(rev))} 万円</dd></div><div><dt>費用</dt><dd>${nf(Math.round(cost))} 万円</dd></div><div><dt>取りこぼし</dt><dd>約 ${nf(lost)} 人</dd></div></dl><p class="hint">営業日あたり平均 ${nf(Math.round(Rs / Math.max(1, no)))} 人・${(rev / Math.max(1, no)).toFixed(1)} 万円。取りこぼしは、受付上限（${nf(proc)} 人/日）か品切れによるものです。</p></details>`;
+  } else h += `<div style="font-size:15px">来場者のおよそ 4 割がレンタルを使います。</div><p class="hint" style="margin-top:6px">開幕すると、今季の累計と日ごとの推移がここに出ます。板の料金が高いと借りる人が減り、ブーツ・ウェアなどの付属品は料金が高いほど付ける人が減ります。受付上限は ${nf(proc)} 人/日、各品の保管は ${nf(slots)} 点までです。</p>`;
+  setHTML($('rentSum'), h);
+  setHTML($('rentItems'), RENT_ITEMS.map(it => {
+    const st = rs.stock[it.id], pr = rs.price[it.id], x = l && l.rent ? l.rent.items[it.id] : null, util = x && x.stock > 0 ? Math.round(x.served / x.stock * 100) : 0, room = slots - st, BR = rbr(S, it.id), unit = rentUnit(S, it.id), pk = Math.max(0, ...rl.map(q => q.it && q.it[it.id] ? q.it[it.id][0] : 0)), M = Math.max(1, st, pk, x ? x.dem : 0) * 1.02;
+    return `<div class="card rent"><div class="rent-h"><b>${it.name}</b><span class="muted small">借りる人の ${Math.round(it.share * 100)}%${it.opt ? '（任意）' : ''}</span></div>
+      ${x ? `<div class="rn-u">${barRow('需要', x.dem, M, `${nf(x.dem)} 点`, x.dem > x.stock ? 'bad' : '')}${barRow('在庫', st, M, `${nf(st)} 点`)}</div>` : ''}${rentTrend(it.id)}
+      <p class="hint rn-s">${x ? (x.dem > x.stock ? `<b class="dn">品切れ。あと ${nf(x.dem - x.stock)} 点あれば貸せました。</b>` : `稼働率 ${util}%。`) : '開幕すると貸出の実績が出ます。'}${pk ? `この 2 週間で最も多かった日は ${nf(pk)} 点。` : ''}</p>
+      <div class="rent-row"><span class="lb">在庫</span><span class="val num">${nf(st)} 点</span><span class="btns"><button class="btn small" type="button" data-rs="${it.id}" data-n="-10" ${st <= 0 ? 'disabled' : ''}>−10</button><button class="btn small" type="button" data-rs="${it.id}" data-n="10" ${room <= 0 ? 'disabled' : ''}>+10</button><button class="btn small" type="button" data-rs="${it.id}" data-n="50" ${room <= 0 ? 'disabled' : ''}>+50</button></span></div>
+      <div class="rent-row"><span class="lb">料金</span><span class="val num">${nf(pr)} 円</span><span class="btns"><button class="btn small" type="button" data-rp="${it.id}" data-d="-100">−100</button><button class="btn small" type="button" data-rp="${it.id}" data-d="100">+100</button></span></div>
+      <p class="hint">仕入 ${unit.toFixed(2)} 万円/点・売却 ${(unit * 0.4).toFixed(2)} 万円/点・基準の料金 ${nf(it.base)} 円</p>
+      <details class="more"><summary>ブランドと実績　${BR.b}</summary><div class="seg wide mkseg" role="group" aria-label="ブランド">${RENT_BRANDS[it.id].map((q, k) => `<button type="button" data-brand="${it.id}" data-v="${k}" aria-pressed="${k === rbi(S, it.id)}">${q.b}<small>${q.model}</small></button>`).join('')}</div>
+      <div class="spec mk">${BR.b} ${BR.model}</div><div class="spec">${brStats(BR)}</div><div class="spec">${it.note}</div><div class="spec">${itemSeason(it.id)}</div>
+      <div class="spec">${x ? `前日の貸出 ${nf(x.served)} 点 / 需要 ${nf(x.dem)} 点 / 在庫 ${nf(x.stock)} 点（稼働率 ${util}%${x.dem > x.stock ? '・品切れ' : ''}）` : ''}</div></details></div>`;
+  }).join(''));
+  const total = RENT_ITEMS.reduce((a, it) => a + rs.stock[it.id], 0);
+  setHTML($('rentMaint'), `<div class="seg wide" role="group" aria-label="整備方針">${MAINT.map((m, i) => `<button type="button" data-maint="${i}" aria-pressed="${rs.maint === i}">${m.n}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:6px">${MAINT[rs.maint].txt} いまの在庫は計 ${nf(total)} 点で、整備費は 1 日およそ ${(total * MAINT[rs.maint].cost).toFixed(1)} 万円です。貸し出すたびに、道具の消耗費もかかります。</p>`);
+  const lv = S.lv.rental, F = FAC.rental, g = tab === 'rent' && lv < F.max && !isSummer() ? facGain('rental') : null, wk = workOf(S, 'fac', 'rental');
+  setHTML($('rentShop'), `<div class="f2-h"><div class="nm"><b>${F.names[lv]}</b><span class="lvn">Lv${lv}/${F.max}</span></div><span class="pips">${Array.from({ length: F.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>${useHTML(facUse('rental'))}<div class="spec">${F.eff(lv)}</div>
+    ${lv < F.max ? `<div class="spec">次：${F.names[lv + 1]}${VS}${F.eff(lv + 1)}</div>${gainHTML(g)}<button class="btn primary small" type="button" data-build="rental" ${S.money < F.cost[lv] || wk ? 'disabled' : ''} style="margin-top:6px">${wk ? `工事中（あと ${Math.max(1, wk.days)} 日）` : `拡張する ${nf(F.cost[lv])} 万円`}</button>` : '<div class="spec">最大です</div>'}
+    <p class="hint" style="margin-top:6px">維持費 ${F.up} 万円/日 × Lv。${F.note}</p>`);
+}
+/* ---- 営業：つまみの真下に、その範囲ぜんぶの見立てを描く。値上げで「来場・利益・満足度」が別々の向きに動くのが見える ---- */
+const CRV = { sg: '', C: {}, q: [], t: 0 }, CRVK = ['price', 'food', 'wkd', 'night', 'kids', 'park', 'lesson', 'lodgeP', 'hours', 'ad', 'groom', 'staff'];
+function crvSig(k) { return `${S.season}|${S.day}|${S.phase}|${Object.entries(S.cfg).filter(e => e[0] !== k && !/^(pass|reserve|gprice)$/.test(e[0])).map(e => e[1]).join()}|${Object.values(S.lv).join()}|${S.lifts.map(l => l.type + l.spd + (l.on ? 1 : 0) + (l.cons ? 'c' : '')).join()}|${S.cdev ? S.cdev.map(d => d.st + d.f).join() : ''}`; }
+function crvVals(k) { const d = CFG_DEF[k], p = PARAMS.find(x => x.id === k); if (p.t !== 'r') return p.opts.map((_, i) => i); if (k === 'hours') return [6, 7, 8, 9]; const N = k === 'price' ? 14 : 6; return Array.from({ length: N + 1 }, (_, i) => Math.round((d[0] + (d[1] - d[0]) * i / N) / p.step) * p.step); }
+function crvRun() {   // 1 つずつ、手が空いたときに計算する（動かしている間はもたつかせない）
+  clearTimeout(CRV.t); if (tab !== 'biz' || isSummer() || !S.lifts.length) return; const K = CRVK.filter(k => { const b = document.querySelector(`.prm[data-k="${k}"]`); return b && b.offsetParent && knobOK(S, k); });
+  const nx = K.find(k => { const c = CRV.C[k]; return !c || c.sg !== crvSig(k); }); if (!nx) { K.forEach(crvDraw); return; }
+  const sg = crvSig(nx), xs = crvVals(nx), pt = xs.map(v => { let r = null; try { r = probeYear(S, c => { c.cfg[nx] = v; c.cfg.auto = 0; }); } catch (e) { } return r && { x: v, V: r.V / r.n, P: r.P / r.n, s: r.sat }; }).filter(Boolean); CRV.C[nx] = { sg, pt }; crvDraw(nx); CRV.t = setTimeout(crvRun, 30);
+}
+function crvAt(pt, v, k) { let i = 1; while (i < pt.length - 1 && pt[i].x < v) i++; const a = pt[i - 1], b = pt[i], u = b.x > a.x ? clamp((v - a.x) / (b.x - a.x), 0, 1) : 0; return a[k] + (b[k] - a[k]) * u; }
+function crvDraw(k) {
+  const box = document.querySelector(`.prm[data-k="${k}"]`), c = CRV.C[k]; if (!box || !c) return; let el = box.querySelector('.crv'); if (!el) { el = document.createElement('div'); el.className = 'crv'; const a = box.querySelector('input[type="range"],.seg'); a.after(el); }
+  const pt = c.pt, p = PARAMS.find(x => x.id === k), v = S.cfg[k] | 0; if (pt.length < 2) { setHTML(el, ''); return; }
+  const rng = f => { const a = pt.map(q => q[f]); return [Math.min(...a), Math.max(...a)]; }, [p0, p1] = rng('P'), [v0, v1] = rng('V'), [s0, s1] = rng('s'), flat = p1 - p0 < 0.1 && v1 - v0 < 2 && s1 - s0 < 0.25; if (flat) { setHTML(el, '<p class="hint">いまの施設では、ここを動かしても差が出ません。</p>'); return; }
+  if (p.t !== 'r') { const cur = pt.find(q => q.x === v) || pt[0], m = Math.max(0.5, ...pt.map(q => Math.abs(q.P - cur.P))); setHTML(el, `<div class="crv-o">${pt.map(q => `<div class="${q.x === v ? 'on' : ''}"><i class="dv"><b class="${q.P >= cur.P ? 'p' : 'm'}" style="width:${(Math.abs(q.P - cur.P) / m * 50).toFixed(0)}%"></b></i><small class="num">${q.x === v ? 'いま' : `利益 ${sgn(q.P - cur.P, 10)} 万円/日<br>満足度 ${sgn(q.s - cur.s, 10)}`}</small></div>`).join('')}</div>`); return; }
+  const d = CFG_DEF[k], big = k === 'price', X = q => (q - d[0]) / (d[1] - d[0]) * 100, row = (f, lb, hh, cls, un, dg) => { const [a, b] = rng(f), sp = Math.max(b - a, f === 's' ? 2 : f === 'V' ? 12 : 0.6), mid = (a + b) / 2, y = q => hh - 3 - (q - (mid - sp / 2)) / sp * (hh - 6), now = crvAt(pt, v, f); return `<div class="crv-r ${cls}"><span>${lb}</span><div class="crv-g" style="height:${hh}px"><svg viewBox="0 0 100 ${hh}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pt.map(q => X(q.x).toFixed(1) + ',' + y(q[f]).toFixed(1)).join(' ')}"/></svg><i style="left:${X(v).toFixed(1)}%;top:${y(now).toFixed(1)}px"></i></div><b class="num">${f === 'V' ? nf(Math.round(now)) : now.toFixed(1)}<small>${un}</small></b></div>`; };
+  setHTML(el, big ? row('V', '来場', 38, 'v', '人/日') + row('P', '利益', 52, 'p', '万円/日') + row('s', '満足度', 30, 's', '') : row('P', '利益', 26, 'p', '万円/日') + (s1 - s0 >= 0.25 ? row('s', '満足度', 20, 's', '') : ''));
+}
+function crvMark() { CRVK.forEach(k => { const c = CRV.C[k]; if (c && c.sg === crvSig(k)) crvDraw(k); }); }
+/* ---- 経営 ---- */
+function paceOf() {   // この日までに来ているはずの割合（休日と時期の重みつき）
+  const N = seasonLength(S); let a = 0, b = 0; for (let d = 0; d < N; d++) { const f = dayInfo(dateOf(S, d)).f; b += f; if (d < S.day) a += f; } return b ? a / b : 0;
+}
+function goalRow(lb, now, tg, f, pace) {   // 目標の棒。縦の印は「きょうまでの目安」
+  const ok = now >= tg, r = tg ? now / tg : 0, late = pace != null && !ok && r < pace * 0.92; return `<div class="gl${ok ? ' ok' : late ? ' late' : ''}"><div class="gl-h"><b>${lb}</b><span class="num"><strong>${f(now)}</strong> / ${f(tg)}</span></div><div class="gl-b"><i style="width:${clamp(r * 100, 0, 100).toFixed(1)}%"></i>${pace != null && pace > 0.01 && pace < 0.995 ? `<em style="left:${(pace * 100).toFixed(1)}%"></em>` : ''}</div>${pace != null && pace > 0.08 ? `<small>${ok ? '達成しました' : now <= 0 ? '目安より遅れています' : `この調子なら ${f(now / pace)}（目標の ${Math.round(now / pace / tg * 100)} %）`}</small>` : ok ? '<small>届いています</small>' : ''}</div>`;
+}
+function rankHTML() {
+  const ri = rankInfo(S); let h = `<div class="rk"><div class="rk-n"><b>${esc(ri.name)}</b><span class="muted small">規模スコア <span class="num">${ri.score}</span>${ri.next ? ` / 次 <span class="num">${ri.next}</span>` : ''}</span></div><ol class="rk-l">${RANK_NAMES.map((nm, k) => `<li class="${k < ri.i ? 'on' : k === ri.i ? 'on now' : ''}"><i style="height:${10 + k * 6}px"></i><small>${esc(nm.replace('のスキー場', '').replace('スキー場', '').replace('の山岳リゾート', '').replace('のリゾート', '').replace('の大型', ''))}</small></li>`).join('')}</ol>`;
+  if (ri.held) h += `<p class="hint warnt">規模は「${RANK_NAMES[ri.held.want]}」相当ですが、昇格には ${ri.held.miss.map(esc).join('、')} が必要です。</p>`;
+  else if (ri.nx) h += `<p class="hint">次の「${esc(ri.nx.name)}」：${ri.nx.scoreOk ? '規模は十分' : `施設・輸送力を増強（あと ${ri.nx.score - ri.score}）`}${ri.nx.miss.length ? ' ／ 条件：' + ri.nx.miss.map(esc).join('、') : ''}</p>`; else h += `<p class="hint">最高ランクに到達しています。</p>`;
+  return h + `<p class="hint">昇格すると開発ポイント+2・評判+1。ランクはスポンサーや大会の条件にもなります。</p></div>`;
+}
+function segHTML() {
+  const sg = segMix(S), C = ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--muted)']; let h = `<div class="sgm">${SEGS.map((g, i) => `<div style="flex:${Math.max(0.04, sg.sh[g.id])};background:${C[i % 4]}"></div>`).join('')}</div>`;
+  h += SEGS.map((g, i) => { const a = sg.aff[g.id], p = Math.round((a - 1) * 100); return `<div class="seg-row s2"><span class="sn"><i style="background:${C[i % 4]}"></i>${g.name}</span><span class="sp num">${Math.round(sg.sh[g.id] * 100)}%</span><i class="dv"><b class="${p >= 0 ? 'p' : 'm'}" style="width:${clamp(Math.abs(p) / 40 * 50, 1, 50).toFixed(0)}%"></b></i><span class="sa num ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}">${sgn(p)}%</span></div>`; }).join('');
+  return `<h3 class="h">客層（来場者の構成）</h3><div class="card">${h}<p class="hint" style="margin-top:6px">右の％は、その客層の「受けの良さ」。全体の集客は ${sg.mult >= 1 ? '+' : '−'}${Math.abs(Math.round((sg.mult - 1) * 100))}% です。ファミリーはスクール・食堂、若者はナイター・コース・ショップ、上級者はコース・整備・高速リフト、海外客は宿泊・温泉・ショップに反応します。</p></div>`;
+}
+/* 研究の図：左から 基本 → 路線（どちらか 1 つ）→ 上級。前提のある研究は線でつなぐ */
+const TMAP = [['雪づくり', ['gun'], ['factory', 'powder'], []], ['索道', ['cable'], [], ['cable2']], ['', ['maint'], [], ['auto']], ['売り方', ['web'], ['dyn2', 'passplus'], ['pass2']], ['客層', ['fam'], ['mass', 'lux'], []], ['', ['lang'], [], ['intl']], ['夜と朝', [], ['nfest', 'dawn'], []], ['通年', ['green'], [], ['yearround']], ['運営', ['ai', 'safe', 'eco'], [], []]];
+let techSel = null;
+function techState(t) { return techOn(S, t.id) ? 'on' : t.ex && TECHS.some(x => x.ex === t.ex && x.id !== t.id && techOn(S, x.id)) ? 'x' : (t.need && !techOn(S, t.need)) || (t.rank && rankInfo(S).i < t.rank) ? 'lock' : S.rp >= t.rp && S.money >= t.cost ? 'can' : 'wait'; }
+function techMap() {
+  if (!techSel || !techOf(techSel)) techSel = (TECHS.find(t => techState(t) === 'can') || TECHS.find(t => !techOn(S, t.id)) || TECHS[0]).id;
+  const nd = id => { const t = techOf(id); if (!t) return ''; const st = techState(t); return `<button type="button" class="tn ${st}${techSel === id ? ' sel' : ''}${t.need ? ' nd' : ''}" data-tsel="${id}" aria-pressed="${techSel === id}"><b>${esc(t.name.replace(/（.*$/, ''))}</b><small class="num">${st === 'on' ? '導入済み' : st === 'x' ? 'ほかを選択' : t.rp + ' pt'}</small></button>`; };
+  const known = new Set(TMAP.flatMap(r => [...r[1], ...r[2], ...r[3]])), rest = TECHS.filter(t => !known.has(t.id)).map(t => t.id);
+  const rows = TMAP.concat(rest.length ? [['ほか', rest, [], []]] : []).map(r => { const far = !r[2].length && r[3].some(id => techOf(id) && techOf(id).need); return `<div class="tr${far ? ' far' : ''}${r[1].length > 1 ? ' w3' : ''}"><span class="tr-l">${r[0]}</span><div class="tr-a">${r[1].map(nd).join('')}</div>${r[1].length > 1 ? '' : `<div class="tr-b${r[2].length ? ' or' : ''}">${r[2].map(nd).join('')}</div><div class="tr-c">${r[3].map(nd).join('')}</div>`}</div>`; }).join('');
+  return `<div class="tm2"><div class="tmap"><div class="tr th"><span></span><div>基本</div><div>経営の路線（どちらか 1 つ）</div><div>上級</div></div>${rows}</div><div class="td"><div class="lb">選んだ研究</div>${techCard(techOf(techSel))}<p class="hint">経営の路線は規模「${RANK_NAMES[1]}」から。同じ組のもう一方は、選ぶと使えなくなります。</p></div></div>`;
+}
+function researchHTML() {
+  const done = TECHS.filter(t => techOn(S, t.id)).length;
+  let h = `<h3 class="h">研究・開発 <span class="muted small">開発ポイント <b class="num">${S.rp}</b>　導入 ${done} / ${TECHS.length}</span></h3>` + techMap();
+  h += `<h3 class="h">開発ポイントの使い道 <span class="muted small">毎シーズン 1 回ずつ</span></h3><div class="stack">` + RPACTS.map(a => { const dn = rpOn(S, a.id), c = a.cost ? a.cost(S) : 0, ok = !dn && S.rp >= a.rp && S.money >= c;
+    return `<div class="card mg"><div class="mg-h"><b>${a.name}</b><span class="num muted">${a.rp}pt${c ? VS + nf(c) + ' 万円' : ''}</span></div><div class="spec">${a.desc}</div><button class="btn small primary" type="button" data-mg="rpact:${a.id}" ${ok ? '' : 'disabled'}>${dn ? '今季は実施済み' : S.rp < a.rp ? 'ポイント不足' : S.money < c ? '資金不足' : '実施する'}</button></div>`; }).join('') + `</div>`;
+  const base = TECHS.filter(t => !t.ex && !t.rank), adv = TECHS.filter(t => !t.ex && t.rank);
+  h += `<details class="more"><summary>研究を一覧で見る</summary><h3 class="h">基本の研究</h3><div class="stack">${base.map(techCard).join('')}</div><h3 class="h">経営の路線 <span class="muted small">各組どちらか 1つ・規模「${RANK_NAMES[1]}」から</span></h3>${Object.keys(TECH_EX).map(k => `<div class="h" style="margin:10px 0 4px;font-size:13px">${TECH_EX[k]}</div><div class="stack">${TECHS.filter(t => t.ex === k).map(techCard).join('')}</div>`).join('')}<h3 class="h">上級の研究</h3><div class="stack">${adv.map(techCard).join('')}</div></details>`;
+  return h + `<p class="hint">開発ポイントはシーズン終了時（達成した目標の数）、規模ランクの昇格、この立地の星で増えます。</p>`;
+}
+$('panel').addEventListener('click', e => { if (e.target.closest('[data-cradd]')) { const q = $('fac-course'); if (q) { q.scrollIntoView({ block: 'center' }); const b = q.querySelector('button'); if (b) b.focus({ preventScroll: true }); } return; } const c = e.target.closest('[data-crsel]'); if (c) { VCRS.i = +c.dataset.crsel; const svg = c.tagName !== 'BUTTON'; renderCrs(); const f = document.querySelector(`#tab-crs ${svg ? 'g' : 'button'}[data-crsel="${VCRS.i}"]`); if (f) f.focus({ preventScroll: true }); if (!svg && innerWidth < 620) { const d = document.querySelector('#tab-crs .cr2 .crs'); if (d) d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return; }
+  const t = e.target.closest('[data-tsel]'); if (t) { techSel = t.dataset.tsel; const y = $('panel').scrollTop; renderMgmt(); $('panel').scrollTop = y; const f = document.querySelector(`[data-tsel="${techSel}"]`); if (f) f.focus({ preventScroll: true }); if (innerWidth < 620) { const d = document.querySelector('#mgmt .td'); if (d) d.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } } });
+$('panel').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest('g[data-crsel]'); if (c) { e.preventDefault(); c.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gd]'); if (!b) return; const q = document.querySelector(`.tabs button[data-tab="${b.dataset.gd}"]`); if (q) q.click(); });
+$('tab-biz').addEventListener('toggle', () => { clearTimeout(CRV.t); CRV.t = setTimeout(crvRun, 60); }, true);
 /* ===== v65 UI 再設計：いま決めること・運行状況・営業の見込み・朝の日報 =====
    見せ方はスキー場の運行状況ページ（リフト番号と運行中・混雑・運休、コースの難易度と雪面、山頂と山麓の気温）にならう。 */
 const V65 = { waits: {}, wt: 0, base: null, exp: null, lastTab: 'ops' };
@@ -6761,7 +6998,7 @@ function decideItems() {
   if (S.phase !== 'season') { const cs = cdevStats(S); if (cs.rough > 0) out.push({ tag: 'コース', tc: 'warn', title: `整地していないコースが ${cs.rough} 本`, body: `切り開いただけのコースは根株や藪が埋まる積雪 ${CST[0].need} cm まで開けられず、滑り心地も悪くなります。雪のないいまなら整地できます（${CST[1].need} cm で開けられる）。`, b: 'コースを見る', a: 'tab:crs', pri: 1 }); }
   if (S.phase === 'green') {
     if (!GREENS.some(g => S.green && S.green[g.id])) out.push({ tag: '夏', tc: 'acc', title: '夏の事業がまだありません', body: '夏は雪がないぶん、テラス・キャンプ場・マウンテンバイク・ゴンドラ観光で稼げます。冬の固定費を夏の売上で薄められます。', b: '夏の事業を見る', a: 'tab:gr', pri: 1 });
-    const ty = (S.forecast || []).slice(0, 3).findIndex(f => f.ty); if (ty >= 0) out.push({ tag: 'あすの予報', tc: 'warn', title: ty === 0 ? 'きょうは台風で営業できません' : `${ty} 日後に台風が近づきます`, body: '台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。' });
+    const ty = (S.forecast || []).slice(0, 3).findIndex(f => f.ty); if (ty === 0) out.push({ tag: 'あすの予報', tc: 'warn', title: 'あすは台風で営業できません', body: '台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。' }); else if (S.typ && tyLead(S) >= 1) out.push({ tag: '台風', tc: 'warn', title: `${tyLead(S) + 1} 日後に台風が近づきます`, body: '直撃すると、台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。進路は、天気図の高気圧の縁から読めます。', b: '天気図を読む', a: 'tab:sky', pri: true });
     const old = S.lifts.filter(l => (l.age | 0) >= 20 && !l.cons).sort((a, b) => b.age - a.age)[0]; if (old) out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, old)}は築 ${old.age | 0} 年`, body: '夏のあいだの更新工事なら冬の営業に影響しません。古いほど故障しやすく、部品も手配しにくくなります。', b: '索道を見る', a: 'tab:lift' });
   }
   todoItems().forEach(x => {
@@ -7452,7 +7689,7 @@ const BX_MQ = window.matchMedia('(min-width: 1100px)');
 function bxOn() { return BX_MQ.matches && !ciOn(); }
 let winClosed = false; try { winClosed = localStorage.getItem('gelande-win') === '0'; } catch (e) { }
 const IB_HOME = $('itemBox').parentNode;
-const WINW = { sky: 820, fac: 820, lift: 820, crs: 560, rent: 560, mgmt: 560, log: 640, biz: 440 };   // Ver2 道具ごとの窓の幅
+const WINW = { sky: 820, fac: 820, lift: 820, crs: 820, rent: 820, mgmt: 820, log: 640, biz: 520 };   // Ver2 道具ごとの窓の幅
 function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; $('app').style.setProperty('--ww', (WINW[gt] || 400) + 'px'); const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
 function bxWin(open) { if (open != null) { winClosed = !open; try { localStorage.setItem('gelande-win', open ? '1' : '0'); } catch (e) { } } $('app').classList.toggle('wclosed', bxOn() && winClosed); bxHead(); }
 function bxApply() {
@@ -7507,6 +7744,8 @@ function frame(now) {
     acc += dt * 1000;
     while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }
   }
+  if (WG) watchEnd();
+  if (playing && S && S.phase === 'green' && !modalOpen() && speed > 5 && tyKey()) { const h = slowHour(), kd = 'g' + S.season + ':' + S.day; if (h != null && h >= 15 && SKV.asked !== kd) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('台風が近づいています。振替を案内するか決めたら再生してください'); } }
   if (playing && S && S.phase === 'season' && !modalOpen()) { const h = slowHour(), kd = S.season + ':' + S.day; if (h != null && h >= 17.2 && h < 21 && speed > 5 && SKV.asked !== kd && skyKeyNight()) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('山場の夜です。段取りを決めたら再生してください'); } }
   if (!$('start').hidden) { const g0 = g3on; g3on = false; drawScene(dt, clock); g3on = g0; heroPaint(); } else drawScene(dt, clock);
   if (S && tab === 'sky' && now - (SKV.pt || 0) > 120) { SKV.pt = now; if (SKV.t == null) skyPaint(); }
@@ -7520,6 +7759,7 @@ requestAnimationFrame(frame);
 
 /* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
 window.G3 = {
+  regs: () => regAssign(S && S.last && S.last.open !== false, SCN.hv).map(([z, q]) => ({ z, id: q.id, name: regShort(q.id), full: regOf(q.id).n, beat: q.beat ? 1 : 0, tx: q.tx || '' })), openRegs() { tab = 'log'; subSel.log = 'f'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); },
   get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
   LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen, decoKind: () => decoKind(S, -1), dateNow: () => S && S.phase === 'season' ? dateOf(S, S.day) : null,
   set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
@@ -7749,7 +7989,7 @@ function winTex() { const cv = document.createElement('canvas'); cv.width = 64; 
 const R = {};
 let last = 0, sceneSig = {};
 function build() {
-  BUILT = true; window.G3R = R; R.dbg = () => { const c = {}; G.skiers.forEach(s => c[s.st] = (c[s.st] || 0) + 1); return [c, R.ppl.ski.J.count, R.ppl.stand.J.count, R.ppl.seat.J.count]; }; R.camY = (x, z) => gH(x, z);
+  BUILT = true; window.G3R = R; R.followCat = () => startFollow('cat'); R.dbg = () => { const c = {}; G.skiers.forEach(s => c[s.st] = (c[s.st] || 0) + 1); return [c, R.ppl.ski.J.count, R.ppl.stand.J.count, R.ppl.seat.J.count]; }; R.camY = (x, z) => gH(x, z);
   const wrap = document.querySelector('.scene-wrap'), cv = document.createElement('canvas'); cv.id = 'scene3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ゲレンデの 3D表示。ドラッグで移動、右ドラッグで回転、ホイールで寄る・引く、ダブルクリックでその場所へ寄る。キーボードは WASD か矢印で移動、Q と E で回転、R と F で寄る・引く'); cv.tabIndex = 0; wrap.insertBefore(cv, wrap.firstChild); R.cv = cv;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.renderer = renderer;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -7792,12 +8032,12 @@ function build() {
 /* 視点：おすすめの位置へなめらかに移動、「巡る」で自動で見て回る */
 const VIEWS3 = [['眺め', () => { const d = (R.liftDefs || []).reduce((a, b) => !a || gH(...b.B) > gH(...a.B) ? b : a, null); if (!d) return null; const y = gH(...d.B), dx = d.A[0] - d.B[0], dz = d.A[1] - d.B[1], L = Math.hypot(dx, dz) || 1, cx = d.B[0] + dx / L * 45 - dz / L * 30, cz = d.B[1] + dz / L * 45 + dx / L * 30; return [[cx, gH(cx, cz) + 16, cz], [cx * 0.5, 60, 1700]]; }], ['全体', () => [[60, 52, 760], [0, 84, -230]]], ['ふもと', () => [[-40, 45, 430], [-10, 12, 270]]], ['リフト', () => { const d = (R.liftDefs || [])[0]; if (!d) return null; const m = [(d.A[0] + d.B[0]) / 2, (d.A[1] + d.B[1]) / 2], y = gH(m[0], m[1]); return [[m[0] + d.cf.perp[0] * 70, y + 45, m[1] + d.cf.perp[1] * 70], [m[0], y + 10, m[1]]]; }],
   ['山頂', () => { const d = (R.liftDefs || []).reduce((a, b) => !a || gH(...b.B) > gH(...a.B) ? b : a, null); if (!d) return null; const y = gH(...d.B); const ux = d.B[0] - d.A[0], uz = d.B[1] - d.A[1], L = Math.hypot(ux, uz) || 1, cx = d.B[0] + ux / L * 38 + uz / L * 22, cz = d.B[1] + uz / L * 38 - ux / L * 22; return [[cx, Math.max(y, gH(cx, cz)) + 24, cz], [(d.A[0] + d.B[0]) / 2, (gH(...d.A) + y) / 2 - 10, (d.A[1] + d.B[1]) / 2 + 60]]; }], ['空撮', () => [[-950, 470, 950], [0, 55, -300]]]];
-let camAnim = null, tour = null;
+let camAnim = null, tour = null, follow = null;
 /* ---------- 視点の操作：なめらかな拡大・移動 ----------
    ホイール／ピンチはカーソルの下の地面に向かって寄る（慣性つき）。左ドラッグで地面に沿って移動、右ドラッグで回転。
    キーは押している間なめらかに動く。移動中は視点の高さが地形に沿い、カメラは地面にもぐらない。 */
 const NAV = { zv: 0, P: null, last: 0, mx: -1e9, my: -1e9, keys: new Set(), pan: 0, hintT: 0 };
-const navStop = () => { camAnim = null; if (tour) { tour = null; markView(-1); } };
+const navStop = () => { camAnim = null; follow = null; if (tour || (R.viewBar && R.viewBar.querySelector('[data-f][aria-pressed="true"]'))) { tour = null; markView(-1); } };
 function groundAt(cx, cy) { const r = R.cv.getBoundingClientRect(), m = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(m, R.camera);
   const objs = [R.ground, R.farX && R.farX.children[0]].filter(Boolean), h = rc.intersectObjects(objs, false)[0]; if (h) return h.point.clone();
   const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R.controls.target.y), p = new THREE.Vector3(); return rc.ray.intersectPlane(pl, p) && p.distanceTo(R.camera.position) < 9000 ? p : null; }
@@ -7841,14 +8081,27 @@ function adaptRes(rawDt, now) { R.ft = R.ft ? R.ft * 0.94 + rawDt * 0.06 : rawDt
   let pr = R.pr; if (R.ft > 1 / 40 && pr > 1) { pr = Math.max(1, pr - 0.25); R.good = 0; } else if (R.ft < 1 / 57 && pr < R.prMax) { R.good = (R.good || 0) + 1; if (R.good >= 5) { pr = Math.min(R.prMax, pr + 0.25); R.good = 0; } } else R.good = 0;
   if (pr !== R.pr) { R.pr = pr; R.renderer.setPixelRatio(pr); R.composer.setPixelRatio(pr); resize(); } }
 
-function goView(i) { const v = VIEWS3[i] && VIEWS3[i][1](); if (!v) return; camAnim = { t: 0, p0: R.camera.position.clone(), t0: R.controls.target.clone(), p1: new THREE.Vector3(...v[0]), t1: new THREE.Vector3(...v[1]) }; markView(i); }
+function goView(i) { follow = null; const v = VIEWS3[i] && VIEWS3[i][1](); if (!v) return; camAnim = { t: 0, p0: R.camera.position.clone(), t0: R.controls.target.clone(), p1: new THREE.Vector3(...v[0]), t1: new THREE.Vector3(...v[1]) }; markView(i); }
+/* 追いかける視点：夜の圧雪車と、来ている常連。ドラッグや拡大をすると手動に戻る */
+function followAim() { if (follow.k === 'cat') return R.gcat ? { p: R.gcat.p, d: R.gcat.d, back: 25, up: 9.5, side: 7, ahead: 9 } : null; const r = R.regL && R.regL.find(q => q.id === follow.id); if (!r || !r.z._t3) return null; const y = r.z._ty || 0; return { p: r.z._t3, d: R.fd.set(Math.sin(y), 0, Math.cos(y)), back: 15, up: 5.5, side: 3, ahead: 4 }; }
+function stepFollow(dt) { R.fd = R.fd || new THREE.Vector3(); const a = followAim(); if (!a) { if ((follow.lost = (follow.lost || 0) + dt) > 3) { follow = null; markView(-1); } return; } follow.lost = 0; const D = follow.d || (follow.d = a.d.clone()); D.lerp(a.d, 1 - Math.exp(-dt * 1.1)); if (D.lengthSq() < 0.01) D.copy(a.d); D.normalize();
+  const cam = R.camera.position, tg = R.controls.target, wc = new THREE.Vector3(a.p.x - D.x * a.back - D.z * a.side, 0, a.p.z - D.z * a.back + D.x * a.side); wc.y = Math.max(a.p.y + a.up, gH(wc.x, wc.z) + 4); const wt = new THREE.Vector3(a.p.x + D.x * a.ahead, a.p.y + 1.6, a.p.z + D.z * a.ahead), far = cam.distanceTo(wc), k = 1 - Math.exp(-dt * (far > 120 ? 1.7 : 3.2)); cam.lerp(wc, k); tg.lerp(wt, Math.min(1, k * 1.25)); }
+function startFollow(k, id) { tour = null; camAnim = null; follow = { k, id, lost: 0 }; markView(-1); const b = R.viewBar && R.viewBar.querySelector(`[data-f="${k}"]`); if (b) b.setAttribute('aria-pressed', 'true'); hideHint(); }
+function updTags(now) {   // 常連の名札（押すとその人を追う）
+  const L = R.regL = !G.S || G.S.phase !== 'season' ? [] : G.regs(); if (!R.tagBox) { const d = R.tagBox = document.createElement('div'); d.className = 'g3t'; R.cv.parentElement.appendChild(d); d.addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) startFollow('reg', b.dataset.r); }); R.tags = {}; }
+  const W0 = R.cv.clientWidth, H0 = R.cv.clientHeight, v = R.tv || (R.tv = new THREE.Vector3()), seen = {};
+  L.forEach(q => { if (!q.z._t3) return; let b = R.tags[q.id]; if (!b) { b = R.tags[q.id] = document.createElement('button'); b.type = 'button'; b.dataset.r = q.id; b.textContent = q.name; b.title = q.full + 'を追いかける'; R.tagBox.appendChild(b); } b.className = q.beat ? 'bt' : ''; v.copy(q.z._t3); v.y += 4.2; const ds = v.distanceTo(R.camera.position); v.project(R.camera); const ok = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 && ds < 2200; b.hidden = !ok; if (ok) { seen[q.id] = 1; b.style.transform = `translate(${((v.x + 1) / 2 * W0).toFixed(1)}px, ${((1 - v.y) / 2 * H0).toFixed(1)}px) translate(-50%, -100%)`; b.style.opacity = ds > 1500 ? 0.7 : 1; } });
+  for (const k in R.tags) if (!L.some(q => q.id === k)) R.tags[k].hidden = true;
+  if (R.viewBar && !(now < R.tbT)) { R.tbT = now + 400; const c = R.viewBar.querySelector('[data-f="cat"]'), r = R.viewBar.querySelector('[data-f="reg"]'); c.hidden = !R.gcat; r.hidden = !L.some(q => q.z._t3); }
+}
 function markView(i) { document.querySelectorAll('#g3v button').forEach((b, k) => b.setAttribute('aria-pressed', String(i === 'tour' ? !!b.dataset.tour : k === i))); }
 function stepCam(dt) { if (tour) { tour.t += dt; if (tour.t > 9) { tour.t = 0; tour.i = (tour.i + 1) % VIEWS3.length; goView(tour.i); markView('tour'); } }
+  if (follow) { stepFollow(dt); return; }
   if (!camAnim) return; camAnim.t = Math.min(1, camAnim.t + dt / (camAnim.d || 2.2)); const e = camAnim.t < 0.5 ? 4 * camAnim.t ** 3 : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2; R.camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); R.controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); if (camAnim.t >= 1) camAnim = null; }
 function buildViewBar() { const bar = document.createElement('div'); bar.id = 'g3v'; bar.className = 'g3v'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '視点');
-  bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 1}">${v[0]}</button>`).join('') + '<button type="button" data-tour="1" aria-pressed="false">巡る</button><button type="button" data-q="1" title="押すたびに 軽い → ふつう → きれい">画質：' + QUALS[QUAL].n + '</button>';
-  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) { QUAL = QUAL === 'lo' ? 'mid' : QUAL === 'mid' ? 'hi' : 'lo'; try { localStorage.setItem('gelande-3dq', QUAL); } catch (e) { } applyQual(); return; } if (b.dataset.tour) { if (tour) { tour = null; markView(-1); } else { tour = { t: 0, i: 0 }; goView(0); markView('tour'); } return; } tour = null; goView(+b.dataset.v); });
-  R.cv.parentElement.appendChild(bar); R.viewBar = bar; R.controls.addEventListener('start', () => { camAnim = null; if (tour) { tour = null; markView(-1); } }); }
+  bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 1}">${v[0]}</button>`).join('') + '<button type="button" data-f="cat" class="fl" aria-pressed="false" title="夜の圧雪車の後ろにつく" hidden>圧雪車を追う</button><button type="button" data-f="reg" class="fl" aria-pressed="false" title="来ている常連のそばで見る。押すたびに次の人へ" hidden>常連を追う</button><button type="button" data-tour="1" aria-pressed="false">巡る</button><button type="button" data-q="1" title="押すたびに 軽い → ふつう → きれい">画質：' + QUALS[QUAL].n + '</button>';
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) { QUAL = QUAL === 'lo' ? 'mid' : QUAL === 'mid' ? 'hi' : 'lo'; try { localStorage.setItem('gelande-3dq', QUAL); } catch (e) { } applyQual(); return; } if (b.dataset.f) { if (b.dataset.f === 'cat') { if (follow && follow.k === 'cat') { goView(0); } else startFollow('cat'); } else { const L = (R.regL || []).filter(q => q.z._t3), at = follow && follow.k === 'reg' ? L.findIndex(q => q.id === follow.id) : -1; if (L.length) startFollow('reg', L[(at + 1) % L.length].id); } return; } follow = null; if (b.dataset.tour) { if (tour) { tour = null; markView(-1); } else { tour = { t: 0, i: 0 }; goView(0); markView('tour'); } return; } tour = null; goView(+b.dataset.v); });
+  R.cv.parentElement.appendChild(bar); R.viewBar = bar; R.controls.addEventListener('start', () => { if (follow) { follow = null; markView(-1); } camAnim = null; if (tour) { tour = null; markView(-1); } }); }
 function setPick() { R.pick = [R.ground, R.courses, R.lifts, R.village].filter(Boolean); }
 function findUD(o) { while (o) { if (o.userData && (o.userData.fac || o.userData.lift != null || o.userData.course != null)) return o.userData; o = o.parent; } return {}; }
 function resize() { if (!R.renderer) return; const w = R.cv.parentElement.clientWidth, h = R.cv.parentElement.clientHeight; if (!w || !h) return; R.renderer.setSize(w, h, false); R.composer.setSize(w, h); R.camera.aspect = w / h; R.camera.updateProjectionMatrix(); }
@@ -8479,7 +8732,7 @@ function updPeople(dt, st) {
   const S = G.S, sk = G.skiers, cnt = { ski: 0, stand: 0, seat: 0 }, c = new THREE.Color();
   const PS = R.pscale || (R.pscale = new THREE.Vector3(1.45, 1.45, 1.45));
   const PSK = R.pskq || (R.pskq = new THREE.Vector3());
-  const put = (kind, s, p, yaw, pitch, roll, sy) => { const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : sy ? PSK.set(1.45, 1.45 * sy, 1.45) : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
+  const put = (kind, s, p, yaw, pitch, roll, sy) => { if (s.reg) { (s._t3 || (s._t3 = new THREE.Vector3())).copy(p); s._ty = yaw; } const o = R.ppl[kind], i = cnt[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : sy ? PSK.set(1.45, 1.45 * sy, 1.45) : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
       t.makeRotationX(sw); a.makeTranslation(-0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LL.setMatrixAt(i, b2); t.makeRotationX(-sw); a.makeTranslation(0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LR.setMatrixAt(i, b2); } };
   if (!R.bikeIM) { const P = []; [-0.62, 0.62].forEach(z => P.push(new THREE.TorusGeometry(0.36, 0.05, 6, 16).rotateY(Math.PI / 2).translate(0, 0.38, z).toNonIndexed())); P.push(new THREE.BoxGeometry(0.06, 0.06, 1.1).rotateX(-0.3).translate(0, 0.62, 0).toNonIndexed(), new THREE.BoxGeometry(0.06, 0.5, 0.06).translate(0, 0.6, -0.3).toNonIndexed(), new THREE.BoxGeometry(0.5, 0.05, 0.05).translate(0, 0.95, 0.55).toNonIndexed());
     R.bikeIM = new THREE.InstancedMesh(mergeGeometries(P), new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.5, metalness: 0.5 }), 200); R.bikeIM.frustumCulled = false; R.scene.add(R.bikeIM); }
@@ -8731,12 +8984,14 @@ function groomerGeo() {
 }
 function updGroomers(st, now) {
   const list = G.SCN.groom || []; if (!R.groomIM) { R.groomIM = new THREE.InstancedMesh(groomerGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 }), 6); R.groomIM.castShadow = true; R.groomIM.frustumCulled = false; R.groomIM.count = 0; R.scene.add(R.groomIM);
-    R.groomLights = [0, 1, 2].map(() => { const L = new THREE.SpotLight(0xfff1d0, 0, 90, 0.5, 0.6, 1.2); R.scene.add(L, L.target); return L; }); }
+    R.groomLights = [0, 1, 2].map(() => { const L = new THREE.SpotLight(0xfff1d0, 0, 90, 0.5, 0.6, 1.2); R.scene.add(L, L.target); return L; }); R.groomFill = new THREE.PointLight(0xffe2b0, 0, 46, 1.4); R.groomBeac = new THREE.PointLight(0xff8a1a, 0, 60, 1.6); R.scene.add(R.groomFill, R.groomBeac); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1); let n = 0;
   list.slice(0, 6).forEach(([ci, tt, k], i) => { const pl = R.polys && R.polys[ci]; if (!pl) return; const f = tt * (pl.q.length - 1), j = Math.min(pl.q.length - 2, Math.floor(f)), u = f - j, a = pl.q[j], b = pl.q[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
     const zig = Math.sin(tt * 46 + k * 2) * pl.w * 0.28, X = a[0] + dx * u - dz / L * zig, Z = a[1] + dz * u + dx / L * zig, Y = gH(X, Z) + 0.1, yaw = Math.atan2(dx, dz) + Math.cos(tt * 46 + k * 2) * 0.35, ahead = gH(X + dx / L * 3, Z + dz / L * 3);
     q.setFromEuler(e.set(-Math.atan2(ahead - Y, 3) * 0.9, yaw, 0, 'YXZ')); m.compose(new THREE.Vector3(X, Y, Z), q, one); R.groomIM.setMatrixAt(n, m);
+    if (!i) { R.gcat = R.gcat || { p: new THREE.Vector3(), d: new THREE.Vector3() }; R.gcat.p.set(X, Y, Z); R.gcat.d.set(dx / L, 0, dz / L); R.gcat.ci = ci; }
     if (n < 3) { const Lg = R.groomLights[n]; Lg.position.set(X + dx / L * 1.5, Y + 4, Z + dz / L * 1.5); Lg.target.position.set(X + dx / L * 25, Y - 4, Z + dz / L * 25); Lg.intensity = 900; } n++; });
+  if (!n) R.gcat = null; { const a = R.gcat; if (a) { R.groomFill.position.set(a.p.x - a.d.x * 9 + a.d.z * 4, a.p.y + 8.5, a.p.z - a.d.z * 9 - a.d.x * 4); R.groomBeac.position.set(a.p.x, a.p.y + 5.2, a.p.z); } R.groomFill.intensity = a ? 150 : 0; R.groomBeac.intensity = a ? 90 * Math.pow(Math.max(0, Math.sin(now * 0.0052)), 3) : 0; }
   R.groomIM.count = n; R.groomIM.instanceMatrix.needsUpdate = true; R.groomLights.forEach((Lg, i) => { if (i >= n) Lg.intensity = 0; });
 }
 function updGunSpray(dt, st) {
@@ -8804,7 +9059,7 @@ function tick(now) {
   if (!heavy && R.needForest) { heavy = true; R.needForest = false; try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); } }
   if (!R.ready) { if (heavy) return; R.ready = true; reveal(); }
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnvSoft(st, now); } easeEnv(rawDt);
-  updLifts(now); updSel(now); updSummer(now); updDeco(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
+  updLifts(now); updSel(now); updSummer(now); updDeco(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updTags(now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const U = R.flakeU, t = R.controls.target; U.uFall.value = (U.uFall.value + dt * R.fall) % 300; U.uWind.value = (U.uWind.value + dt * R.wind) % 700; U.uT.value = (now * 0.001) % 300; R.flakes.position.set(t.x, t.y - 80, t.z); }
   if (R.train) { R.train.position.x += dt * 140; if (R.train.position.x > 1900) R.train.position.x = -1900 - Math.random() * 3000; }
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });

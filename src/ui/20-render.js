@@ -123,7 +123,7 @@ function updateParams() {
     else document.querySelectorAll(`[data-seg="${p.id}"]`).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
     $('h-' + p.id).textContent = p.hint(S);
   });
-  if (tab === 'biz') { clearTimeout(V65.pkT); V65.pkT = setTimeout(renderBizPeek, 220); }
+  if (tab === 'biz') { crvMark(); clearTimeout(V65.pkT); V65.pkT = setTimeout(() => { renderBizPeek(); crvRun(); }, 220); }
 }
 
 /* --- 索道タブ --- */
@@ -150,42 +150,6 @@ function itemSeason(id) {
   let dem = 0, sv = 0, out = 0; rh.forEach(x => { const q = x.it && x.it[id]; if (!q) return; dem += q[0]; sv += q[1]; if (q[0] > q[2]) out++; });
   return `今季 貸出 ${nf(sv)} 点 / 需要 ${nf(dem)} 点（充足 ${dem ? Math.round(sv / dem * 100) : 100}%）${out ? '・品切れ ' + out + ' 日' : ''}`;
 }
-function renderRent() {
-  const rs = S.rental, l = S.last, proc = FAC.rental.proc[S.lv.rental], slots = FAC.rental.slots[S.lv.rental];
-  const rh = S.rhist || [], sum = k => rh.reduce((a, x) => a + x[k], 0), n = rh.length, no = rh.filter(x => x.o !== 0).length, rl = rh.filter(x => x.o !== 0).slice(-14);
-  let h = '';
-  if (n) {
-    const R0 = sum('R0'), Rs = sum('Rs'), lost = sum('lost'), rev = sum('rev'), cost = sum('cost'), net = rev - cost, mx = Math.max(1, ...rl.map(x => Math.max(x.R0, x.Rs)));
-    const bw = 100 / rl.length, bars = rl.map((x, i) => `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(40 - x.R0 / mx * 40).toFixed(1)}" width="${(bw * 0.7).toFixed(2)}" height="${(x.R0 / mx * 40).toFixed(1)}" class="rb0"/><rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(40 - x.Rs / mx * 40).toFixed(1)}" width="${(bw * 0.7).toFixed(2)}" height="${(x.Rs / mx * 40).toFixed(1)}" class="rb1"/>`).join('');
-    h += `<div class="rs-h"><b>今季の累計</b><span class="muted small">${n} 日分${n > no ? '（休業' + (n - no) + ' 日を含む）' : ''}</span></div><dl class="kv"><div><dt>貸出人数</dt><dd>${nf(Rs)} 人</dd></div><div><dt>売上</dt><dd>${nf(Math.round(rev))} 万円</dd></div><div><dt>費用</dt><dd>${nf(Math.round(cost))} 万円</dd></div><div><dt>差引</dt><dd>${net >= 0 ? '+' : '−'}${nf(Math.abs(Math.round(net)))} 万円</dd></div></dl>
-    <p class="hint" style="margin:6px 0 0">借りたい人の ${R0 ? Math.round(Rs / R0 * 100) : 0}% に貸し出せました。取りこぼしは延べ約${nf(lost)} 人（受付上限 ${nf(proc)} 人/日、または品切れ）。営業日あたり平均 ${nf(Math.round(Rs / Math.max(1, no)))} 人・${(rev / Math.max(1, no)).toFixed(1)} 万円。</p>
-    <div class="rs-h" style="margin-top:12px"><b>直近${rl.length} 日の推移</b><span class="muted small"><i class="lg rb1"></i>貸出 <i class="lg rb0"></i>借りたい人</span></div>
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="rchart" role="img" aria-label="直近の貸出人数と借りたい人数の推移">${bars}</svg>`;
-  } else h += `<div style="font-size:15px">来場者のおよそ 4 割がレンタルを使います。</div><p class="hint" style="margin-top:6px">開幕すると、今季の累計と日ごとの推移がここに出ます。板の料金が高いと借りる人が減り、ブーツ・ウェアなどの付属品は料金が高いほど付ける人が減ります。受付上限は ${nf(proc)} 人/日、各品の保管は ${nf(slots)} 点までです。</p>`;
-  if (l && l.rent) h += `<p class="hint" style="margin-top:8px">前日：借りたい人 ${nf(l.rent.R0)} 人 → 貸出 ${nf(l.rent.Rs)} 人、売上 ${nf(Math.round(l.rent.rev * 10) / 10)} 万円。</p>`;
-  $('rentSum').innerHTML = h;
-  $('rentItems').innerHTML = RENT_ITEMS.map(it => {
-    const st = rs.stock[it.id], pr = rs.price[it.id], x = l && l.rent ? l.rent.items[it.id] : null;
-    const util = x && x.stock > 0 ? Math.round(x.served / x.stock * 100) : 0;
-    const room = slots - st, BR = rbr(S, it.id), unit = rentUnit(S, it.id);
-    return `<div class="card rent"><div class="rent-h"><b>${it.name}</b><span class="muted small">${it.note} ・ 借りる人の${Math.round(it.share * 100)}%${it.opt ? '（任意）' : ''}</span></div>
-      <div class="seg wide mkseg" role="group" aria-label="ブランド">${RENT_BRANDS[it.id].map((x, n) => `<button type="button" data-brand="${it.id}" data-v="${n}" aria-pressed="${n === rbi(S, it.id)}">${x.b}<small>${x.model}</small></button>`).join('')}</div>
-      <div class="spec mk">${BR.b} ${BR.model}</div>
-      <div class="spec">${brStats(BR)}</div>
-      <div class="rent-row"><span class="lb">料金</span><span class="val num">${nf(pr)} 円</span><span class="btns"><button class="btn small" type="button" data-rp="${it.id}" data-d="-100">−100</button><button class="btn small" type="button" data-rp="${it.id}" data-d="100">+100</button></span><span class="ref">基準 ${nf(it.base)} 円</span></div>
-      <div class="rent-row"><span class="lb">在庫</span><span class="val num">${nf(st)} 点</span><span class="btns"><button class="btn small" type="button" data-rs="${it.id}" data-n="-10" ${st <= 0 ? 'disabled' : ''}>−10</button><button class="btn small" type="button" data-rs="${it.id}" data-n="10" ${room <= 0 ? 'disabled' : ''}>+10</button><button class="btn small" type="button" data-rs="${it.id}" data-n="50" ${room <= 0 ? 'disabled' : ''}>+50</button></span><span class="ref">仕入 ${unit.toFixed(2)} 万円/点 ・ 売却 ${(unit * 0.4).toFixed(2)} 万円/点</span></div>
-      <div class="spec">${itemSeason(it.id)}</div>
-      <div class="spec">${x ? `前日の貸出 ${nf(x.served)} 点 / 需要 ${nf(x.dem)} 点 / 在庫 ${nf(x.stock)} 点（稼働率 ${util}%${x.dem > x.stock ? '・品切れ' : ''}）` : '開幕すると貸出の実績が出ます'}</div></div>`;
-  }).join('');
-  const total = RENT_ITEMS.reduce((a, it) => a + rs.stock[it.id], 0);
-  $('rentMaint').innerHTML = `<div class="seg wide" role="group" aria-label="整備方針">${MAINT.map((m, i) => `<button type="button" data-maint="${i}" aria-pressed="${rs.maint === i}">${m.n}</button>`).join('')}</div>
-    <p class="hint" style="margin-top:6px">${MAINT[rs.maint].txt} いまの在庫は計 ${nf(total)} 点で、整備費は 1 日およそ ${(total * MAINT[rs.maint].cost).toFixed(1)} 万円です。貸し出すたびに、道具の消耗費もかかります。</p>`;
-  const lv = S.lv.rental, F = FAC.rental;
-  $('rentShop').innerHTML = `<div><b>${F.names[lv]}</b> <span class="muted small">Lv${lv}/${F.max}</span></div><div class="spec">${F.eff(lv)}</div>
-    ${lv < F.max ? `<div class="spec">次：${F.names[lv + 1]}${VS}${F.eff(lv + 1)}</div><button class="btn primary small" type="button" data-build="rental" ${S.money < F.cost[lv] ? 'disabled' : ''} style="margin-top:6px">拡張する ${nf(F.cost[lv])} 万円</button>` : '<div class="spec">最大です</div>'}
-    <p class="hint" style="margin-top:6px">維持費 ${F.up} 万円/日 × Lv。${F.note}</p>`;
-}
-
 /* --- 夏の運営・事業 --- */
 function renderGOps() {
   if (!isSummer() || !$('gcamps')) return;
@@ -220,13 +184,13 @@ const MODNAME = { demand: '集客', liftcap: '輸送力', ticket: '入場料収�
 function buildOps() {
   $('camps').innerHTML = CAMPS.map(c => `<div class="card camp"><div class="nm">${c.name}</div><div class="ds">${c.desc}</div><button class="btn" type="button" data-camp="${c.id}" id="camp-${c.id}"></button></div>`).join('');
 }
+const SEEN = {};   // はじめてガイドで開いた画面
 function guideCard() {
   const el = $('guide'); if (!el) return;
   if (S.season > 1 || S.phase !== 'pre') { el.hidden = true; return; }
-  const dflt = lvOf(S, 'course') > FAC.course.start || lvOf(S, 'snowgun') > FAC.snowgun.start || S.lifts.length > 1 || ORDER.some(id => lvOf(S, id) > FAC[id].start);
-  const steps = [['料金とリフトの輸送力を確認する（営業タブ・索道タブ）', S.cfg.price !== CFG_DEF.price[2] || S.lifts.length > 1], ['資金の範囲で施設を 1つ増強する', dflt], ['レンタルの在庫を揃える', tab === 'rent' || RENT_ITEMS.some(it => S.rental.stock[it.id] !== defaultRental().stock[it.id])], ['「経営」タブで研究・スポンサーを見る', S.rp !== 3 || S.spons.length > 0 || Object.keys(S.tech).length > 0], ['12/1の開幕ボタンを押す', false]];
-  el.hidden = false;
-  el.innerHTML = `<b>はじめてガイド</b>` + steps.map(x => `<div class="gd ${x[1] ? 'ok' : ''}"><i></i>${x[0]}</div>`).join('') + `<p class="hint">天気予報を見て、雪が足りなければ造雪機、混みそうなら索道を足すのが基本です。</p>`;
+  const steps = [['料金とリフトの輸送力を確認する', '営業で値段を動かすと、来場・利益・満足度の線の上で点が動きます', S.cfg.price !== CFG_DEF.price[2] || SEEN.biz, 'biz'], ['資金の範囲で施設を 1つ増強する', '札の数字は「1 段足したら」の見立て。回収の早い順にも並べられます', S.stats.capex > 0 || (S.works || []).length > 0, 'fac'], ['レンタルの在庫を揃える', '品切れは、来た客をそのまま逃がします', SEEN.rent || RENT_ITEMS.some(it => S.rental.stock[it.id] !== defaultRental().stock[it.id]), 'rent'], ['研究・スポンサーを見る', '開発ポイントの使い道は、経営の「研究」の図で', SEEN.mgmt || S.rp !== 3 || S.spons.length > 0 || Object.keys(S.tech).length > 0, 'mgmt'], ['天気図に目を通す', '雪の夜の仕込みは、ここから始まります', SEEN.sky, 'sky'], ['12/1の開幕ボタンを押す', '', false, '']];
+  el.hidden = false; const nx = steps.findIndex(x => !x[2]);
+  setHTML(el, `<b>はじめてガイド</b><ol class="gds">` + steps.map((x, i) => `<li class="${x[2] ? 'ok' : i === nx ? 'nx' : ''}"><i class="num">${x[2] ? '' : i + 1}</i><div><b>${x[0]}</b>${x[1] && i === nx ? `<small>${x[1]}</small>` : ''}</div>${x[3] && !x[2] ? `<button class="btn small" type="button" data-gd="${x[3]}">開く</button>` : ''}</li>`).join('') + `</ol><div class="gdl"><b>開幕したら、1 日はこの繰り返し</b><ol><li><b>夕方</b>天気図を読み、あすまでに積もる雪を当てる</li><li><b>夜</b>圧雪の時刻と、残すコースを決める</li><li><b>翌朝</b>答え合わせ。雪質が客足と評判に出る</li></ol></div><p class="hint">天気予報を見て、雪が足りなければ造雪機、混みそうなら索道を足すのが基本です。</p>`);
 }
 
 /* --- 今日のひと手（運営の先頭） --- */
@@ -234,11 +198,11 @@ function tutDone() { try { return localStorage.getItem('gelande-tutdone') === '1
 function todoItems() {
   const out = [], sm = S.phase === 'green' || S.phase === 'gend', ses = S.phase === 'season' || S.phase === 'pre';
   const f0 = S.forecast[0], f1 = S.forecast[1];
-  if (S.season === 1 && S.phase === 'season' && S.day < 3 && !tutDone()) {
-    const tx = ['開幕しました。1 日ずつ自動で進みます。止めたいときは「一時停止」を押してください。', '行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。'][S.day];
-    if (tx) out.push({ t: 'ガイド：' + tx, b: S.day === 1 ? '索道へ' : S.day === 2 ? '記録へ' : '', a: S.day === 1 ? 'tab:lift' : S.day === 2 ? 'tab:log' : '' });
+  if (S.season === 1 && S.phase === 'season' && S.day < 7 && !tutDone()) {
+    const g = [['開幕しました。1 日ずつ自動で進みます。止めたいときは「一時停止」を押してください。'], ['夕方になったら天気図を。あすの雪を読んで圧雪の時刻を決めると、翌朝の雪質が変わります。', '空へ', 'tab:sky'], ['きのうの段取りの答え合わせが届いています。良かった時刻と、その理由が残ります。', '空へ', 'tab:sky'], ['行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '索道へ', 'tab:lift'], ['赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。', '記録へ', 'tab:log'], ['打った手の効き目が出始めています。「打った手」で、しなかった場合との差を見られます。', '記録へ', 'tab:log'], ['顔なじみの客が来ています。好みに合う山にすると、年をまたいで通ってくれます。', '記録へ', 'tab:log']][S.day];
+    if (g) out.push({ t: 'ガイド：' + g[0], b: g[1] || '', a: g[2] || '' });
   }
-  if (S.season === 1 && S.phase === 'season' && S.day >= 3) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
+  if (S.season === 1 && S.phase === 'season' && S.day >= 7) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
   if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録タブで士気を確認できます）。', b: '記録へ', a: 'tab:log' });
   if (!sm && f0) {
     const hasGun = S.lv.snowgun > 0, d0 = dateOf(S, S.day), tag = dayInfo(d0).tag;

@@ -81,7 +81,7 @@ function decideItems() {
   if (S.phase !== 'season') { const cs = cdevStats(S); if (cs.rough > 0) out.push({ tag: 'コース', tc: 'warn', title: `整地していないコースが ${cs.rough} 本`, body: `切り開いただけのコースは根株や藪が埋まる積雪 ${CST[0].need} cm まで開けられず、滑り心地も悪くなります。雪のないいまなら整地できます（${CST[1].need} cm で開けられる）。`, b: 'コースを見る', a: 'tab:crs', pri: 1 }); }
   if (S.phase === 'green') {
     if (!GREENS.some(g => S.green && S.green[g.id])) out.push({ tag: '夏', tc: 'acc', title: '夏の事業がまだありません', body: '夏は雪がないぶん、テラス・キャンプ場・マウンテンバイク・ゴンドラ観光で稼げます。冬の固定費を夏の売上で薄められます。', b: '夏の事業を見る', a: 'tab:gr', pri: 1 });
-    const ty = (S.forecast || []).slice(0, 3).findIndex(f => f.ty); if (ty >= 0) out.push({ tag: 'あすの予報', tc: 'warn', title: ty === 0 ? 'きょうは台風で営業できません' : `${ty} 日後に台風が近づきます`, body: '台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。' });
+    const ty = (S.forecast || []).slice(0, 3).findIndex(f => f.ty); if (ty === 0) out.push({ tag: 'あすの予報', tc: 'warn', title: 'あすは台風で営業できません', body: '台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。' }); else if (S.typ && tyLead(S) >= 1) out.push({ tag: '台風', tc: 'warn', title: `${tyLead(S) + 1} 日後に台風が近づきます`, body: '直撃すると、台風の日は夏の事業がすべて止まります。休業中も維持費の一部はかかります。進路は、天気図の高気圧の縁から読めます。', b: '天気図を読む', a: 'tab:sky', pri: true });
     const old = S.lifts.filter(l => (l.age | 0) >= 20 && !l.cons).sort((a, b) => b.age - a.age)[0]; if (old) out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, old)}は築 ${old.age | 0} 年`, body: '夏のあいだの更新工事なら冬の営業に影響しません。古いほど故障しやすく、部品も手配しにくくなります。', b: '索道を見る', a: 'tab:lift' });
   }
   todoItems().forEach(x => {

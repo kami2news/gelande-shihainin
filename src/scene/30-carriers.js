@@ -336,7 +336,8 @@ function drawScene(dt, T) {
   const LATE = [];
   if (!summer) {
     if (!skiers.length && target > 12) { for (let k = 0, n = Math.round(target * 0.7); k < n; k++) skiers.push(spawnSkier(true)); }
-    { const dk = S.season + '|' + (S.last ? S.last.label : ''); if (V65.skDay !== dk) { V65.skDay = dk; skiers = skiers.filter(z => !z.leave); } }   // v83 前の日に帰り始めた人は、翌朝には残さない
+    { const dk = S.season + '|' + (S.last ? S.last.label : ''); if (V65.skDay !== dk) { V65.skDay = dk; skiers = skiers.filter(z => !z.leave); } }
+    if (nightOn) skiers = skiers.filter(z => z.st !== 'glide' && z.st !== 'ride' && z.st !== 'q');   // 圧雪は、斜面に客がいなくなってから   // v83 前の日に帰り始めた人は、翌朝には残さない
     let live = skiers.filter(s => !s.leave).length;
     if (live < target && Math.random() < 6 * dtM) { skiers.push(spawnSkier(false)); live++; }
     if (live > target) { for (let k = skiers.length - 1, n = live - target; k >= 0 && n > 0; k--) { const z = skiers[k]; if (!z.leave && z.st !== 'q' && z.st !== 'ride') { z.leave = true; n--; } } }   // v83 列や乗車中の人は帰さない

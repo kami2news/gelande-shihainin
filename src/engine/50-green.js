@@ -18,7 +18,7 @@ function startGreen(s) {
   for (let i = 0; i < 4; i++) { prev = genSummerDay(s, prev, i); s.forecast.push(prev); }
   const d = greenDate(s, 0), info = dayInfo(d);
   s.last = { day: 0, label: dlabel(d), tag: info.tag, w: s.forecast[0].w, temp: s.forecast[0].t, depth: 0, Q: 50, D: 0, V: 0, dayV: 0, nightV: 0, ratio: 0, open: true, lc: 0, passV: 0, guests: 0, sat: s.rep, profit: 0, revenue: 0, costT: 0, rev: {}, costs: {}, green: true };
-  log(s, `グリーンシーズン開幕（7/1〜10/31）。`, 'info');
+  s.typ = null; tyScan(s); log(s, `グリーンシーズン開幕（7/1〜10/31）。`, 'info');
 }
 function advanceGreen(s) {
   const L = LOCS[s.loc], date = greenDate(s, s.day), info = dayInfo(date), f = s.forecast[0], w = f.w, m = date.getMonth(), dm = date.getDate();
@@ -26,13 +26,13 @@ function advanceGreen(s) {
   const mf = { 6: 0.8, 7: 1.4, 8: 0.85, 9: 1.0 }[m] || 1;
   const dayF = (obon ? 1.7 : weekend ? 1.35 : 0.85);
   const wxBase = { clear: 1.1, fine: 1.05, cloudy: 0.9, rain: 0.35 }[w] || 1;
-  const repF = 0.6 + s.rep / 120;
+  const repF = 0.6 + s.rep / 120, tyF = tyBefore(s);
   const df = dfOf(s), rev = {}, per = s.gstats.per; let totRev = 0, totCost = 0, V = 0;
   GREENS.forEach(g => {
     if (!s.green[g.id]) return;
     const gp = clamp((s.gpx[g.id] == null ? 100 : s.gpx[g.id]) / 100 * s.cfg.gprice / 100, 0.5, 1.8);
     const shut = s.gopen[g.id] === false;
-    let gm = 1; s.gmods.forEach(m => { if (!m.t || m.t.includes(g.id)) gm *= m.val; });
+    let gm = tyF; s.gmods.forEach(m => { if (!m.t || m.t.includes(g.id)) gm *= m.val; });
     let x = (f.ty || shut) ? 0 : wxBase * gm;
     if (g.id === 'mtb' || g.id === 'camp') x *= (w === 'rain' ? 0.6 : 1);
     if (g.id === 'view' || g.id === 'terrace') x *= (m === 9 ? 1.3 : 1) * (w === 'rain' ? 1.2 : 1);
@@ -55,12 +55,12 @@ function advanceGreen(s) {
   s.lifts.forEach(l => { if (l.down > 0) l.down--; }); tickWorks(s);
   const gs = s.gstats; gs.rev += totRev; gs.cost += totCost; gs.visitors += V; if (V > gs.best) gs.best = V; if (f.ty) gs.bad++;
   const Vr = Math.round(V);
-  s.last = { day: s.day, label: dlabel(date), tag: obon ? 'お盆' : info.tag, w, temp: f.t, depth: 0, Q: 50, D: Vr, V: Vr, dayV: Vr, nightV: 0, ratio: 0, open: true, lc: 0, passV: 0, guests: 0, sat: s.rep, profit, revenue: totRev, costT: totCost, rev: Object.assign({ gr: rev }, {}), costs: { ops: totCost }, green: true, ty: f.ty };
+  s.last = { day: s.day, label: dlabel(date), tag: obon ? 'お盆' : info.tag, w: f.ty ? 'rain' : w, temp: f.t, depth: 0, Q: 50, D: Vr, V: Vr, dayV: Vr, nightV: 0, ratio: 0, open: true, lc: 0, passV: 0, guests: 0, sat: s.rep, profit, revenue: totRev, costT: totCost, rev: Object.assign({ gr: rev }, {}), costs: { ops: totCost }, green: true, ty: f.ty };
   s.ghist.push({ d: s.day, v: Vr, m: s.money, p: profit, rev: Object.assign({}, rev) });
-  if (f.ty) log(s, `台風接近で夏の営業を中止。`, 'bad');
+  if (f.ty) log(s, `台風接近で夏の営業を中止。`, 'bad'); tyAfter(s);
   s.day++;
   s.forecast.shift();
-  s.forecast.push(genSummerDay(s, s.forecast[s.forecast.length - 1], s.day + 3));
+  s.forecast.push(genSummerDay(s, s.forecast[s.forecast.length - 1], s.day + 3)); tyScan(s);
   if (s.money < dfOf(s).bk) { s.phase = 'over'; return 'over'; }
   if (s.day >= GREEN_LEN) { finishGreen(s); return s.phase === 'over' ? 'over' : 'end'; }
   return 'ok';

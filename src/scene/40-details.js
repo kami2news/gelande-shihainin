@@ -1,8 +1,11 @@
 /* ===== Ver2 常連の名札：その日に来ている常連（3 人まで）を、滑る人の中から見つけられるように ===== */
+function regShort(id) { const n = regOf(id).n.replace(/^.*[ ・]/, ''); return id === 'hana' ? 'ハナ' : id === 'emma' ? 'エマ' : id === 'ono' || id === 'couple' || id === 'kita' ? n : n.split(' ')[0]; }
+function regAssign(active, hv) {   // きょう来ている常連を、滑っている人の誰かに割り当てる（2D と 3D で共用）
+  const T = S.regToday; if (!active || hv == null || hv < 9 || hv > 20 || !T || !S.last || T.day !== S.last.day || S.phase !== 'season') { skiers.forEach(z => { if (z.reg) z.reg = null; }); return []; } const L = T.L.slice(0, 3), ids = L.map(q => q.id), out = []; skiers.forEach(z => { if (z.reg && !ids.includes(z.reg)) z.reg = null; });
+  L.forEach(q => { let z = skiers.find(k => k.reg === q.id); if (!z) { z = skiers.find(k => !k.reg && !k.leave && k.st !== 'rest' && k.x != null); if (!z) return; const x = regOf(q.id); z.reg = q.id; z.col = x.col; z._c3 = 0; z.kid = x.hair === 'kid'; } if (z.st === 'rest' || z.x == null) return; out.push([z, q]); }); return out;
+}
 function regTags(c, active, hv) {
-  const T = S.regToday; if (!active || hv == null || hv < 9 || hv > 20 || !T || !S.last || T.day !== S.last.day) { skiers.forEach(z => { if (z.reg) z.reg = null; }); return; } const L = T.L.slice(0, 3), ids = L.map(q => q.id); skiers.forEach(z => { if (z.reg && !ids.includes(z.reg)) z.reg = null; });
-  L.forEach(q => { let z = skiers.find(k => k.reg === q.id); if (!z) { z = skiers.find(k => !k.reg && !k.leave && k.st !== 'rest' && k.x != null); if (!z) return; const x = regOf(q.id); z.reg = q.id; z.col = x.col; z.kid = x.hair === 'kid'; } if (z.st === 'rest' || z.x == null) return;
-    const n = regOf(q.id).n.replace(/^.*[ ・]/, ''), nm = q.id === 'hana' ? 'ハナ' : q.id === 'emma' ? 'エマ' : q.id === 'ono' || q.id === 'couple' || q.id === 'kita' ? n : n.split(' ')[0]; c.save(); c.font = '700 6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); const w = c.measureText(nm).width + 5, X = z.x, Y = z.y - 11;
+  regAssign(active, hv).forEach(([z, q]) => { const nm = regShort(q.id); c.save(); c.font = '700 6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); const w = c.measureText(nm).width + 5, X = z.x, Y = z.y - 11;
     c.fillStyle = q.beat ? 'rgba(192,68,15,.94)' : 'rgba(12,26,34,.86)'; c.beginPath(); c.moveTo(X - w / 2, Y - 5); c.lineTo(X + w / 2, Y - 5); c.lineTo(X + w / 2, Y + 3.2); c.lineTo(X + 1.6, Y + 3.2); c.lineTo(X, Y + 5.2); c.lineTo(X - 1.6, Y + 3.2); c.lineTo(X - w / 2, Y + 3.2); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, X, Y - 0.7); c.restore(); });
 }
 /* ===== 細部の演出（冬・夏） ===== */

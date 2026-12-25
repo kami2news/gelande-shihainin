@@ -18,7 +18,7 @@ function buildFac() {
     <div data-r="use"></div><div class="ef" data-r="ef"></div><div data-r="gain"></div>
     <div class="f2-a"><button class="btn primary buy" type="button" data-build="${id}" data-r="buy"></button>${id === 'course' ? '<button class="btn small alt" type="button" data-build="course" data-r="alt">おまかせで増設</button>' : ''}</div>
     <details class="more"><summary>くわしく</summary><div class="nt" data-r="nt"></div></details></div>`; }).join('');
-  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList')); }
+  { const cc = $('fac-course'), cp = $('tab-crs'); if (cc && cp) cp.insertBefore(cc, $('crsList').nextSibling); }
   if (!$('synBox')) { const d = document.createElement('div'); d.id = 'synBox'; d.className = 'synbox'; $('facs').after(d); }
   if (!$('facBar')) { const d = document.createElement('div'); d.id = 'facBar'; d.className = 'facbar'; $('facs').before(d); d.addEventListener('click', e => { const b = e.target.closest('button[data-fs]'); if (!b) return; facSort = b.dataset.fs; updateFac(); }); }
 }

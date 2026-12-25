@@ -20,6 +20,7 @@ function v2Ensure(s) {
   if (!s.hands) s.hands = [];
   if (!s.reg) s.reg = {};
   if (!s.chron) s.chron = [];
+  if (s.phase === 'green' && !s.tyBook) tyScan(s);
 }
 /* ---- 気圧配置の型 ---- */
 const SKYT = {
@@ -125,6 +126,7 @@ function skyXY(lo, la) { const r = Math.tan(Math.PI / 4 - la * Math.PI / 360), t
 /* 気圧の場：型ごとに、高気圧と低気圧（ガウス形）を置いて足す */
 const SKYF = {};
 function skySys(k) {
+  if (k.sys) return k.sys;   // 夏の型は、自分で高気圧と低気圧を持っている
   const id = k.t + '|' + k.w + '|' + Math.round(k.u * 200) + '|' + Math.round(k.j * 200); if (SKYF[id]) return SKYF[id];
   const u = k.u, j = k.j - 0.5, st = k.w === 'blizzard' ? 0.72 + 0.4 * u : k.w === 'snow' ? 0.3 + 0.5 * u : 0.35 + 0.2 * u, A = [], P = (lo, la, a, sx, sy, r) => { const q = skyXY(lo, la); A.push([q[0], q[1], a, sx, sy == null ? sx : sy, r || 0, a < 0 && lo < 143 && PASS.includes(k.t) ? 1 : 0]); };
   if (k.t === 'yama') { P(111, 46.5, 24 + 8 * st, 170, 200); P(151 + j * 3, 46 + j * 2, -18 - 36 * st, 150, 190); }
