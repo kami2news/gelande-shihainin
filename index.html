@@ -7,6 +7,7 @@
        夏の空：夏の天気図と台風の進路。太平洋高気圧の縁と予報円から、直撃か逸れるかを読み、2 日前までに振替を案内するか決める。
        3D：常連の名札、常連や夜の圧雪車を追う視点。「今夜の圧雪を見に行く」。圧雪は客が斜面からいなくなってから。
        はじめてガイドを、天気図 → 段取り → 答え合わせの 1 日の流れに合わせた。絵はがきは埋め込みの閲覧枠でも保存できる。
+       2026-12-26 公開版（体験版）を Ver2 α2 に切り替え。開始画面：3D の設定だと絵がぼけるのを直し、背の低い画面でも難易度まで見えるように。
   Ver2 α1「天気図を読み、夜に仕込み、朝に答えが出る」。v96 の中身（データ・できごと・機能・セーブ）は全部そのまま（tools/check/inventory.mjs で照合）。
        空：天気図（9 つの型、等圧線・前線・筋状の雲・JPCZ、時刻を動かせる）、今夜の段取り（圧雪の時刻・残すコース・早出の除雪・今夜だけの造雪）、朝の答え合わせ、雪の断面と雪崩の危険度、天気図帳。
          天気の出方と降雪量の分布は v96 と同じ。気圧配置は決まった天気に合う型を当てている。積もる量と時刻は、公式の予報には出ない。
@@ -1006,7 +1007,7 @@ input[type=range] { accent-color: var(--ink); }
 .g3b { right: 64px; left: auto; bottom: 8px; top: auto; transform: none; }
 .g3b[hidden] { display: none; }
 #app.g3big .g3b { right: 94px; }  /* 拡大中は隣のボタンが「元に戻す」と長くなるので離す */
-#app.g3d #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
+#app.g3d:not(.stv) #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
 #app.g3d .scene-wrap::after { display: none; }
 #app.g3d #pinBtn { display: none; }
 #app.g3big .scene-wrap { position: fixed !important; inset: 16px; height: auto !important; z-index: 60; border-radius: var(--kg1-r-view); box-shadow: 0 0 0 100vmax rgba(6,14,22,.55), 0 20px 60px rgba(0,0,0,.4); }
@@ -1626,6 +1627,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 /* はじめてガイド */
 .gds { list-style: none; padding: 0; margin: 8px 0 14px; } .gds li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 5px 0; border-top: 1px solid var(--line); } .gds i { width: 24px; height: 24px; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; background: var(--line); color: var(--muted); border-radius: 50%; } .gds li > div > b { font-size: 14px; font-weight: 500; } .gds small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.55; } .gds .nx i { background: var(--ink); color: var(--bg); } .gds .nx > div > b { font-weight: 700; } .gds .ok { color: var(--muted); } .gds .ok i { background: var(--good); position: relative; } .gds .ok i::after { content: ""; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
 .gdl { border-top: 2px solid var(--ink); padding-top: 9px; } .gdl > b { font-size: 14px; } .gdl ol { list-style: none; margin: 8px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 12.5px; line-height: 1.6; } .gdl li b { display: block; font-size: 13px; } .gdl li { border-left: 3px solid var(--accent); padding-left: 9px; } .gdl li:nth-child(2) { border-color: var(--ink); } .gdl li:nth-child(3) { border-color: var(--good); }
+/* 開始画面：背の低い画面（ノート PC など）では、上の絵を細くして難易度まで見えるようにする */
+@media (min-width: 920px) and (max-height: 1000px) { .st-hero { height: 118px; } .st-ttl { bottom: 14px; padding: 8px 18px 9px; } #start .st-ttl .ttl { font-size: 30px; } #start .st-lead { display: none; } #start .stw { padding-top: 18px; padding-bottom: 18px; } #start .st-gen { font-size: 12.5px; line-height: 1.5; } }
+@media (min-width: 920px) and (max-height: 820px) { .st-hero { height: 92px; } .st-ttl { bottom: 10px; display: flex; align-items: baseline; gap: 16px; max-width: calc(100% - 32px); } #start .st-ttl .ttl { font-size: 24px; } #start .st-plan { padding-top: 9px; } #start .k-d:not(.sk) { display: none; } }
 </style>
 <div id="app">
   <div class="col-left">
@@ -7747,6 +7751,7 @@ function frame(now) {
   if (WG) watchEnd();
   if (playing && S && S.phase === 'green' && !modalOpen() && speed > 5 && tyKey()) { const h = slowHour(), kd = 'g' + S.season + ':' + S.day; if (h != null && h >= 15 && SKV.asked !== kd) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('台風が近づいています。振替を案内するか決めたら再生してください'); } }
   if (playing && S && S.phase === 'season' && !modalOpen()) { const h = slowHour(), kd = S.season + ':' + S.day; if (h != null && h >= 17.2 && h < 21 && speed > 5 && SKV.asked !== kd && skyKeyNight()) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('山場の夜です。段取りを決めたら再生してください'); } }
+  { const st = !$('start').hidden; if ($('app').classList.contains('stv') !== st) $('app').classList.toggle('stv', st); }   // 開始画面のうしろに 2D の情景を映す間は、3D のときも 2D の土台を縮めない
   if (!$('start').hidden) { const g0 = g3on; g3on = false; drawScene(dt, clock); g3on = g0; heroPaint(); } else drawScene(dt, clock);
   if (S && tab === 'sky' && now - (SKV.pt || 0) > 120) { SKV.pt = now; if (SKV.t == null) skyPaint(); }
   if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }

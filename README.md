@@ -20,6 +20,7 @@ node tools/build/assemble.mjs                 # src/ → index.html
 git show main:index.html > /tmp/v96.html
 node tools/check/inventory.mjs /tmp/v96.html  # v96 の中身が全部残っているか
 node tools/check/play.cjs /tmp/v96.html       # 旧セーブ・全立地・無作為の操作・はみ出し
+node tools/check/start.cjs                      # 開始画面（3D の設定・背の低い画面）
 node tools/check/balance.mjs [/tmp/v96.html]  # 難易度の計測（v96 と比べられる）
 ```
 

@@ -881,7 +881,7 @@ input[type=range] { accent-color: var(--ink); }
 .g3b { right: 64px; left: auto; bottom: 8px; top: auto; transform: none; }
 .g3b[hidden] { display: none; }
 #app.g3big .g3b { right: 94px; }  /* 拡大中は隣のボタンが「元に戻す」と長くなるので離す */
-#app.g3d #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
+#app.g3d:not(.stv) #scene { position: absolute; left: 0; top: 0; width: 8px !important; height: 4px !important; opacity: 0; pointer-events: none; }
 #app.g3d .scene-wrap::after { display: none; }
 #app.g3d #pinBtn { display: none; }
 #app.g3big .scene-wrap { position: fixed !important; inset: 16px; height: auto !important; z-index: 60; border-radius: var(--kg1-r-view); box-shadow: 0 0 0 100vmax rgba(6,14,22,.55), 0 20px 60px rgba(0,0,0,.4); }

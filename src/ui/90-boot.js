@@ -16,6 +16,7 @@ function frame(now) {
   if (WG) watchEnd();
   if (playing && S && S.phase === 'green' && !modalOpen() && speed > 5 && tyKey()) { const h = slowHour(), kd = 'g' + S.season + ':' + S.day; if (h != null && h >= 15 && SKV.asked !== kd) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('台風が近づいています。振替を案内するか決めたら再生してください'); } }
   if (playing && S && S.phase === 'season' && !modalOpen()) { const h = slowHour(), kd = S.season + ':' + S.day; if (h != null && h >= 17.2 && h < 21 && speed > 5 && SKV.asked !== kd && skyKeyNight()) { SKV.asked = kd; SKV.t = null; setPlaying(false); tab = 'sky'; subSel.sky = 'a'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } toast('山場の夜です。段取りを決めたら再生してください'); } }
+  { const st = !$('start').hidden; if ($('app').classList.contains('stv') !== st) $('app').classList.toggle('stv', st); }   // 開始画面のうしろに 2D の情景を映す間は、3D のときも 2D の土台を縮めない
   if (!$('start').hidden) { const g0 = g3on; g3on = false; drawScene(dt, clock); g3on = g0; heroPaint(); } else drawScene(dt, clock);
   if (S && tab === 'sky' && now - (SKV.pt || 0) > 120) { SKV.pt = now; if (SKV.t == null) skyPaint(); }
   if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }
