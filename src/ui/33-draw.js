@@ -38,7 +38,9 @@ function drRender() { if (!DRW.on) return; if (DRW.d3) { const el = $('drp'); co
 function drMapF() {   // 山の面の色：雪のたまりやすさは青〜橙、日当たりは紺〜黄
   if (DRW.map === 'none') return null; const F = trFace(S), b = 0.5 + 0.5 * cosd(F - 200); return (x, y) => { const p = [x, y], a = trAspect(S, p), f = trPlan(p)[3], sun = 0.5 + 0.5 * cosd(a - 200); if (DRW.map === 'sun') return sun > 0.5 ? [1, 0.72, 0.1, (sun - 0.5) * 1.05] : [0.1, 0.24, 0.6, (0.5 - sun) * 1.05]; const w = clamp((cosd(a - 315) - cosd(F - 315)) * (0.7 + 1.3 * f), -1, 1) + 0.25 * (sun - b); return w < 0 ? [0.1, 0.42, 0.86, Math.min(0.62, -w * 0.95)] : [0.95, 0.42, 0.08, Math.min(0.62, w * 0.95)]; };
 }
-function drSet(raw, fin) { DRW.raw = raw; DRW.ev = raw && raw.length > 3 ? evalCourse(S, raw, DRW.i == null ? undefined : DRW.i) : null; if (DRW.d3) { if (DRW.ev && DRW.ev.ok) G3PC.drawShow(DRW.ev.pts, DRW.ev.tr.sl); else if (raw && raw.length > 1) G3PC.drawShow(raw, null, fin); } drRender(); }
+/* 速くなぞると点が数個しか取れない。間を埋めてから見立てる */
+function drDense(P) { const o = []; for (let i = 0; i < P.length; i++) { if (i) { const a = P[i - 1], b = P[i], n = Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10); for (let k = 1; k <= n; k++) o.push([a[0] + (b[0] - a[0]) * k / (n + 1), a[1] + (b[1] - a[1]) * k / (n + 1)]); } o.push(P[i]); } return o; }
+function drSet(raw, fin) { raw = raw && raw.length > 1 ? drDense(raw) : raw; if (fin && raw && raw.length < 4) { G3PC.drawReset(); raw = null; } DRW.raw = raw; DRW.ev = raw && raw.length > 3 ? evalCourse(S, raw, DRW.i == null ? undefined : DRW.i) : null; if (DRW.d3) { if (DRW.ev && DRW.ev.ok) G3PC.drawShow(DRW.ev.pts, DRW.ev.tr.sl); else if (raw && raw.length > 1) G3PC.drawShow(raw, null, fin); } drRender(); }
 let drT = 0;
 function openDraw(i) {
   if (!S || S.demo || RIDE.on) return; DRW.i = i == null ? null : i; DRW.ev = DRW.raw = DRW.ideas = null; DRW.nm = i == null ? '' : (S.cnm && S.cnm[i]) || ''; closeModal(); const why = drWhy(); if (why) { toast(why); return; }
