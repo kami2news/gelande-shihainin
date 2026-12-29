@@ -2,6 +2,9 @@
 const KEY = 'gelande-shihainin-v2';
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mkN = n => n <= 3 ? n : n === 4 ? 2 : 3;   // 選ぶ札の列の数（端に余りの罫線が出ないように）
+const rngFill = () => document.querySelectorAll('input[type=range]').forEach(e => { const a = +e.min || 0, b = e.max === '' ? 100 : +e.max; e.style.setProperty('--fill', ((e.value - a) / (b - a || 1) * 100).toFixed(1) + '%'); });   // つまみの左側を塗る
+document.addEventListener('input', e => { if (e.target && e.target.type === 'range') rngFill(); });
 const fmtM = m => { const a = Math.abs(m), sg = m < 0 ? '−' : ''; return a >= 10000 ? sg + (a / 10000).toFixed(2) + ' 億円' : sg + nf(a) + ' 万円'; };
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;

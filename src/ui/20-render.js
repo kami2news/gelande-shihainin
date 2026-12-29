@@ -11,7 +11,7 @@ function renderSparks() { const hs = (S.hist || []).slice(-7), put = (sel, vals,
 function renderHUD() {
   renderCourseStrip(); try { renderSparks(); } catch (e) { }
   $('resortName').textContent = S.name;
-  $('seasonLine').innerHTML = `第 ${S.season} 期${VS}${rankInfo(S).name}${VS}${(LOCS[S.loc] || LOCS.nagano).name}${S.diff && S.diff !== 'normal' ? VS + DIFF[S.diff].n : ''}`;
+  $('seasonLine').innerHTML = `第 ${S.season} 期${VS}${rankInfo(S).name}<span class="lc">${VS}${(LOCS[S.loc] || LOCS.nagano).name}</span>${S.diff && S.diff !== 'normal' ? VS + DIFF[S.diff].n : ''}`;
   const mm = $('mMoney'); mm.textContent = fmtM(S.money); mm.classList.toggle('neg', S.money < 0);
   const md = $('mMoneyD');
   if (S.last) { const p = S.last.profit; md.textContent = `前日 ${p >= 0 ? '+' : '−'}${nf(Math.abs(p))} 万円`; md.className = 'd ' + (p >= 0 ? 'up' : 'dn'); }

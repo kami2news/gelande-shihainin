@@ -3,9 +3,10 @@
 const V65 = { waits: {}, wt: 0, base: null, exp: null, lastTab: 'ops' };
 const LAPSE = 0.6;  // 気温減率（℃/100 m）。予報の気温を山麓とみなし、山頂の気温を標高差から出す
 function setHTML(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }
+const t1 = t => (t < 0 ? '−' : '') + Math.abs(t).toFixed(1);   // 縦に並べる気温は小数第 1 位で揃える
 function stationsHTML() {
   const L = LOCGEO[S.loc] || LOCGEO.nagano, wx = lastWx(), top = Math.round((wx.t - LAPSE * (L.top - L.base) / 100) * 10) / 10;
-  return `${wxIcon(wx.w, 22)}<div class="st2"><span>山頂 <i class="num">${nf(L.top)}</i> m</span><b class="num">${tf(top)}</b><span>℃</span><span>山麓 <i class="num">${nf(L.base)}</i> m</span><b class="num">${tf(wx.t)}</b><span>℃</span></div><div class="sn"><span>積雪</span><b class="num">${Math.round(S.depth)}</b><span>cm</span></div>`;
+  return `${wxIcon(wx.w, 22)}<div class="st2" title="山頂 ${nf(L.top)} m ／ 山麓 ${nf(L.base)} m"><span>山頂<span class="alt"> <i class="num">${nf(L.top)}</i> m</span></span><b class="num">${t1(top)}</b><span>℃</span><span>山麓<span class="alt"> <i class="num">${nf(L.base)}</i> m</span></span><b class="num">${t1(wx.t)}</b><span>℃</span></div><div class="sn"><span>積雪</span><b class="num">${Math.round(S.depth)}</b><span>cm</span></div>`;
 }
 // 待ち時間の見積もり：その日の需要と輸送力の比（S.last.ratio）から山全体の待ちを出し（比 1.0 でおよそ 10 分、1.35 で 20 分、
 // 来場者の声で「待ちが長い」と出る境目に合わせた）、時間帯の客足（visProf）を掛ける。リフトごとの差は、情景の列の長さと輸送力の比で配る

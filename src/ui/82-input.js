@@ -47,8 +47,8 @@ function rplHTML() {
   const gross = renew ? renewGross(l) : swapCost(S, l, RPL.type, RPL.mk), sub = renew ? renewSub(S, l) : swapSub(S, l, RPL.type, RPL.mk), c = gross - sub, res = Math.min(S.reserve || 0, c), off = offSeason(S);
   const days = renew ? 2 : (LDAYS[RPL.type] || 6), why = locked ? `研究「${esc(techOf(LIFT_REQ[RPL.type]).name)}」が必要です` : renew && (l.age | 0) < 1 ? '築 1 年未満なので、まだ更新できません' : S.money < c - res ? `資金が足りません（あと ${nf(c - res - Math.round(S.money))} 万円）` : '';
   return `<div class="eyebrow">索道 ${l.id} 番　いまは ${esc(lmk(l).mk)} の${T0.name}・築 ${l.age | 0} 年</div><h2>更新・架け替え</h2>
-    <div class="pref">型式</div><div class="seg wide mkseg${types.length > 4 ? ' n3' : ''}" role="group" aria-label="型式">${types.map(k => `<button type="button" data-act="rpl-type" data-v="${k}" aria-pressed="${k === RPL.type}">${LIFT_TYPES[k].name}<small>${k === l.type ? 'いまと同じ' : '毎時 ' + nf(LIFT_TYPES[k].hourly) + ' 人'}</small></button>`).join('')}</div>
-    <div class="pref">メーカー</div><div class="seg wide mkseg${A.length >= 4 ? ' n4' : ''}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-act="rpl-mk" data-v="${n}" aria-pressed="${n === RPL.mk}">${x.mk}<small>${x.model}${RPL.type === l.type && n === (l.mk | 0) ? '（いま）' : ''}</small></button>`).join('')}</div>
+    <div class="pref">型式</div><div class="seg wide mkseg" style="--mk:${mkN(types.length)}" role="group" aria-label="型式">${types.map(k => `<button type="button" data-act="rpl-type" data-v="${k}" aria-pressed="${k === RPL.type}">${LIFT_TYPES[k].name}<small>${k === l.type ? 'いまと同じ' : '毎時 ' + nf(LIFT_TYPES[k].hourly) + ' 人'}</small></button>`).join('')}</div>
+    <div class="pref">メーカー</div><div class="seg wide mkseg" style="--mk:${mkN(A.length)}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-act="rpl-mk" data-v="${n}" aria-pressed="${n === RPL.mk}">${x.mk}<small>${x.model}${RPL.type === l.type && n === (l.mk | 0) ? '（いま）' : ''}</small></button>`).join('')}</div>
     <div class="spec mk">${M.mk} ${M.model}${M.used ? `${VS}<b class="agew">中古・築 ${M.used} 年</b>` : ''}</div>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}
     <div class="spec">${mkStats(M)}</div>
     <p class="hint">${renew ? '同じメーカーのまま、搬器・原動機・制御をまとめて新しくします（新設の 6 割）。築年数が 0 に戻ります。' : `${RPL.type === l.type ? 'メーカーを替えて' : T.name + 'に'}架け替えます。線形と土台の一部を使うので新設の 8 割。${M.used ? '中古なので築年数は引き継ぎます。' : '築年数は 0 になります。'}`}</p>
@@ -233,7 +233,7 @@ function itemHTML(h) {
     return `<div class="eyebrow">施設</div><h2>${F.name}</h2><div class="spec"><b>${F.names[l]}</b>${VS}Lv${l}/${mx}</div>
       <ol class="itm-lv">${F.names.slice(0, mx + 1).map((nm, i) => `<li class="${i < l ? 'done' : i === l ? 'now' : ''}"><span>${nm}</span><small>${F.eff(i)}</small></li>`).join('')}</ol>
       <p class="hint">${F.note}</p>${w ? workHTML(w) : ''}
-      ${l < mx && !w ? `<button class="btn primary wide" type="button" data-act="it-build" data-id="${h.id}" ${why ? 'disabled' : ''}>増強 ${nf(F.cost[l])} 万円（工期${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}）</button>` : ''}${why && !w ? `<p class="hint warnt">${why}</p>` : ''}`;
+      ${l < mx && !w ? `<button class="btn primary wide" type="button" data-act="it-build" data-id="${h.id}" ${why ? 'disabled' : ''}>増強 ${fmtM(F.cost[l])}（工期${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}）</button>` : ''}${why && !w ? `<p class="hint warnt">${why}</p>` : ''}`;
   }
   if (h.t === 'course') {
     const c = courseOf(S, h.i), n = lvOf(S, 'course'), d = cdevOf(S, h.i), op = courseOpen(S, h.i), wk = workOf(S, 'cdev', 'c' + h.i);
@@ -241,7 +241,7 @@ function itemHTML(h) {
       <div class="itm-st"><span class="bst ${op && S.phase === 'season' ? 'run' : 'stop'}"><i aria-hidden="true"></i>${op ? '滑走可' : '閉鎖'}</span><span>積雪 ${courseNeed(S, h.i)} cm で開く</span><span>${d.f ? CFEAT[d.f].n : '特色なし'}</span></div>
       <div class="csteps">${CST.map((x, i) => `<span class="cstep ${(i === 0 || (i === 1 && d.st >= 1) || (i === 2 && d.pipe)) ? 'on' : ''}"><i>${i + 1}</i>${x.n}</span>`).join('')}</div>
       ${wk ? workHTML(wk) : ''}<p class="hint">${c.def ? '標準のコース' : `あなたが描いたコース（全長 約${c.len}）`}。段階を上げると、少ない雪で開けられて滑り心地も良くなります。</p>
-      <div class="lift-c"><button class="btn small primary" type="button" data-act="it-tab" data-tab="crs">コースを育てる</button><button class="btn small" type="button" data-act="it-rmcourse" data-id="${h.i}" ${n <= 1 || workOf(S, 'course', 'course') ? 'disabled' : ''}>閉鎖する 払戻${nf(Math.round(FAC.course.cost[n - 1] * 0.4))} 万円</button></div>`;
+      <div class="lift-c"><button class="btn small primary" type="button" data-act="it-tab" data-tab="crs">コースを育てる</button><button class="btn small" type="button" data-act="it-rmcourse" data-id="${h.i}" ${n <= 1 || workOf(S, 'course', 'course') ? 'disabled' : ''}>閉鎖する 払戻${fmtM(Math.round(FAC.course.cost[n - 1] * 0.4))}</button></div>`;
   }
   return '';
 }

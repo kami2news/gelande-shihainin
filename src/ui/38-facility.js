@@ -34,7 +34,7 @@ function updateFac() {
     const b = q('buy'), wk = workOf(S, id === 'course' ? 'course' : 'fac', id === 'course' ? 'course' : id), alt = q('alt'); if (alt) alt.hidden = l >= 5 || !!wk;
     if (id === 'course') { if (l < 5) { b.removeAttribute('data-build'); b.dataset.draw = '1'; } else { b.dataset.build = 'course'; delete b.dataset.draw; } }
     if (l >= mx) { b.disabled = true; setHTML(b, '最大'); } else if (wk) { b.disabled = true; setHTML(b, `工事中<small>あと${Math.max(1, wk.days)} 日</small>`); }
-    else { const c = F.cost[l], sh = Math.ceil(c - S.money); b.disabled = S.money < c; setHTML(b, sh > 0 ? `資金があと ${nf(sh)} 万円足りません<small>${nf(c)} 万円</small>` : id === 'course' ? `引いて増やす<small>${nf(c)} 万円</small>` : `増強する<small>${nf(c)} 万円・${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}</small>`); }
+    else { const c = F.cost[l], sh = Math.ceil(c - S.money); b.disabled = S.money < c; setHTML(b, sh > 0 ? `資金があと ${fmtM(sh)}足りません<small>${fmtM(c)}</small>` : id === 'course' ? `引いて増やす<small>${fmtM(c)}</small>` : `増強する<small>${fmtM(c)}・${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}</small>`); }
     root.style.order = facSort === 'pay' && id !== 'course' ? String(G[id] ? Math.round(G[id].y * 10) : 9999) : '';
   });
 }
@@ -51,14 +51,14 @@ function renderLifts() {
       ${barRow('毎時の輸送', T.hourly * M.cap * SPD[l.spd].cap, MH, `${nf(Math.round(T.hourly * M.cap * SPD[l.spd].cap))} 人`)}${barRow('築年数', age, 40, `${age} 年`, age >= 20 ? 'bad' : age > 10 ? 'warn' : '')}${barRow('故障のしやすさ', M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004, 3, `×${(M.bm * liftAgeF(l) * SPD[l.spd].brk / 0.004).toFixed(2)}`, M.bm * liftAgeF(l) > 1.5 ? 'bad' : '')}
       <div class="lift-c"><div class="seg adv" role="group" aria-label="運転速度">${SPD.map((x, i) => `<button type="button" data-lift="${l.id}" data-do="spd" data-v="${i}" aria-pressed="${l.spd === i}" title="${esc(x.txt)}">${x.n}</button>`).join('')}</div><button class="btn small" type="button" data-lift="${l.id}" data-do="toggle">${l.on ? '運転を止める' : '運転する'}</button><button class="btn small" type="button" data-lift="${l.id}" data-do="rpl" ${l.cons ? 'disabled' : ''}>更新・架け替え</button></div>
       <details class="more"><summary>くわしく・撤去など</summary>${age > 10 ? `<p class="hint">老朽化で故障しやすさ ×${liftAgeF(l).toFixed(2)}。</p>` : ''}${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}<div class="spec adv">${mkStats(M)}</div>${liftFacts(T, M, hr, up, sp.nominal)}<p class="hint">${T.desc}${M.note}</p><p class="hint adv">${SPD[l.spd].n}：${SPD[l.spd].txt}</p>
-      <div class="lift-c"><button class="btn small" type="button" data-lift="${l.id}" data-do="route" ${l.cons ? 'disabled' : ''}>ルートを引き直す</button><button class="btn small" type="button" data-lift="${l.id}" data-do="remove" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 ${back >= 0 ? '払戻' : '費用'} ${nf(Math.abs(back))} 万円</button></div></details></div>`;
+      <div class="lift-c"><button class="btn small" type="button" data-lift="${l.id}" data-do="route" ${l.cons ? 'disabled' : ''}>ルートを引き直す</button><button class="btn small" type="button" data-lift="${l.id}" data-do="remove" ${S.lifts.length <= 1 ? 'disabled' : ''}>撤去 ${back >= 0 ? '払戻' : '費用'} ${fmtM(Math.abs(back))}</button></div></details></div>`;
   }).join(''));
   const MC = Math.max(...LIFT_ORDER.map(k => liftCost(k, 0)));
   setHTML($('liftNew'), LIFT_ORDER.map(k => {
     const T = LIFT_TYPES[k], full = S.lifts.length >= liftMax(S), A = LIFT_MAKERS[k], mi = Math.min(newMk[k] | 0, A.length - 1), M = A[mi], cost = liftCost(k, mi), locked = !!(LIFT_REQ[k] && !techOn(S, LIFT_REQ[k])), poor = S.money < cost * 0.7;
-    return `<div class="card lift l2"><div class="lift-h"><div class="nm"><b>${T.name}</b><small>${T.seats}</small></div><span class="num pr">${nf(cost)} 万円</span></div>
-      <div class="seg wide mkseg adv${A.length >= 4 ? ' n4' : ''}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-mkp="${k}" data-v="${n}" aria-pressed="${n === mi}">${x.mk}<small>${x.model}</small></button>`).join('')}</div>
-      ${barRow('毎時の輸送', T.hourly * M.cap, MH, `${nf(Math.round(T.hourly * M.cap))} 人`)}${barRow('建設費', cost, MC, `${nf(cost)} 万円`)}${barRow('故障のしやすさ', M.bm / 0.7, 3, `×${M.bm.toFixed(2)}`)}
+    return `<div class="card lift l2"><div class="lift-h"><div class="nm"><b>${T.name}</b><small>${T.seats}</small></div><span class="num pr">${fmtM(cost)}</span></div>
+      <div class="seg wide mkseg adv" style="--mk:${mkN(A.length)}" role="group" aria-label="メーカー">${A.map((x, n) => `<button type="button" data-mkp="${k}" data-v="${n}" aria-pressed="${n === mi}">${x.mk}<small>${x.model}</small></button>`).join('')}</div>
+      ${barRow('毎時の輸送', T.hourly * M.cap, MH, `${nf(Math.round(T.hourly * M.cap))} 人`)}${barRow('建設費', cost, MC, `${fmtM(cost)}`)}${barRow('故障のしやすさ', M.bm / 0.7, 3, `×${M.bm.toFixed(2)}`)}
       ${M.used ? `<p class="hint"><b class="agew">中古・築 ${M.used} 年</b></p>` : ''}<button class="btn primary small" type="button" data-newlift="${k}" ${full || locked || poor ? 'disabled' : ''}>${locked ? '要研究：' + esc(techOf(LIFT_REQ[k]).name) : full ? '本数が上限です' : poor ? '資金が足りません' : '線を引いて新設する'}</button>
       <details class="more"><summary>くわしく</summary>${M.feat ? `<p class="hint mkf">${M.feat}</p>` : ''}<div class="spec adv">${mkStats(M)}</div>${liftFacts(T, M, hr, T.up * M.um, T.hourly * M.cap * hr / RIDES)}<p class="hint">${T.desc}${M.note}</p></details></div>`;
   }).join(''));

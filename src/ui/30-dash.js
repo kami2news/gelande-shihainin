@@ -36,7 +36,7 @@ function updateOps() {
   $('fc').innerHTML = [0, 1, 2].map(i => {
     const f = S.forecast[i]; if (!f) return '';
     const d = (S.phase === 'green' || S.phase === 'gend') ? greenDate(S, S.day + i) : dateOf(S, S.day + i), lb = i === 0 ? (S.phase === 'pre' ? '開幕日' : '明日') : i === 1 ? (S.phase === 'pre' ? '2 日目' : '明後日') : '3 日後';
-    return `<div class="card ${i ? 'far' : ''}">${wxIcon(f.w, 26)}<div><div class="dt">${lb} ${dlabel(d)}</div><div class="wt">${WX[f.w].n} ${tf(f.t)} ℃</div><div class="tg">${dayInfo(d).tag}</div></div></div>`;
+    return `<div class="card ${i ? 'far' : ''}"><div class="dt">${lb} ${dlabel(d)}</div><div class="fci">${wxIcon(f.w, 24)}<b class="num">${tf(f.t)} ℃</b></div><div class="wt">${WX[f.w].n}</div><div class="tg${dayInfo(d).tag === '平日' ? '' : ' hol'}">${dayInfo(d).tag}</div></div>`;
   }).join('');
   guideCard();
   updateParams();
@@ -188,29 +188,30 @@ function chartFrame(len, ml, mr, mt, ph, W, H, xAt) {
   for (let i = 0; i < len; i++) { const d = isSummer() ? greenDate(S, i) : dateOf(S, i); if (i === 0 || d.getDate() === 1) s += `<text x="${xAt(i).toFixed(1)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : 'middle'}">${d.getMonth() + 1} 月</text>`; }
   return s;
 }
+const chW = () => DASH_MQ.matches ? 632 : 360;   // グラフの幅。窓の幅と同じにして、字を拡大させない
+function niceStep(d) { const p = Math.pow(10, Math.floor(Math.log10(d || 1))), r = d / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; }
 function chartVisitors() {
-  const sm = isSummer(), HI = sm ? S.ghist : S.hist, len = sm ? GREEN_LEN : seasonLength(S), W = 360, H = 150, ml = 34, mr = 6, mt = 8, mb = 18, pw = W - ml - mr, ph = H - mt - mb;
+  const sm = isSummer(), HI = sm ? S.ghist : S.hist, len = sm ? GREEN_LEN : seasonLength(S), W = chW(), H = W > 400 ? 196 : 160, ml = 46, mr = 2, mt = 10, mb = 24, pw = W - ml - mr, ph = H - mt - mb;
   const capNow = sm ? 0 : Math.min(liftCap(S, false) * 1.12, FAC.parking.val[S.lv.parking]);
-  const top = niceTop(Math.max(sm ? 100 : 300, capNow, ...HI.map(h => h.v)) * 1.05);
-  const y = v => mt + ph * (1 - v / top), xAt = i => ml + pw * (i + 0.5) / len, bw = Math.max(1, pw / len * 0.78);
-  let s = [0, 0.5, 1].map(f => `<line class="ax" x1="${ml}" x2="${W - mr}" y1="${y(top * f).toFixed(1)}" y2="${y(top * f).toFixed(1)}"/><text x="${ml - 4}" y="${(y(top * f) + 3).toFixed(1)}" text-anchor="end">${nf(top * f)}</text>`).join('');
+  const mx = Math.max(sm ? 100 : 300, capNow, ...HI.map(h => h.v)) * 1.05, st = niceStep(mx / 4), top = Math.ceil(mx / st) * st;
+  const y = v => mt + ph * (1 - v / top), xAt = i => ml + pw * (i + 0.5) / len, bw = Math.max(1, pw / len * 0.72);
+  let s = ''; for (let v = 0; v <= top + 1e-6; v += st) s += `<line class="ax" x1="${ml}" x2="${W - mr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${ml - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${nf(v)}</text>`;
   s += HI.map(h => h.v > 0 ? `<rect class="bar ${h.v >= capNow * 0.98 ? 'q' : ''}" x="${(xAt(h.d) - bw / 2).toFixed(1)}" y="${y(h.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(ph * h.v / top).toFixed(1)}"/>` : '').join('');
   if (!sm) s += `<line class="cap" x1="${ml}" x2="${W - mr}" y1="${y(capNow).toFixed(1)}" y2="${y(capNow).toFixed(1)}"/>`;
   s += chartFrame(len, ml, mr, mt, ph, W, H, i => ml + pw * i / len);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="日ごとの来場者数">${s}</svg><div class="legend"><span><i style="background:var(--ice)"></i>来場者</span>${sm ? '' : '<span><i style="background:var(--warn)"></i>受入上限に達した日</span>'}</div>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="日ごとの来場者数">${s}</svg><div class="legend"><span><i style="background:var(--accent)"></i>来場者</span>${sm ? '' : '<span><i style="background:var(--warn)"></i>受入上限に達した日</span>'}</div>`;
 }
 function chartMoney() {
-  const sm = isSummer(), HI = sm ? S.ghist : S.hist, len = sm ? GREEN_LEN : seasonLength(S), W = 360, H = 130, ml = 40, mr = 6, mt = 8, mb = 18, pw = W - ml - mr, ph = H - mt - mb;
+  const sm = isSummer(), HI = sm ? S.ghist : S.hist, len = sm ? GREEN_LEN : seasonLength(S), W = chW(), H = W > 400 ? 176 : 150, mr = 6, mt = 10, mb = 24, ph = H - mt - mb;
   if (!HI.length) return '<div class="empty">開幕すると表示されます</div>';
   const vals = HI.map(h => h.m); let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); if (hi - lo < 500) hi = lo + 500;
-  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-  const y = v => mt + ph * (1 - (v - lo) / (hi - lo)), xAt = i => ml + pw * (i + 0.5) / len;
-  let s = [lo, (lo + hi) / 2, hi].map(v => `<line class="ax" x1="${ml}" x2="${W - mr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${ml - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${nf(v)}</text>`).join('');
-  if (lo < 0 && hi > 0) s += `<line class="zero" x1="${ml}" x2="${W - mr}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>`;
+  const st = niceStep((hi - lo) / 4), ok = Math.max(Math.abs(lo), hi) >= 10000, ml = ok ? 54 : 46, pw = W - ml - mr; lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const y = v => mt + ph * (1 - (v - lo) / (hi - lo)), xAt = i => ml + pw * (i + 0.5) / len, lb = v => ok ? (v < 0 ? '−' : '') + (Math.abs(v) / 10000).toLocaleString('ja-JP', { maximumFractionDigits: 2 }) + (v ? ' 億' : '') : nf(v);
+  let s = ''; for (let v = lo; v <= hi + 1e-6; v += st) s += `<line class="${v === 0 && lo < 0 ? 'zero' : 'ax'}" x1="${ml}" x2="${W - mr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${ml - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${lb(v)}</text>`;
   const pts = HI.map(h => `${xAt(h.d).toFixed(1)},${y(h.m).toFixed(1)}`);
   s += `<polyline class="ln" points="${pts.join(' ')}"/>`;
   const lastH = HI[HI.length - 1];
-  s += `<circle cx="${xAt(lastH.d).toFixed(1)}" cy="${y(lastH.m).toFixed(1)}" r="3" fill="var(--accent)"/>`;
+  s += `<circle cx="${xAt(lastH.d).toFixed(1)}" cy="${y(lastH.m).toFixed(1)}" r="3.5" fill="var(--ink)"/>`;
   s += chartFrame(len, ml, mr, mt, ph, W, H, i => ml + pw * i / len);
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="資金の推移（万円）">${s}</svg>`;
 }
@@ -276,7 +277,7 @@ function syncPhaseTabs() {
   if (!sm && tab === 'gr') { tab = 'ops'; syncTabs(); }
   const fh = $('facHint'); if (fh) fh.textContent = sm ? '夏のうちに来季へ向けた増強ができます。工事費の超過や、宿泊・温泉・物販の立ち上がりの遅れ（1〜2 シーズン）も見込んで、資金に余裕をもって投資しましょう。' : '施設は増強すると使えます。維持費は毎日かかり、シーズン終了後にも一部が残ります。投資のリスク：工事費は予定より増えることがあります（大型ほど起きやすく、+50%超の例も）。宿泊・温泉・物販は、お客さんに知られて稼げるようになるまで 1〜2 シーズンかかります。需要が輸送力や収容力を超えていないうちの増強は、回収できないことがあります。';
 }
-function renderTab() { syncPhaseTabs(); renderTab0(); renderWorks(); applySubs(); }
+function renderTab() { syncPhaseTabs(); renderTab0(); renderWorks(); applySubs(); rngFill(); }
 function renderTab0() {
   if (tab === 'fin') { tab = 'log'; subSel.log = 'b'; syncTabs(); }
   if (tab === 'biz' && V65.lastTab !== 'biz') V65.base = null;

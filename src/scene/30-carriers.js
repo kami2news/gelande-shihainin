@@ -107,7 +107,7 @@ function drawScene(dt, T) {
   let oy = el.height - H * sc - hudB; if (zoomOn && !drawMode) { zoomPanY = clamp(zoomPanY, 0, Math.max(0, H * sc - el.height)); oy += zoomPanY; } else zoomPanY = 0;
   el._tf = { sc, ox, oy };
   c.setTransform(sc, 0, 0, sc, ox, oy);
-  const hv = slowHour(), dark = isDark(), wi = hv != null && !cutMode && S.phase !== 'pre' ? wxInfo(hv) : { a: curWeather(), b: curWeather(), bl: 0 }, w = wi.a, summer = S.phase === 'green' || S.phase === 'gend';
+  const hv = slowHour(), dark = false /* 情景の明るさは時刻だけで決める。画面が暗い表示でも、昼は昼のまま */, wi = hv != null && !cutMode && S.phase !== 'pre' ? wxInfo(hv) : { a: curWeather(), b: curWeather(), bl: 0 }, w = wi.a, summer = S.phase === 'green' || S.phase === 'gend';
   const hAct = visProf(hv, S.lv.lights > 0 && !summer);
   const dayOpen = (S.phase === 'season' || S.phase === 'green') && S.last && S.last.open && !S.last.ty, active = dayOpen && hAct > 0.02;
   const depth = S.depth, sA = summer ? 0 : clamp(depth / 90, 0, 1);
