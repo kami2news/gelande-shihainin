@@ -18,7 +18,7 @@ const STORE = JSON.parse(fs.readFileSync(path.join(HERE, 'store.json'), 'utf8'))
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const FONT_LINKS = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\s*<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\s*<link href="https:\/\/fonts\.googleapis\.com\/css2[^"]*" rel="stylesheet">/;
 // ゲームが使う three.js のアドオン（index.html の import から）と、それらが読むもの
-const THREE_DIRS = ['examples/jsm/controls', 'examples/jsm/objects', 'examples/jsm/postprocessing', 'examples/jsm/shaders', 'examples/jsm/utils'];
+const THREE_DIRS = ['examples/jsm/controls', 'examples/jsm/math', 'examples/jsm/objects', 'examples/jsm/postprocessing', 'examples/jsm/shaders', 'examples/jsm/utils'];
 const FONTS = [['zen-kaku-gothic-new', [400, 500, 700, 900]], ['barlow-semi-condensed', [500, 600, 700]]];
 
 const TARGETS = {

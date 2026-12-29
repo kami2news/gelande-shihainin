@@ -31,6 +31,7 @@ function renderCrs() {
     <div class="crs"><div class="crs-h"><span class="cg ${g}" aria-label="${GN[g]}"></span><b>コース ${i + 1}</b><span class="sp"></span><span class="crs-st ${op ? 'ok' : 'ng'}">${op ? '滑走可' : `閉鎖・あと ${Math.max(1, Math.ceil(need - S.depth))} cm`}</span></div>
       <p class="hint">${GN[g]}・約 ${nf(courseLenM(S, i))} m・幅 ${courseWidthM(S, i)} m・${(courseLenM(S, i) * courseWidthM(S, i) / 10000).toFixed(1)} ha。開けられる積雪 <b class="num">${need}</b> cm${d.st < 1 ? '（根株や藪が埋まるまで開けない）' : d.pipe && gun ? '（造雪で先に雪を置ける）' : ''}</p>
       <ol class="cst">${steps.map(([t, on, tx], k) => `<li class="${on ? 'on' : (k === 1 ? true : d.st >= 1) ? 'nx' : ''}"><i class="num">${need3[k]}<small>cm</small></i><div><b>${t}</b><small>${on ? '済み' : cost3[k] ? nf(cost3[k]) + ' 万円' : ''}</small><p>${tx}</p></div></li>`).join('')}</ol>
+      ${op && S.phase === 'season' && DASH_MQ.matches ? `<button class="btn wide" type="button" data-ride="${i}" style="margin:10px 0">このコースを自分で滑る</button>` : ''}
       ${w ? workHTML(w) : act ? `<div class="crs-a">${act}</div>` : ''}
       <div class="lb" style="margin-top:14px">特色</div><div class="cfs" role="group" aria-label="コース ${i + 1} の特色">${feats}</div>
       <details class="more"><summary>コースの育て方</summary><p class="hint">コースは「切り開き」→「整地」→「造雪配管」の順に育てます。段階が上がるほど少ない雪で開けられ、滑りやすくなります。整地と配管は土を動かすので、雪のない時期（夏・シーズン前）だけ工事できます。特色の数字は、雪が十分ある代表の日で計算した見立てです（来場は 1 日あたり、利益は 1 期ぶん）。</p></details></div></div>`);

@@ -21,6 +21,10 @@ Windows と Mac の両方は GitHub Actions の「desktop」で組み立てら�
 - セーブはゲーム内の保存に加えて、次のファイルにも書く（ゲームが `window.gelandeDesktop.persist` を呼ぶ）。ゲーム内の保存が空なら起動時にここから戻す。
   - Windows：`%APPDATA%\gelande-shihainin\save\gelande-save.json`
   - Mac：`~/Library/Application Support/gelande-shihainin/save/gelande-save.json`
+- 手で残すセーブ枠と、シーズン初めの自動の控えは、同じフォルダの `slots.json`。
+- 写真は「ピクチャ/ゲレンデ支配人」に JPEG で残す。
+- 「文字と画面の大きさ」は、PC 用の並びが崩れないように窓の幅と高さで上限をかける。
+- ゲームに渡す機能は `preload.js` にある分だけ（決まった名前のファイル・写真・画面の大きさ）。
 - Web 体験版で書き出した「引き継ぎ用ファイル」は、メニュー「セーブの書き出し・読み込み」から読み込める。
 
 ## Steamworks の設定（登録が済んだら）

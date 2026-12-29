@@ -1,0 +1,105 @@
+/* ---------- PC 版：自分で滑る ----------
+   コースの頂上から、自分の足で降りる。重力・雪の抵抗・エッジの効きで動くので、前の晩の仕込み（圧雪の時刻・残した新雪）と
+   きょうの気温が、そのまま手応えになる。営業の数字は変えない（雪の状態を自分で確かめるための道具）。 */
+const RIDE_G = 9.8, EYE = 2.2;
+function rideGround(x, z) { let y = gH(x, z); const r = R.ride; if (r && r.bump) { const k = rideAt(x, z); if (k.off < 1.05 && k.t > 0.31 && k.t < 0.69) { const s = k.t * r.len, o = k.o; y += Math.max(0, Math.sin(s * 1.9 + (Math.round(o / 3.8) % 2 ? Math.PI : 0)) * Math.cos(o * 1.65)) * 0.7 * smooth(0.31, 0.36, k.t) * (1 - smooth(0.64, 0.69, k.t)); } } return y; }
+function rideAt(x, z) {   // コースの上のどこか：t は 0（頂上）〜1（ふもと）、o は中心からのずれ、off は端までの割合
+  const r = R.ride, q = r.pl.q, n = q.length; let b = 1e18, bi = r.ni | 0, bu = 0, bo = 0; const a0 = Math.max(0, bi - 10), a1 = Math.min(n - 2, bi + 14);
+  for (let i = a0; i <= a1; i++) { const ax = q[i][0], az = q[i][1], dx = q[i + 1][0] - ax, dz = q[i + 1][1] - az, L2 = dx * dx + dz * dz || 1, u = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), ex = x - ax - dx * u, ez = z - az - dz * u, d = ex * ex + ez * ez; if (d < b) { b = d; bi = i; bu = u; bo = (ex * -dz + ez * dx) / Math.sqrt(L2); } }
+  return { i: bi, u: bu, t: (bi + bu) / (n - 1), o: bo, off: Math.abs(bo) / (r.pl.w / 2) };
+}
+function rideStart(i, snow, cb) {
+  if (!ON || !R.ready || !R.polys || !R.polys[i]) return false; navStop(); tour = null; const pl = R.polys[i], q = pl.q; let len = 0; for (let k = 1; k < q.length; k++) len += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]);
+  const r = R.ride = { i, pl, snow, cb, len, bump: pl.f === 'mogul', ni: 0, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, h: 0, lean: 0, st: 0, air: 0, T: 0, wait: 2.6, max: 0, dist: 0, crash: 0, falls: 0, turns: 0, lastS: 0, airT: 0, jumps: 0, bestAir: 0, cam: R.rideCam || 0, shake: 0, sq: 0, seg: [], off: 0, done: false, cp: new THREE.Vector3(), cq: null, near: R.camera.near, fov: R.camera.fov, edge: 0, stop: 0, trees: null };
+  let s0 = 1; while (s0 < 14 && gH(...q[s0]) - gH(...q[s0 + 3]) < Math.hypot(q[s0 + 3][0] - q[s0][0], q[s0 + 3][1] - q[s0][1]) * 0.1) s0++;   // 頂上が平らなコースは、下り始めから
+  const a = q[s0], b = q[s0 + 3]; r.ni = s0; r.x = a[0]; r.z = a[1]; r.h = Math.atan2(b[0] - a[0], b[1] - a[1]); r.y = rideGround(r.x, r.z);
+  r.back = { p: R.camera.position.clone(), t: R.controls.target.clone() }; R.camera.near = 0.35; R.camera.updateProjectionMatrix(); R.controls.enabled = false; setBig(true); buildRideGear(); trackReset(); rideKeys.clear(); rideTrees(); updForest(performance.now(), true); return true;
+}
+function rideStop(why) { const r = R.ride; if (!r) return; R.ride = null; R.camera.near = r.near; R.camera.fov = r.fov; R.camera.updateProjectionMatrix(); R.controls.enabled = true; if (R.gear) R.gear.visible = false; if (R.rider) R.rider.visible = false; if (R.rspray) R.rspray.visible = false; setBig(false); rideSound(null);
+  const res = { i: r.i, why, T: r.T, max: r.max * 3.6, dist: r.dist, falls: r.falls, turns: r.turns, air: r.bestAir, off: r.offT || 0, len: r.len, done: r.done };
+  // 滑り終えたら、ふもとから自分の跡を見上げる
+  const q = r.pl.q, m = q[Math.floor(q.length * 0.55)], e = q[q.length - 1]; if (why === 'done') { const dx = e[0] - m[0], dz = e[1] - m[1], L = Math.hypot(dx, dz) || 1; const px = e[0] + dx / L * 120 + 30, pz = e[1] + dz / L * 120; camAnim = { t: 0, p0: R.camera.position.clone(), t0: R.camera.position.clone().add(new THREE.Vector3(Math.sin(r.h) * 30, 0, Math.cos(r.h) * 30)), p1: new THREE.Vector3(px, gH(px, pz) + 62, pz), t1: new THREE.Vector3(m[0], gH(m[0], m[1]), m[1]), d: 3.2 }; } else { R.camera.position.copy(r.back.p); R.controls.target.copy(r.back.t); }
+  R.lod.pos.x = 1e9; if (r.cb) r.cb(res); }
+const rideKeys = new Set(), ridePad = { x: 0, brake: 0, tuck: 0, jump: 0 };
+function rideTrees() {   // 近くの木（当たり判定用）を 24 m の升目に
+  const G2 = R.ride.trees = new Map(); if (!R.lod) return; const pl = R.ride.pl, q = pl.q, bb = q.reduce((b, p) => [Math.min(b[0], p[0]), Math.max(b[1], p[0]), Math.min(b[2], p[1]), Math.max(b[3], p[1])], [1e9, -1e9, 1e9, -1e9]);
+  R.lod.sets.forEach(s => { if (s.vr === -9) return; for (let i = 0; i < s.n; i++) { const x = s.mx[i * 16 + 12], z = s.mx[i * 16 + 14]; if (x < bb[0] - 90 || x > bb[1] + 90 || z < bb[2] - 90 || z > bb[3] + 90) continue; const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); let a = G2.get(k); if (!a) G2.set(k, a = []); a.push(x, z); } });
+}
+function rideStep(raw, now) {
+  const r = R.ride, S = r.snow; let left = Math.min(raw, 0.08); const has = k => rideKeys.has(k);
+  const steer = clamp((has('r') ? 1 : 0) - (has('l') ? 1 : 0) + ridePad.x, -1, 1), brake = clamp((has('b') ? 1 : 0) + ridePad.brake, 0, 1), tuck = clamp((has('f') ? 1 : 0) + ridePad.tuck, 0, 1);
+  if (r.wait > 0) { r.wait -= raw; left = 0; if (r.wait <= 0) { r.vx = Math.sin(r.h) * 2.4; r.vz = Math.cos(r.h) * 2.4; } }
+  if ((has('j') || ridePad.jump) && r.air <= 0 && !r.crash && r.wait <= 0 && !r.jl) { r.vy = 3.4; r.air = 0.001; r.jl = 1; } if (!has('j') && !ridePad.jump) r.jl = 0;
+  const v0 = Math.hypot(r.vx, r.vz); r.st += (steer - r.st) * (1 - Math.exp(-raw * 7)); const k = rideAt(r.x, r.z); r.ni = k.i; const off = smooth(0.96, 1.25, k.off); r.off = off;
+  const deep = Math.max(S.deep, off * 0.85), hard = S.hard * (1 - off), slush = S.slush * (1 - off * 0.5), rough = Math.max(S.rough * (r.pl.st < 1 ? 1.5 : 1), off * 0.4);
+  let slip = 0;
+  while (left > 0) { const dt = Math.min(left, 1 / 120); left -= dt;
+    if (r.crash > 0) { r.crash -= dt; r.vx *= Math.exp(-dt * 3.4); r.vz *= Math.exp(-dt * 3.4); if (r.crash <= 0) { r.crash = 0; const q = r.pl.q, a = q[r.ni], b = q[Math.min(q.length - 1, r.ni + 3)]; if (r.off > 0.2) { r.x += (a[0] - r.x) * 0.6; r.z += (a[1] - r.z) * 0.6; } r.h = Math.atan2(b[0] - a[0], b[1] - a[1]); } }
+    const e = 0.9, gx = (rideGround(r.x + e, r.z) - rideGround(r.x - e, r.z)) / (2 * e), gz = (rideGround(r.x, r.z + e) - rideGround(r.x, r.z - e)) / (2 * e), gg = 1 + gx * gx + gz * gz;
+    const v = Math.hypot(r.vx, r.vz), fx = Math.sin(r.h), fz = Math.cos(r.h), onG = r.air <= 0 && !r.crash;
+    if (onG) {
+      const turn = -r.st * (2.1 / (1 + v * 0.075)) * (1 - deep * 0.35) * clamp(0.35 + v / 3, 0.35, 1); r.h += turn * dt + (rough + hard * 0.15) * (Math.sin(now * 0.021) + Math.sin(now * 0.0133)) * 0.05 * Math.min(1, v / 9) * dt;
+      r.vx -= RIDE_G * gx / gg * dt; r.vz -= RIDE_G * gz / gg * dt;
+      let vf = r.vx * fx + r.vz * fz, vs = r.vx * fz - r.vz * fx;   // 板の向きと、横ずれ
+      const mu = 0.05 + deep * 0.075 + slush * 0.115 + rough * 0.03 - hard * 0.018, drag = (0.0112 - tuck * 0.0058 + deep * 0.007 + slush * 0.007) * vf * Math.abs(vf);
+      const dec = (mu * RIDE_G + brake * (5.2 - hard * 2.6)) * dt; vf = Math.abs(vf) <= dec ? 0 : vf - Math.sign(vf) * dec; vf -= drag * dt;
+      if (v < 4 && !brake) vf += (tuck > 0.4 ? 2.6 : 1.5) * dt;   // 平らな所は、足でこぐ
+      const grip = (8.5 - hard * 5.2 - slush * 2 + deep * 1.2) * (1 - brake * 0.35), lim = (13 - hard * 7) * dt, dv = clamp(vs * (1 - Math.exp(-grip * dt)), -lim, lim); vs -= dv; vf += Math.sign(vf || 1) * Math.abs(dv) * 0.42 * (1 - hard * 0.4); slip = Math.max(slip, Math.abs(vs));
+      r.vx = fx * vf + fz * vs; r.vz = fz * vf - fx * vs;
+    } else if (r.air > 0) { r.h -= r.st * 1.3 * dt; r.vy -= RIDE_G * dt; r.airT += dt; }
+    r.x += r.vx * dt; r.z += r.vz * dt; const gy = rideGround(r.x, r.z);
+    if (r.air > 0) { r.y += r.vy * dt; if (r.y <= gy) { const imp = -r.vy - (r.vx * gx + r.vz * gz) * -1; r.y = gy; r.air = 0; r.sq = clamp(Math.abs(imp) * 0.05, 0.05, 0.5); r.bestAir = Math.max(r.bestAir, r.airT); if (r.airT > 0.5) r.jumps++; r.airT = 0; } }
+    else { const drop = r.y - gy, sl = (gy - r.y) / dt; if (r.vyG != null && sl < r.vyG - 3.2 && v > 6 && drop > 0.02) { r.vy = r.vyG * 0.75; r.air = 0.001; r.airT = 0; r.y += r.vy * dt; } else { r.y = gy; r.vyG = r.vyG == null ? sl : r.vyG + (sl - r.vyG) * 0.2; } }
+    r.dist += v * dt; r.T += dt; if (r.off > 0.5) r.offT = (r.offT || 0) + dt;
+    if (r.pl.f === 'park' && r.air <= 0 && v > 5) [0.42, 0.5, 0.58].forEach((tk, n) => { if (Math.abs(k.t - tk) * r.len < 2.6 && Math.abs(k.o - (n - 1) * 9) < 3.2 && r.kick !== n) { r.kick = n; r.vy = v * 0.36 + 1.4; r.air = 0.001; r.airT = 0; } });
+    if (!r.crash && r.trees && v > 2.5) { const cx = Math.floor(r.x / 24), cz = Math.floor(r.z / 24); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = r.trees.get((cx + i) + ',' + (cz + j)); if (a) for (let n = 0; n < a.length; n += 2) { const dx = r.x - a[n], dz = r.z - a[n + 1]; if (dx * dx + dz * dz < 1.1) { r.crash = 1.6; r.falls++; r.vx *= -0.15; r.vz *= -0.15; r.shake = 1; rideThud(); i = j = 9; break; } } } }
+  }
+  const v = Math.hypot(r.vx, r.vz); r.max = Math.max(r.max, v); r.stuck = r.off > 0.5 && v < 0.8 && !r.crash && r.wait <= 0 ? (r.stuck || 0) + raw : 0; if (r.stuck > 3) { r.stuck = 0; window.G3PC.rideReset(); }   // 深い雪や木の根元で止まったら、コースへ戻す
+  const sg = Math.sign(Math.abs(r.st) > 0.45 ? r.st : 0); if (sg && sg !== r.lastS && v > 4) { r.turns++; r.lastS = sg; }
+  const lean = clamp(r.st * Math.min(1, v / 9) * 0.55, -0.6, 0.6); r.lean += (lean - r.lean) * (1 - Math.exp(-raw * 6)); r.sq *= Math.exp(-raw * 6); r.shake *= Math.exp(-raw * 4); r.edge = r.edge * 0.8 + (r.air > 0 || r.crash ? 0 : slip + Math.abs(r.st) * v * 0.12) * 0.2;
+  // 進まなくなったとき
+  r.stop = v < 0.5 && r.wait <= 0 ? r.stop + raw : 0;
+  // 視点
+  const fx = Math.sin(r.h), fz = Math.cos(r.h), vh = v > 1.5 ? Math.atan2(r.vx, r.vz) : r.h; let dh = vh - r.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const lh = r.h + dh * 0.45, lx = Math.sin(lh), lz = Math.cos(lh), ahead = 9 + v * 0.5, ty = rideGround(r.x + lx * ahead, r.z + lz * ahead);
+  const buz = (rough * 0.9 + hard * 0.55 + 0.08) * Math.min(1, v / 13) * (r.air > 0 ? 0 : 1) * (reduceMo ? 0.15 : 1), jy = (Math.sin(now * 0.071) + Math.sin(now * 0.113)) * 0.022 * buz, cam = R.camera;
+  if (r.cam === 0) { const h = EYE - tuck * 0.55 - r.sq - (r.crash ? 1.5 * smooth(0, 0.3, r.crash) : 0); cam.position.set(r.x - fx * 0.1, r.y + h + jy, r.z - fz * 0.1); const look = new THREE.Vector3(r.x + lx * ahead, lerp(ty + 1.1, r.y + h - ahead * 0.12, r.air > 0 ? 0.5 : 0.12), r.z + lz * ahead); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-r.lean * 0.42 + (r.crash ? Math.sin(r.crash * 5) * 0.25 : 0) + (r.shake > 0.02 ? Math.sin(now * 0.05) * r.shake * 0.1 : 0)); }
+  else { const w = new THREE.Vector3(r.x - lx * 8.5, 0, r.z - lz * 8.5); w.y = Math.max(r.y + 4.2, gH(w.x, w.z) + 2); if (!r.cinit) { r.cp.copy(w); r.cinit = 1; } r.cp.lerp(w, 1 - Math.exp(-raw * 7)); cam.position.copy(r.cp); cam.up.set(0, 1, 0); cam.lookAt(r.x + lx * 5, r.y + 1.7, r.z + lz * 5); }
+  const fov = (r.cam ? 52 : 68) + clamp(v / 26, 0, 1) * (reduceMo ? 4 : 13); cam.fov += (fov - cam.fov) * (1 - Math.exp(-raw * 3)); cam.updateProjectionMatrix(); R.controls.target.set(r.x + lx * 20, r.y, r.z + lz * 20);
+  // 板と体
+  const sx = (gH(r.x + 1, r.z) - gH(r.x - 1, r.z)) / 2, sz = (gH(r.x, r.z + 1) - gH(r.x, r.z - 1)) / 2, pit = r.air > 0 ? -0.1 : -Math.atan(sx * fx + sz * fz) , g = r.cam === 0 ? R.gear : R.rider; R.gear.visible = r.cam === 0; R.rider.visible = r.cam === 1; g.position.set(r.x, r.y + (r.cam === 0 ? 0.2 : 0.06), r.z); g.rotation.set(pit, r.h, r.lean * (r.cam ? 1.1 : 0.9), 'YXZ'); g.scale.setScalar(1.45 * (1 - (r.cam ? r.sq * 0.3 : 0)));
+  if (r.cam === 0) { const H = R.gear.userData.h, sw = Math.sin(now * 0.004 * (1 + v * 0.06)); H.position.set(r.lean * 0.12, 0.02 + sw * 0.008 - tuck * 0.05, tuck * 0.12); H.rotation.set(tuck * 0.3 + r.sq * 0.4, 0, r.lean * 0.35); const wd = 1 + brake * 0.9; R.gear.userData.s.forEach((m, n) => { m.rotation.y = (n ? -1 : 1) * brake * 0.26; m.position.x = (n ? 1 : -1) * 0.17 * wd; }); }
+  if (r.air <= 0 && !r.crash && v > 0.6) trackAdd(r, fx, fz, deep); sprayStep(raw, r, v, deep, hard, slip); rideSound(r, v, hard, deep, slush);
+  // ふもとに着いた
+  if (!r.done && (k.t > 0.985 || (k.t > 0.94 && r.stop > 1.2))) { r.done = true; r.end = 1.4; } if (r.done) { r.end -= raw; r.vx *= Math.exp(-raw * 1.6); r.vz *= Math.exp(-raw * 1.6); if (r.end <= 0) { rideStop('done'); return; } }
+  if (!r.hudT || now > r.hudT) { r.hudT = now + 60; G.rideHud({ v: v * 3.6, T: r.T, t: k.t, off: r.off, wait: r.wait, air: r.air > 0, stop: r.stop > 2.5, crash: r.crash > 0, slope: Math.round(Math.atan(-(sx * fx + sz * fz)) * 180 / Math.PI), done: r.done }); }
+}
+const reduceMo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function buildRideGear() {
+  if (R.gear) return; const sm = new THREE.MeshStandardMaterial({ color: 0xe8482c, roughness: 0.35, metalness: 0.1 }), dk = new THREE.MeshStandardMaterial({ color: 0x15202a, roughness: 0.6 }), gl = new THREE.MeshStandardMaterial({ color: 0x24506e, roughness: 0.8 }), al = new THREE.MeshStandardMaterial({ color: 0xc9d1d8, roughness: 0.3, metalness: 0.8 });
+  const g = new THREE.Group(), skis = [0, 1].map(n => { const s = new THREE.Group(), sh = new THREE.Shape(); [[-0.045, -0.75], [0.045, -0.75], [0.033, 0], [0.055, 0.8], [0.03, 0.95], [-0.03, 0.95], [-0.055, 0.8], [-0.033, 0]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: false }).rotateX(Math.PI / 2); const p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z > 0.72) p.setY(i, p.getY(i) + (z - 0.72) * (z - 0.72) * 3.2); } ge.computeVertexNormals(); const m = new THREE.Mesh(ge, sm); m.castShadow = true; s.add(m); const b = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.15, 0.3), dk); b.position.set(0, 0.08, -0.02); s.add(b); s.position.set((n ? 1 : -1) * 0.17, 0, 0.72); g.add(s); return s; });
+  const h = new THREE.Group(); [-1, 1].forEach(sd => { const a = new THREE.Group(), gv = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8).scale(1, 0.85, 1.25), dk), ar = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.42, 3, 10).rotateX(Math.PI / 2).rotateY(-sd * 0.3).rotateX(-0.3).translate(sd * 0.09, -0.085, -0.27), gl), po = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, 1.05, 6).translate(0, -0.42, 0).rotateX(0.75), al), bs = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.008, 10).translate(0, -0.86, 0).rotateX(0.75), dk); a.add(gv, ar, po, bs); a.position.set(sd * 0.37, 1.13, 0.8); h.add(a); }); g.add(h); g.userData = { h, s: skis }; g.visible = false; R.scene.add(g); R.gear = g;
+  const o = poseGeos('ski'), rd = new THREE.Group(); [['J', 0xe8482c], ['P', 0x1f2833], ['H', 0xf4f6f8], ['S', 0xd9a37c], ['G', 0x15202a]].forEach(([k, c]) => { const m = new THREE.Mesh(o[k], new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 })); m.castShadow = true; rd.add(m); }); rd.visible = false; R.scene.add(rd); R.rider = rd;
+}
+/* シュプール：2 本の溝。次に雪が積もるか、次の滑走まで残る */
+const TRN = 2600;
+function trackReset() { if (!R.trk) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRN * 2 * 4 * 3), 3).setUsage(THREE.DynamicDrawUsage)); ge.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(TRN * 2 * 4 * 3), 3)); const ix = []; for (let i = 0; i < TRN * 2; i++) { const a = i * 4; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } ge.setIndex(ix); const nm = ge.attributes.normal; for (let i = 0; i < nm.count; i++) nm.setXYZ(i, 0, 1, 0); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: 0xa9bdd0, roughness: 0.95, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); m.frustumCulled = false; m.renderOrder = 3; R.scene.add(m); R.trk = m; }
+  R.trk.geometry.setDrawRange(0, 0); R.trk.visible = true; R.trkN = 0; R.trkL = null; R.trkDay = G.S && G.S.last ? G.S.season + ':' + G.S.last.day : ''; }
+function trackAdd(r, fx, fz, deep) { const L = R.trkL; if (L && Math.hypot(r.x - L.x, r.z - L.z) < 0.55) return; const wide = 0.055 + deep * 0.13 + Math.min(0.09, r.edge * 0.012), cur = { x: r.x, z: r.z, p: [] }; [-1, 1].forEach(s => { const cx = r.x + fz * s * 0.25, cz = r.z - fx * s * 0.25; [-1, 1].forEach(e => { const x = cx + fz * e * wide, z = cz - fx * e * wide; cur.p.push(x, gH(x, z) + 0.35, z); }); });
+  if (L && R.trkN < TRN && Math.hypot(r.x - L.x, r.z - L.z) < 4) { const P = R.trk.geometry.attributes.position; for (let s = 0; s < 2; s++) { const b = (R.trkN * 2 + s) * 4; P.setXYZ(b, L.p[s * 6], L.p[s * 6 + 1], L.p[s * 6 + 2]); P.setXYZ(b + 1, L.p[s * 6 + 3], L.p[s * 6 + 4], L.p[s * 6 + 5]); P.setXYZ(b + 2, cur.p[s * 6], cur.p[s * 6 + 1], cur.p[s * 6 + 2]); P.setXYZ(b + 3, cur.p[s * 6 + 3], cur.p[s * 6 + 4], cur.p[s * 6 + 5]); } P.clearUpdateRanges(); P.addUpdateRange(R.trkN * 24, 24); P.needsUpdate = true; R.trkN++; R.trk.geometry.setDrawRange(0, R.trkN * 12); } R.trkL = cur; }
+function trackDay() { if (R.trk && R.trk.visible && !R.ride && G.S && (G.S.phase !== 'season' || !G.S.last || G.S.season + ':' + G.S.last.day !== R.trkDay)) R.trk.visible = false; }
+/* 雪煙 */
+const SPN = 420;
+function sprayStep(dt, r, v, deep, hard, slip) {
+  if (!R.rspray) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPN * 3).fill(-9999), 3).setUsage(THREE.DynamicDrawUsage)); const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); R.rspray = new THREE.Points(ge, new THREE.PointsMaterial({ size: 0.55, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.75, color: 0xffffff })); R.rspray.frustumCulled = false; R.scene.add(R.rspray); R.rspV = new Float32Array(SPN * 4); R.rspI = 0; }
+  R.rspray.visible = true; const P = R.rspray.geometry.attributes.position, V = R.rspV, night = G.SCN.lit > 0 || (R.sun && R.sun.intensity < 0.6); R.rspray.material.color.setHex(night ? 0x9fb0c8 : 0xffffff);
+  if (r.air <= 0 && !r.crash && v > 3) { const n = Math.min(14, (deep * v * 0.7 + (slip * 1.3 + Math.abs(r.st) * v * 0.22) * (1 - hard * 0.6)) * dt * 60 * 0.42), fx = Math.sin(r.h), fz = Math.cos(r.h), sd = -Math.sign(r.st || (Math.random() - 0.5)); for (let i = 0; i < n; i++) { const j = R.rspI = (R.rspI + 1) % SPN, a = Math.random(), s = deep > 0.4 ? (Math.random() < 0.5 ? -1 : 1) : sd; P.setXYZ(j, r.x + fz * s * (0.3 + a * 0.3) + fx * (0.5 - a), r.y + 0.12, r.z - fx * s * (0.3 + a * 0.3) + fz * (0.5 - a)); V[j * 4] = r.vx * 0.45 + fz * s * (1.5 + a * v * 0.22); V[j * 4 + 1] = 1 + Math.random() * (1.4 + v * 0.1 + deep * 1.6); V[j * 4 + 2] = r.vz * 0.45 - fx * s * (1.5 + a * v * 0.22); V[j * 4 + 3] = 0.45 + Math.random() * 0.6; } }
+  for (let j = 0; j < SPN; j++) { if (V[j * 4 + 3] <= 0) continue; V[j * 4 + 3] -= dt; if (V[j * 4 + 3] <= 0) { P.setXYZ(j, 0, -9999, 0); continue; } V[j * 4 + 1] -= 6.5 * dt; const k = Math.exp(-dt * 1.7); V[j * 4] *= k; V[j * 4 + 2] *= k; P.setXYZ(j, P.getX(j) + V[j * 4] * dt, P.getY(j) + V[j * 4 + 1] * dt, P.getZ(j) + V[j * 4 + 2] * dt); } P.needsUpdate = true;
+}
+/* 音：風と、エッジが雪を削る音（硬いほど高く鋭い） */
+let RA = null;
+function rideSound(r, v, hard, deep, slush) {
+  if (!r) { if (RA) { RA.w.gain.setTargetAtTime(0, RA.c.currentTime, 0.15); RA.e.gain.setTargetAtTime(0, RA.c.currentTime, 0.1); } return; } if (!G.sfxOn()) { if (RA) { RA.w.gain.value = 0; RA.e.gain.value = 0; } return; }
+  if (!RA) try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(), len = c.sampleRate * 2, bf = c.createBuffer(1, len, c.sampleRate), d = bf.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = b * 0.94 + w * 0.06; d[i] = w * 0.35 + b * 2.2; } const mk = (ty, f, q) => { const s = c.createBufferSource(); s.buffer = bf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = ty; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(c.destination); s.start(0, Math.random()); return [g, fl]; }; const [w, wf] = mk('lowpass', 500, 0.4), [e, ef] = mk('bandpass', 2200, 0.8); RA = { c, w, wf, e, ef }; } catch (x) { return; }
+  if (RA.c.state === 'suspended') RA.c.resume(); const t = RA.c.currentTime, k = clamp(v / 24, 0, 1); RA.w.gain.setTargetAtTime(k * k * 0.32 + (r.air > 0 ? 0.05 : 0), t, 0.12); RA.wf.frequency.setTargetAtTime(260 + k * 1300, t, 0.12); const on = r.air > 0 || r.crash || r.wait > 0 ? 0 : 1; RA.e.gain.setTargetAtTime(on * clamp(r.edge * 0.03 + k * 0.045, 0, 0.26) * (1 - deep * 0.55), t, 0.05); RA.ef.frequency.setTargetAtTime(900 + hard * 3400 + clamp(r.edge, 0, 8) * 130 - deep * 500 - slush * 300, t, 0.06);
+}
+function rideThud() { if (!RA || !G.sfxOn()) return; const c = RA.c, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(120, c.currentTime); o.frequency.exponentialRampToValueAtTime(38, c.currentTime + 0.25); g.gain.setValueAtTime(0.35, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.35); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.4); }

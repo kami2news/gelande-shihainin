@@ -2,7 +2,7 @@
 const sheet = $('sheet');
 let modalReturn = null;  // 閉じたら開く前の場所へフォーカスを戻す（KG1 R3）
 function openModal() { if ($('modal').hidden) modalReturn = document.activeElement; $('modal').hidden = false; sheet.scrollTop = 0; const hd = sheet.querySelector('h1,h2,h3'); if (hd) { hd.id = hd.id || 'sheetTitle'; sheet.setAttribute('aria-labelledby', hd.id); sheet.removeAttribute('aria-label'); } else { sheet.setAttribute('aria-label', 'お知らせ'); sheet.removeAttribute('aria-labelledby'); } const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
-function closeModal() { $('modal').hidden = true; sheet.classList.remove('wide'); const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
+function closeModal() { $('modal').hidden = true; $('modal').classList.remove('side'); sheet.classList.remove('wide'); const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
 const modalOpen = () => !$('modal').hidden;
 
 function showEvent() {
@@ -92,6 +92,7 @@ function showMenu(confirm) {
     <li>研究は基本・経営の路線（どちらか 1つ）・上級の 3段。余った開発ポイントは研修やキャンペーンに使えます。3 シーズン目からは暖冬続き・近くのスキー場の開業などの市況が数年続き、最適な設定が変わります。</li>
     <li>規模が大きくなったら「経営」→「ランク・星・拡張」で山を広げられます。立地ごとの星を集めると「グループ」で別の立地も経営でき、10 シーズン＋星 3つで名誉認定、2周目に挑めます。利益には法人税などがかかります。</li></ul>
     ${confirm ? `<p><b>いまのスキー場のデータは消えます。本当にやり直しますか？</b></p><button class="btn primary wide" type="button" data-act="restart">はい、最初からやり直す</button>` : `<button class="btn wide" type="button" data-act="askRestart">最初からやり直す</button>`}
+    <button class="btn wide" type="button" data-set="open">設定（画面・音・操作・セーブ枠）</button>
     <button class="btn wide" type="button" data-act="ach">実績と記録</button>
     <div class="zdb"><button class="btn small" type="button" data-act="snd-sfx" aria-pressed="${SND.st.sfx}">効果音：${SND.st.sfx ? '入' : '切'}</button><button class="btn small" type="button" data-act="snd-bgm" aria-pressed="${SND.st.bgm}">BGM：${SND.st.bgm ? '入' : '切'}</button><button class="btn small" type="button" data-act="nippo-menu" aria-pressed="${nippoOn()}">朝の日報：${nippoOn() ? '入' : '切'}</button></div>
     <div class="prm"><div class="prm-h"><label for="bgmVol">BGMの音量</label><output class="num" id="bgmVolO">${Math.round(SND.st.vol * 100)}%</output></div><input type="range" id="bgmVol" min="0" max="100" step="5" value="${Math.round(SND.st.vol * 100)}"></div>

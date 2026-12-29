@@ -1,6 +1,7 @@
 // ゲレンデ支配人 PC 版（Electron）
 // - ゲームは app/（tools/build の desktop 版：完全版、three.js とフォントを同梱）を app://game/ から配る。ネットにつながなくても動く
 // - セーブはゲーム内の保存（localStorage）に加えて、ユーザーデータのフォルダの save/gelande-save.json にも書く（Steam のクラウドで同期するため）
+// - 同じ save フォルダに、手で残すセーブ枠 slots.json も置く。写真は「ピクチャ/ゲレンデ支配人」に JPEG で残す
 //     Windows: %APPDATA%\gelande-shihainin\save\   Mac: ~/Library/Application Support/gelande-shihainin/save/
 const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron');
 const fs = require('node:fs');
@@ -11,6 +12,9 @@ app.setPath('userData', path.join(app.getPath('appData'), 'gelande-shihainin'));
 const SAVE_DIR = path.join(app.getPath('userData'), 'save');
 const SAVE_FILE = path.join(SAVE_DIR, 'gelande-save.json');
 const WIN_FILE = path.join(app.getPath('userData'), 'window.json');
+
+// 内蔵と外付けの 2 つの GPU があるノート PC では、速いほうで描く
+app.commandLine.appendSwitch('force_high_performance_gpu');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
 
@@ -30,13 +34,31 @@ function serve(req) {
 
 // ---- セーブのファイル ----
 ipcMain.on('save:restore', e => { try { e.returnValue = fs.readFileSync(SAVE_FILE, 'utf8'); } catch (err) { e.returnValue = ''; } });
+function writeSafe(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); const tmp = file + '.tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); }   // 途中で落ちても壊れないように
 ipcMain.on('save:persist', (e, text) => {
-  try {
-    if (!text) { fs.rmSync(SAVE_FILE, { force: true }); return; }
-    fs.mkdirSync(SAVE_DIR, { recursive: true });
-    const tmp = SAVE_FILE + '.tmp'; fs.writeFileSync(tmp, String(text)); fs.renameSync(tmp, SAVE_FILE);   // 途中で落ちても壊れないように
-  } catch (err) { console.error('セーブを書けません', err); }
+  try { if (!text) fs.rmSync(SAVE_FILE, { force: true }); else writeSafe(SAVE_FILE, String(text)); } catch (err) { console.error('セーブを書けません', err); }
 });
+// 決まった名前の控えだけを読み書きする（ゲームから好きなパスは指定できない）
+const STORE = { slots: path.join(SAVE_DIR, 'slots.json') };
+ipcMain.on('store:load', (e, name) => { try { e.returnValue = Object.hasOwn(STORE, name) ? fs.readFileSync(STORE[name], 'utf8') : ''; } catch (err) { e.returnValue = ''; } });
+ipcMain.on('store:save', (e, name, text) => { try { if (!Object.hasOwn(STORE, name)) throw new Error('知らない名前'); writeSafe(STORE[name], String(text)); e.returnValue = true; } catch (err) { console.error('控えを書けません', err); e.returnValue = false; } });
+
+// ---- 写真 ----
+ipcMain.handle('photo:save', (e, name, data) => {
+  try {
+    if (!/^gelande-[0-9-]+\.jpg$/.test(name) || data.byteLength > 80e6) return '';
+    const dir = path.join(app.getPath('pictures'), 'ゲレンデ支配人'); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, name), Buffer.from(data)); return path.join('ピクチャ', 'ゲレンデ支配人', name);
+  } catch (err) { console.error('写真を書けません', err); return ''; }
+});
+
+// ---- 画面の大きさ ----
+// 文字を大きくしすぎて PC 用の並びが崩れないように、窓の幅と高さで上限をかける
+const LAYOUT_W = 1110, LAYOUT_H = 700; let zoom = 1;
+function applyZoom(win) { win.webContents.setZoomFactor(Math.max(0.7, Math.min(zoom, win.getContentBounds().width / LAYOUT_W, win.getContentBounds().height / LAYOUT_H))); }
+ipcMain.on('view:zoom', (e, z) => { zoom = Math.max(0.8, Math.min(1.6, +z || 1)); const w = BrowserWindow.fromWebContents(e.sender); if (w) applyZoom(w); });
+ipcMain.on('view:full', (e, on) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setFullScreen(!!on); });
+ipcMain.on('view:isFull', e => { const w = BrowserWindow.fromWebContents(e.sender); e.returnValue = !!(w && w.isFullScreen()); });
 
 // ---- 窓 ----
 function loadBounds() { try { return JSON.parse(fs.readFileSync(WIN_FILE, 'utf8')); } catch (e) { return null; } }
@@ -54,6 +76,7 @@ function createWindow() {
   if (b.full) win.setFullScreen(true);
   win.once('ready-to-show', () => win.show());
   win.on('close', () => keepBounds(win));
+  win.on('resize', () => applyZoom(win)); win.webContents.on('did-finish-load', () => applyZoom(win));
   // 外へのリンク（意見の窓口・ストア・参考資料）はふだんのブラウザで開く
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });

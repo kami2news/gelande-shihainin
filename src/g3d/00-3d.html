@@ -34,17 +34,20 @@ async function start() {
 }
 // v75 3D の形がそろってから 2D と入れ替える（作っている途中の山を見せない）
 // v75 画質：軽い（解像度 1・影なし・光のにじみなし）／ふつう（1.5・影 2048）／きれい（2・影 4096）
-const QUALS = { lo: { n: '軽い', pr: 1, sh: 0, bloom: false }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true }, hi: { n: 'きれい', pr: 2, sh: 4096, bloom: true } };
+// PC 版の強化：森を細かく描く距離（lod）・ふちの滑らかさ（aa）・ものの重なりの陰（ao）を足して 5 段に
+const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 90, aa: 0 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 170, aa: 0 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 300, aa: 0 }, hi: { n: 'きれい', pr: 2, sh: 4096, bloom: true, lod: 480, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 800, aa: 4, ao: true } };
+const QKEYS = Object.keys(QUALS);
 let QUAL = 'mid'; try { const q = localStorage.getItem('gelande-3dq'); if (QUALS[q]) QUAL = q; } catch (e) { }
 function applyQual() {
   const Q = QUALS[QUAL]; if (!R.renderer) return;
   R.prMax = Math.min(window.devicePixelRatio || 1, Q.pr); if (R.pr > R.prMax) { R.pr = R.prMax; R.renderer.setPixelRatio(R.pr); R.composer.setPixelRatio(R.pr); }
   if (R.sun) { R.sun.castShadow = Q.sh > 0; if (Q.sh && R.sun.shadow.mapSize.x !== Q.sh) { R.sun.shadow.mapSize.set(Q.sh, Q.sh); if (R.sun.shadow.map) { R.sun.shadow.map.dispose(); R.sun.shadow.map = null; } } }
   if (R.bloom) R.bloom.enabled = Q.bloom;
+  [R.composer.renderTarget1, R.composer.renderTarget2].forEach(rt => { if (rt.samples !== Q.aa) { rt.samples = Q.aa; rt.dispose(); } }); setAO(!!Q.ao); if (R.lod) R.lod.pos.x = 1e9;
   const b = R.viewBar && R.viewBar.querySelector('[data-q]'); if (b) b.textContent = '画質：' + Q.n;
   resize();
 }
-function reveal() { if (!ON) return; R.cv.hidden = false; if (R.viewBar) R.viewBar.hidden = false; if (R.lens) { R.lens.hidden = false; R.whiteout.hidden = false; } G.set3D(true); resize(); syncBtn(); }
+function reveal() { if (!ON) return; R.cv.hidden = false; if (R.viewBar) R.viewBar.hidden = false; if (R.lens) { R.lens.hidden = false; R.whiteout.hidden = false; } G.set3D(true); resize(); syncBtn(); autoQual(); }
 function stop() { if (!ON) return; setBig(false); ON = false; if (R.cv) R.cv.hidden = true; if (R.viewBar) R.viewBar.hidden = true; if (R.lens) { R.lens.hidden = true; R.whiteout.hidden = true; } G.set3D(false); syncBtn(); }
 function syncBtn() { const b = document.getElementById('g3Btn'); if (!b) return; b.textContent = ON ? (R.ready ? '2Dで表示' : '3D 読み込み中…') : '3Dで表示'; b.setAttribute('aria-pressed', String(ON)); }
 
@@ -329,8 +332,8 @@ function stepCam(dt) { if (tour) { tour.t += dt; if (tour.t > 9) { tour.t = 0; t
   if (follow) { stepFollow(dt); return; }
   if (!camAnim) return; camAnim.t = Math.min(1, camAnim.t + dt / (camAnim.d || 2.2)); const e = camAnim.t < 0.5 ? 4 * camAnim.t ** 3 : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2; R.camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); R.controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); if (camAnim.t >= 1) camAnim = null; }
 function buildViewBar() { const bar = document.createElement('div'); bar.id = 'g3v'; bar.className = 'g3v'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '視点');
-  bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 1}">${v[0]}</button>`).join('') + '<button type="button" data-f="cat" class="fl" aria-pressed="false" title="夜の圧雪車の後ろにつく" hidden>圧雪車を追う</button><button type="button" data-f="reg" class="fl" aria-pressed="false" title="来ている常連のそばで見る。押すたびに次の人へ" hidden>常連を追う</button><button type="button" data-tour="1" aria-pressed="false">巡る</button><button type="button" data-q="1" title="押すたびに 軽い → ふつう → きれい">画質：' + QUALS[QUAL].n + '</button>';
-  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) { QUAL = QUAL === 'lo' ? 'mid' : QUAL === 'mid' ? 'hi' : 'lo'; try { localStorage.setItem('gelande-3dq', QUAL); } catch (e) { } applyQual(); return; } if (b.dataset.f) { if (b.dataset.f === 'cat') { if (follow && follow.k === 'cat') { goView(0); } else startFollow('cat'); } else { const L = (R.regL || []).filter(q => q.z._t3), at = follow && follow.k === 'reg' ? L.findIndex(q => q.id === follow.id) : -1; if (L.length) startFollow('reg', L[(at + 1) % L.length].id); } return; } follow = null; if (b.dataset.tour) { if (tour) { tour = null; markView(-1); } else { tour = { t: 0, i: 0 }; goView(0); markView('tour'); } return; } tour = null; goView(+b.dataset.v); });
+  bar.innerHTML = VIEWS3.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${i === 1}">${v[0]}</button>`).join('') + '<button type="button" data-ride="" class="fl" title="コースを選んで、自分で滑る">滑る</button><button type="button" data-f="cat" class="fl" aria-pressed="false" title="夜の圧雪車の後ろにつく" hidden>圧雪車を追う</button><button type="button" data-f="reg" class="fl" aria-pressed="false" title="来ている常連のそばで見る。押すたびに次の人へ" hidden>常連を追う</button><button type="button" data-tour="1" aria-pressed="false">巡る</button><button type="button" data-photo="1" title="見た目を写真に残す">写真</button><button type="button" data-q="1" title="押すたびに 最も軽い → 軽い → ふつう → きれい → 最高">画質：' + QUALS[QUAL].n + '</button>';
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) { setQual(QKEYS[(QKEYS.indexOf(QUAL) + 1) % QKEYS.length]); return; } if (b.dataset.ride != null || b.dataset.photo) return; if (b.dataset.f) { if (b.dataset.f === 'cat') { if (follow && follow.k === 'cat') { goView(0); } else startFollow('cat'); } else { const L = (R.regL || []).filter(q => q.z._t3), at = follow && follow.k === 'reg' ? L.findIndex(q => q.id === follow.id) : -1; if (L.length) startFollow('reg', L[(at + 1) % L.length].id); } return; } follow = null; if (b.dataset.tour) { if (tour) { tour = null; markView(-1); } else { tour = { t: 0, i: 0 }; goView(0); markView('tour'); } return; } tour = null; goView(+b.dataset.v); });
   R.cv.parentElement.appendChild(bar); R.viewBar = bar; R.controls.addEventListener('start', () => { if (follow) { follow = null; markView(-1); } camAnim = null; if (tour) { tour = null; markView(-1); } }); }
 function setPick() { R.pick = [R.ground, R.courses, R.lifts, R.village].filter(Boolean); }
 function findUD(o) { while (o) { if (o.userData && (o.userData.fac || o.userData.lift != null || o.userData.course != null)) return o.userData; o = o.parent; } return {}; }
@@ -629,9 +632,14 @@ function buildForest(st) {
   }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
 
-  R.snowLvl = st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1; R.conIMs = []; [[coniferGeo(R.snowLvl, 0), con.filter(t => t[5] === 0), 0], [coniferGeo(R.snowLvl, 1), con.filter(t => t[5] === 1), 1], [coniferGeo(R.snowLvl, 2), con.filter(t => t[5] === 2), 2], [st.summer ? coniferGeo(0, 0) : juhyoGeo(), con.filter(t => t[5] === 3), -3], [broadGeo(bk), st.summer ? br.filter(t => t[8] !== 2) : br.filter(t => !t[8]), -1], [larchGeo(st), br.filter(t => t[8] === 2), -4]].concat(st.summer ? [] : [[broadGeo('birch'), br.filter(t => t[8] === 1), -2]]).forEach(([g, list, vr]) => { const im = new THREE.InstancedMesh(g, mat, Math.max(1, list.length)); im.count = list.length; if (vr >= 0) { im.userData.vr = vr; R.conIMs.push(im); } const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    list.forEach((t, i) => { q.setFromEuler(new THREE.Euler(t[6] || 0, t[4], t[7] || 0, 'YXZ')); s.set(t[3] * (0.85 + (i % 5) * 0.06), t[3] * (0.82 + (i % 7) * 0.07), t[3] * (0.85 + (i % 3) * 0.08)); m.compose(new THREE.Vector3(t[0], t[1], t[2]), q, s); im.setMatrixAt(i, m); }); im.castShadow = true; im.receiveShadow = true; grp.add(im); });
-  outerForest(st, RGf, grp);
+  R.snowLvl = st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1; R.conIMs = []; const items = [], lo = R.snowLvl, mats = list => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), A = new Float32Array(list.length * 16); list.forEach((t, i) => { q.setFromEuler(e.set(t[6] || 0, t[4], t[7] || 0, 'YXZ')); s.set(t[3] * (0.85 + (i % 5) * 0.06), t[3] * (0.82 + (i % 7) * 0.07), t[3] * (0.85 + (i % 3) * 0.08)); m.compose(p.set(t[0], t[1], t[2]), q, s); m.toArray(A, i * 16); }); return A; };
+  const add = (hi, low, list, vr, far) => items.push([hi, low, mats(list), list.length, vr, true, far]);
+  [0, 1, 2].forEach(v => add(coniferGeo(lo, v), coniferLo(lo, v), con.filter(t => t[5] === v), v));
+  { const g = st.summer ? coniferGeo(0, 0) : juhyoGeo(); add(g, st.summer ? coniferLo(0, 0) : thinGeo(g, 0.3, 1.75), con.filter(t => t[5] === 3), -3); }
+  { const g = broadGeo(bk); add(g, thinGeo(g, 0.26, 1.9), st.summer ? br.filter(t => t[8] !== 2) : br.filter(t => !t[8]), -1); }
+  { const g = larchGeo(st), n = (g.index ? g.index.count : g.attributes.position.count) / 3; add(g, n > 90 ? thinGeo(g, 0.4, 1.55) : null, br.filter(t => t[8] === 2), -4); }
+  if (!st.summer) { const g = broadGeo('birch'); add(g, thinGeo(g, 0.26, 1.9), br.filter(t => t[8] === 1), -2); }
+  outerForest(st, RGf, items); lodForest(items, mat, grp);
   R.scene.add(grp);
 }
 // ゲレンデの外側（隣の尾根・山の裏・両わき）にも森を広げる。数が多いので形は簡単にし、影は落とさない
@@ -643,7 +651,7 @@ function outerTreeGeo(kind, st) {
   const base = kind === 'con' ? new THREE.Color(st.summer ? 0x24402a : 0x23352d) : new THREE.Color(st.summer ? (st.autumn > 0.6 ? 0xb5652a : st.autumn > 0 ? 0x8a8a3a : 0x4d7a36) : 0x6e6458), SN = new THREE.Color(0xe9eef3), TR = new THREE.Color(0x4a3a2e);
   for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); c.copy(y < (kind === 'con' ? 1.6 : 2.6) ? TR : base); c.multiplyScalar(0.85 + (y / 12) * 0.3); if (snow && y > 1.6) c.lerp(SN, smooth(0.25, 0.75, n.getY(i)) * (kind === 'con' ? 0.85 : 0.55) * sk); col.set([c.r, c.g, c.b], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; }
-function outerForest(st, RGf, grp) {
+function outerForest(st, RGf, items) {
   const con = [], br = [], lim = RGf.tree + 60; let sd = 91 + (G.terr | 0) * 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let k = 0; k < 160000 && con.length + br.length < 30000; k++) {
     const X = (r() - 0.5) * 3150, Z = -1780 + r() * 1960; if (Math.abs(X) < 1000 && Z > -820) continue;
@@ -656,10 +664,10 @@ function outerForest(st, RGf, grp) {
   const RZ = to3(400, G.BASEY + 32)[1] + 58;
   for (let k = 0; k < 40000 && k < 40000; k++) { const X = (r() < 0.5 ? -1 : 1) * (780 + r() * 800), Z = 200 + r() * 495; if (Math.abs(Z - RZ) < 16) continue; const f = fbm(X * 0.006 + 2, Z * 0.006 + 7, 3), row = Math.abs(((Z + fbm(X * 0.002, 3, 2) * 60) % 120 + 120) % 120 - 60) < 4;
     if (!(f > 0.16 || (row && f > -0.05 && r() < 0.5))) continue; if (r() < 0.55) continue; const y = gH(X, Z); (r() < RGf.decid * 0.7 ? br : con).push([X, y - 0.3, Z, 0.8 + r() * 0.6, r() * 6.28]); if (con.length + br.length > 33000) break; }
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
-  [['con', con], ['br', br]].forEach(([k, list]) => { if (!list.length) return; const im = new THREE.InstancedMesh(outerTreeGeo(k, st), mat, list.length);
-    list.forEach((t, i) => { q.setFromAxisAngle(up, t[4]); sc.set(t[3] * (0.9 + (i % 5) * 0.05), t[3] * (0.85 + (i % 7) * 0.06), t[3] * (0.9 + (i % 3) * 0.06)); m.compose(new THREE.Vector3(t[0], t[1], t[2]), q, sc); im.setMatrixAt(i, m); });
-    im.receiveShadow = true; grp.add(im); }); }
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
+  [['con', con], ['br', br]].forEach(([k, list]) => { if (!list.length) return; const A = new Float32Array(list.length * 16);
+    list.forEach((t, i) => { q.setFromAxisAngle(up, t[4]); sc.set(t[3] * (0.9 + (i % 5) * 0.05), t[3] * (0.85 + (i % 7) * 0.06), t[3] * (0.9 + (i % 3) * 0.06)); m.compose(p.set(t[0], t[1], t[2]), q, sc); m.toArray(A, i * 16); });
+    items.push([outerTreeGeo(k, st), null, A, list.length, -9, false]); }); }
 
 /* ---------- 索道（型式ごとに支柱・駅・搬器を作り分ける） ---------- */
 const LIFT_SIGN = { gondola: 'ゴンドラ のりば', gondola10: 'ゴンドラ のりば', ropeway: 'ロープウェイ のりば' };
@@ -1259,7 +1267,7 @@ function applyEnv(st, now) {
   if (R.courseMat && !st.summer) { if (lightsOn) { R.courseMat.emissive.setHex(0xffe6c0); R.courseMat.emissiveIntensity = 0.16; } else { R.courseMat.emissive.setHex(0x1c2228); R.courseMat.emissiveIntensity = night ? 0.3 : 0.6; } }
   if (night) { R.hemi.intensity = 0.75; R.hemi.color.setHex(0x3a4f88); }
   if (R.poolMat) { R.poolMat.opacity = lightsOn ? 0.75 : 0; R.beamMat.opacity = lightsOn ? 0.035 : 0; } (R.lanterns || []).forEach(m => m.emissiveIntensity = lit ? 4 : 0.2); R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
-  if (R.conIMs && R.snowLvl != null) { const base = st.summer ? 0 : st.sA > 0.25 ? 2 : 1, lv2 = st.summer ? 0 : clamp(base + (snowW ? 1 : 0) - (rain ? 1 : 0), 0, 3); R.conIMs.forEach(im => { const gq = coniferGeo(lv2, im.userData.vr); if (im.geometry !== gq) im.geometry = gq; }); }
+  if (R.conIMs && R.snowLvl != null) { const base = st.summer ? 0 : st.sA > 0.25 ? 2 : 1, lv2 = st.summer ? 0 : clamp(base + (snowW ? 1 : 0) - (rain ? 1 : 0), 0, 3); setConLvl(lv2); }
   if (R.lens) { R.lens.style.opacity = w === 'blizzard' ? '0.9' : snowW ? '0.45' : '0'; R.whiteout.style.opacity = w === 'blizzard' ? '0.55' : snowW ? '0.12' : '0'; }
   if (R.far) R.far.visible = !(snowW || rain); if (R.steam) R.steam.visible = !(snowW || rain) && !night;
   R.flakes.visible = snowW || rain; R.flakes.material.size = rain ? 0.3 : w === 'blizzard' ? 0.9 : 0.7; R.flakes.material.color.setHex(rain ? 0x9fb2c4 : night ? 0xc8d4ff : 0xffffff); R.wind = w === 'blizzard' ? 14 : snowW || rain ? 5 : over ? 3 : 1.2; R.windK = w === 'blizzard' ? 1 : snowW || rain ? 0.6 : over ? 0.4 : 0.15; R.fall = rain ? 40 : w === 'blizzard' ? 12 : 6;
@@ -1268,7 +1276,7 @@ function applyEnv(st, now) {
 /* ---------- 毎フレーム ---------- */
 let sigs = {}, fr = 0, ft = 0;
 function tick(now) {
-  if (!ON) return; requestAnimationFrame(tick); const S = G.S; if (!S || document.hidden) return;
+  if (!ON) return; requestAnimationFrame(tick); const S = G.S; if (!S || document.hidden || R.bench) return; if (fpsCap && now - last < 1000 / fpsCap - 2) return;
   const rawDt = clamp((now - last) / 1000, 0, 0.5), dt = Math.min(rawDt, 0.05); last = now; const st = G.SCN;
   // 状態が変わったところだけ作り直す
   const sSig = [st.summer ? 1 : 0, Math.round((st.autumn || 0) * 4), Math.round((st.sA || 0) * 6), G.terr, (G.S && G.S.loc) || '', (G.S && G.S.exp) | 0].join('|');
@@ -1295,6 +1303,10 @@ function tick(now) {
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
   if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
   if (R.grade) R.grade.uniforms.t.value = (now * 0.001) % 100;
-  stepCam(rawDt); stepNav(rawDt, now); R.controls.update(); keepAbove(); adaptRes(rawDt, now); R.composer.render();
+  trackDay(); if (R.ride) rideStep(rawDt, now); else if (R.photo) photoStep(rawDt, now); else { stepCam(rawDt); stepNav(rawDt, now); padNav(rawDt); R.controls.update(); keepAbove(); } updForest(now); adaptRes(rawDt, now); R.composer.render();
 }
-</script>
+/* 画質の切り替えと、重なりの陰（最高のときだけ読み込む） */
+function setQual(k) { if (!QUALS[k]) return; QUAL = k; try { localStorage.setItem('gelande-3dq', k); } catch (e) { } if (BUILT) applyQual(); }
+let AO = null;
+async function setAO(on) { if (!on) { if (AO) AO.enabled = false; return; } if (AO) { AO.enabled = true; return; } if (R.aoLoad) return; R.aoLoad = true;
+  try { const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js'); const w = R.cv.clientWidth || 800, h = R.cv.clientHeight || 500; AO = new GTAOPass(R.scene, R.camera, w, h); AO.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 4, scale: 1.15, samples: 12, screenSpaceRadius: false }); AO.updatePdMaterial({ rings: 2, samples: 12, radius: 6 }); AO.blendIntensity = 0.85; R.composer.insertPass(AO, 1); AO.enabled = !!QUALS[QUAL].ao; R.ao = AO; } catch (e) { console.warn('3D: 重なりの陰を使えません', e); R.aoLoad = false; } }

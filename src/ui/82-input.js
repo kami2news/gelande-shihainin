@@ -6,7 +6,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
   if (ciOn()) { if (!app.classList.contains('open') || app.classList.contains('item')) ciOpen('menu'); ciHead(); const pn = $('panel'); if (pn) pn.scrollTop = 0; } else if (sheetState() === 'peek') setSheet('half'); }));
 document.addEventListener('click', e => { if (e.target.closest('button, .tabs button')) sfx('tap'); }, true);
 $('menuBtn').addEventListener('click', () => { if (S) showMenu(false); });
-$('startBtn').addEventListener('click', () => { sfx('start'); startSeason(S); renderAll(); save(); setPlaying(true); });
+$('startBtn').addEventListener('click', () => { sfx('start'); startSeason(S); renderAll(); save(); slotAuto(); setPlaying(true); });
 $('playBtn').addEventListener('click', () => setPlaying(!playing));
 $('nextBtn').addEventListener('click', () => { if ((S.phase === 'season' || S.phase === 'green') && !modalOpen()) { playing = false; advance(); renderControls(); } });
 document.querySelectorAll('.play .seg button').forEach(b => b.addEventListener('click', () => { const ns = +b.dataset.speed; if (ns === speed) return; const hv0 = S ? slowHour() : null; acc = acc / STEP[speed] * STEP[ns]; speed = ns; keepHour(hv0); renderControls(); }));

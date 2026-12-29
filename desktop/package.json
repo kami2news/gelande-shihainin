@@ -1,7 +1,7 @@
 {
   "name": "gelande-shihainin",
   "productName": "ゲレンデ支配人",
-  "version": "1.0.0",
+  "version": "2.0.0-alpha.3",
   "description": "スキー場経営シミュレーション ゲレンデ支配人（PC 版）",
   "author": "神谷彩月",
   "license": "UNLICENSED",
@@ -15,8 +15,8 @@
     "dist:linux": "npm run game && electron-builder --linux dir"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "jp.kami2news.gelande",
