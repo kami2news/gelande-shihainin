@@ -35,7 +35,7 @@ async function start() {
 // v75 3D の形がそろってから 2D と入れ替える（作っている途中の山を見せない）
 // v75 画質：軽い（解像度 1・影なし・光のにじみなし）／ふつう（1.5・影 2048）／きれい（2・影 4096）
 // PC 版の強化：森を細かく描く距離（lod）・ふちの滑らかさ（aa）・ものの重なりの陰（ao）を足して 5 段に
-const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 90, aa: 0 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 170, aa: 0 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 300, aa: 0 }, hi: { n: 'きれい', pr: 2, sh: 4096, bloom: true, lod: 480, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 800, aa: 4, ao: true } };
+const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 90, aa: 0 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 170, aa: 0 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 300, aa: 0 }, hi: { n: 'きれい', pr: 1.75, sh: 4096, bloom: true, lod: 480, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 560, aa: 4, ao: true } };
 const QKEYS = Object.keys(QUALS);
 let QUAL = 'mid'; try { const q = localStorage.getItem('gelande-3dq'); if (QUALS[q]) QUAL = q; } catch (e) { }
 function applyQual() {
@@ -43,7 +43,10 @@ function applyQual() {
   R.prMax = Math.min(window.devicePixelRatio || 1, Q.pr); if (R.pr > R.prMax) { R.pr = R.prMax; R.renderer.setPixelRatio(R.pr); R.composer.setPixelRatio(R.pr); }
   if (R.sun) { R.sun.castShadow = Q.sh > 0; if (Q.sh && R.sun.shadow.mapSize.x !== Q.sh) { R.sun.shadow.mapSize.set(Q.sh, Q.sh); if (R.sun.shadow.map) { R.sun.shadow.map.dispose(); R.sun.shadow.map = null; } } }
   if (R.bloom) R.bloom.enabled = Q.bloom;
-  [R.composer.renderTarget1, R.composer.renderTarget2].forEach(rt => { if (rt.samples !== Q.aa) { rt.samples = Q.aa; rt.dispose(); } }); setAO(!!Q.ao); if (R.lod) R.lod.pos.x = 1e9;
+  { // 輪郭をなめらかにする処理は、情景を描く 1 枚だけにかける。細かい画面（Retina など）では、もともと輪郭が目立たないので減らす
+    const aa = R.prMax >= 1.5 ? (QUAL === 'ult' ? 2 : 0) : Q.aa, C = R.composer; if (!C.fixed) { C.fixed = true; const f = C.render.bind(C); C.render = d => { C.readBuffer = C.renderTarget2; C.writeBuffer = C.renderTarget1; f(d); }; }
+    if (C.renderTarget2.samples !== aa) { C.renderTarget2.samples = aa; C.renderTarget2.dispose(); } if (C.renderTarget1.samples) { C.renderTarget1.samples = 0; C.renderTarget1.dispose(); }
+  } setAO(!!Q.ao); if (R.lod) R.lod.pos.x = 1e9;
   const b = R.viewBar && R.viewBar.querySelector('[data-q]'); if (b) b.textContent = '画質：' + Q.n;
   resize();
 }
@@ -299,8 +302,8 @@ function stepNav(dt, now) {
   if (Math.abs(NAV.zv) > 1e-4 && NAV.P) { const step = NAV.zv * (1 - Math.exp(-dt * 10)); NAV.zv -= step; const ctd = cam.distanceTo(tg), k = clamp(Math.exp(-step), 12 / ctd, 2800 / ctd);
     cam.sub(NAV.P).multiplyScalar(k).add(NAV.P); tg.sub(NAV.P).multiplyScalar(k).add(NAV.P); } else NAV.zv = 0;
   // キー操作
-  if (NAV.keys.size) { const fw = tg.clone().sub(cam); fw.y = 0; fw.normalize(); const rt = new THREE.Vector3(-fw.z, 0, fw.x), v = clamp(cam.distanceTo(tg), 60, 3000) * 0.85 * dt, mv = new THREE.Vector3(), has = k => NAV.keys.has(k);
-    if (has('f')) mv.add(fw); if (has('b')) mv.sub(fw); if (has('r')) mv.add(rt); if (has('l')) mv.sub(rt); if (mv.lengthSq()) { mv.setLength(v); cam.add(mv); tg.add(mv); NAV.pan = now + 600; }
+  if (NAV.keys.size) { const fw = tg.clone().sub(cam); fw.y = 0; fw.normalize(); const rt = new THREE.Vector3(-fw.z, 0, fw.x), v = clamp(cam.distanceTo(tg), 60, 1400) * 0.55 * Math.min(dt, 0.06), mv = new THREE.Vector3(), has = k => NAV.keys.has(k);
+    if (has('f')) mv.add(fw); if (has('b')) mv.sub(fw); if (has('r')) mv.add(rt); if (has('l')) mv.sub(rt); if (mv.lengthSq()) { mv.setLength(v); mv.x = clamp(tg.x + mv.x, -900, 900) - tg.x; mv.z = clamp(tg.z + mv.z, -620, 620) - tg.z; cam.add(mv); tg.add(mv); NAV.pan = now + 600; }
     const ra = (has('rr') ? 1 : 0) - (has('rl') ? 1 : 0); if (ra) { const o = cam.clone().sub(tg).applyAxisAngle(new THREE.Vector3(0, 1, 0), ra * 1.1 * dt); cam.copy(tg).add(o); }
     const zk = (has('zi') ? 1 : 0) - (has('zo') ? 1 : 0); if (zk) { NAV.P = tg.clone(); NAV.zv = clamp(NAV.zv + zk * 3.2 * dt, -1.5, 1.5); } }
   // 移動中は注視点の高さを地形に合わせる（カメラも同じだけ動かす）
@@ -1309,4 +1312,9 @@ function tick(now) {
 function setQual(k) { if (!QUALS[k]) return; QUAL = k; try { localStorage.setItem('gelande-3dq', k); } catch (e) { } if (BUILT) applyQual(); }
 let AO = null;
 async function setAO(on) { if (!on) { if (AO) AO.enabled = false; return; } if (AO) { AO.enabled = true; return; } if (R.aoLoad) return; R.aoLoad = true;
-  try { const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js'); const w = R.cv.clientWidth || 800, h = R.cv.clientHeight || 500; AO = new GTAOPass(R.scene, R.camera, w, h); AO.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 4, scale: 1.15, samples: 12, screenSpaceRadius: false }); AO.updatePdMaterial({ rings: 2, samples: 12, radius: 6 }); AO.blendIntensity = 0.85; R.composer.insertPass(AO, 1); AO.enabled = !!QUALS[QUAL].ao; R.ao = AO; } catch (e) { console.warn('3D: 重なりの陰を使えません', e); R.aoLoad = false; } }
+  try { const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js'); const w = R.cv.clientWidth || 800, h = R.cv.clientHeight || 500; AO = new GTAOPass(R.scene, R.camera, w, h); { const f = AO.setSize.bind(AO); AO.setSize = (a, b) => f(Math.max(64, Math.round(a / 2)), Math.max(64, Math.round(b / 2))); }   // 陰は半分の細かさで十分
+    { // 陰を計算するのは近くの固いものだけ。雲・雪・光など透けるものと、遠くの山・遠くの木は外す
+      const C = new Map(); AO.overrideVisibility = () => { C.clear(); const hide = o => { if (!C.has(o)) { C.set(o, o.visible); o.visible = false; } }; if (R.far) hide(R.far); if (R.lod) R.lod.sets.forEach(s => { if (s.lo && s.hi) hide(s.lo); else if (s.lo && !s.hi) hide(s.lo); if (s.cs) hide(s.cs); });
+        R.scene.traverseVisible(o => { if (o.isPoints || o.isLine || o.isSprite || (o.isMesh && [].concat(o.material).some(m => m.transparent || m.depthWrite === false || m.side === THREE.BackSide))) { if (o.children.length) return; C.set(o, true); } }); C.forEach((v, o) => { o.visible = false; }); };
+      AO.restoreVisibility = () => { C.forEach((v, o) => { o.visible = v; }); C.clear(); }; }
+    AO.updateGtaoMaterial({ radius: 6, distanceExponent: 1.4, thickness: 4, scale: 1.15, samples: 8, screenSpaceRadius: false }); AO.updatePdMaterial({ rings: 2, samples: 8, radius: 4 }); AO.blendIntensity = 0.85; R.composer.insertPass(AO, 1); AO.enabled = !!QUALS[QUAL].ao; R.ao = AO; } catch (e) { console.warn('3D: 重なりの陰を使えません', e); R.aoLoad = false; } }

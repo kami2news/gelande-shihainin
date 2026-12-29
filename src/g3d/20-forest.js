@@ -10,7 +10,8 @@ function thinGeo(g, keep, grow) {   // 枝のように細い形は、面を間�
 function coniferLo(lvl, vr) {   // 針葉樹の遠景：段の数・色・雪の付き方は近景と同じ、1 段 6 面
   const key = lvl * 10 + vr; R.conLo = R.conLo || {}; if (R.conLo[key]) return R.conLo[key]; const V = CONV[vr], parts = [], G1 = new THREE.Color(V[0]), G0 = new THREE.Color(V[1]), SN = new THREE.Color(0xeef4f9), cc = new THREE.Color();
   [[3.6, 4.6, 1.8], [2.9, 4.0, 4.4], [2.2, 3.6, 6.8], [1.1, 5.0, 9.2]].forEach(([r, h, y], ti) => { const g = new THREE.ConeGeometry(r * V[2] * (0.88 + ((ti * 37 + vr * 11) % 7) * 0.04), h * V[3], 6, 1, true).rotateY(ti * 0.5).toNonIndexed(); h *= V[3]; y *= V[3]; g.translate(0, y + h / 2, 0); const p = g.attributes.position, col = new Float32Array(p.count * 3);
-    for (let f = 0; f < p.count; f++) { const cy = (p.getY(f) - y) / h, ang = Math.atan2(p.getZ(f), p.getX(f)), top = cy > 0.5 ? 0.92 : 0.14, wave = Math.sin(ang * 3 + ti * 1.7) * 0.5 + 0.5, amt = lvl === 0 ? 0 : clamp([0, 0.32, 0.6, 0.85][lvl] * (0.35 + top * 0.9) * (0.55 + wave * 0.6) + (cy > 0.9 ? 0.25 : 0), 0, 1); cc.copy(G0).lerp(G1, cy > 0.5 ? 0.8 : 0.2).lerp(SN, smooth(0.3, 0.8, amt) * 0.9); col.set([cc.r, cc.g, cc.b], f * 3); }
+    for (let f = 0; f < p.count; f++) { const cy = (p.getY(f) - y) / h, ang = Math.atan2(p.getZ(f), p.getX(f)), top = cy > 0.5 ? 0.92 : 0.14, wave = Math.sin(ang * 3 + ti * 1.7) * 0.5 + 0.5, amt = lvl === 0 ? 0 : clamp([0, 0.32, 0.6, 0.85][lvl] * (0.35 + top * 0.9) * (0.55 + wave * 0.6) + (cy > 0.9 ? 0.25 : 0), 0, 1); cc.copy(G0).lerp(G1, cy > 0.5 ? 0.8 : 0.2).lerp(SN, smooth(0.3, 0.8, amt) * 0.62); if (cy <= 0.5) cc.multiplyScalar(0.5);   // 近い木は枝の下が暗く見える。その分を裾の色で合わせる
+      col.set([cc.r, cc.g, cc.b], f * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); parts.push(g); });
   const o = mergeGeometries(parts); o.userData.keep = true; return (R.conLo[key] = o);
 }
