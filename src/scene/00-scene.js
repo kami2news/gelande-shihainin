@@ -20,7 +20,7 @@ const SCN = {};
 const FXPOS = { lodge: 400, restaurant: 310, rental: 500, shop: 580, onsen: 660, school: 716, groomer: 758, parking: 140, lights: 270, snowgun: 60 };
 const XC = [];
 function pathOf(i) {
-  if (i < 5) return courseOf(S, i).pts;
+  if (i < 5 || (S.courses && S.courses[i])) return courseOf(S, i).pts;
   const b = courseOf(S, 0).pts, e = XC[i]; if (e && e.b === b && e.pad === PAD) return e.p;
   const j = i - 5, left = j % 2 === 0, idx = Math.floor(j / 2), m = Math.max(1, Math.ceil((visC() - 5 - (left ? 0 : 1)) / 2));
   const reach = (left ? 100 : 160) + PAD, tx = left ? 100 - (idx + 0.5) * reach / m : 640 + (idx + 0.5) * reach / m, dir = left ? -1 : 1;
@@ -28,7 +28,7 @@ function pathOf(i) {
   for (let k = 0; k <= 40; k++) { const t = k / 40; p.push([tx + (bx - tx) * t + Math.sin(t * Math.PI * 2.4 + ph) * amp * Math.sin(Math.PI * Math.min(1, t * 1.15)), yT + (yB - yT) * t]); }
   XC[i] = { b, p, pad: PAD }; return p;
 }
-const gradeOf = i => i < 5 ? courseOf(S, i).g : ['g', 'r', 'k'][i % 3];
+const gradeOf = i => i < 5 || (S.courses && S.courses[i]) ? courseOf(S, i).g : ['g', 'r', 'k'][i % 3];
 const visC = () => Math.max(1, Math.min(20, COURSE_N[lvOf(S, 'course')] || lvOf(S, 'course')));
 function posOn(p, t) { const f = clamp(t, 0, 0.9999) * (p.length - 1), i = Math.floor(f), k = f - i; return [p[i][0] + (p[i + 1][0] - p[i][0]) * k, p[i][1] + (p[i + 1][1] - p[i][1]) * k]; }
 // v90 2 本目の場所をコース 2（左へ下る中級）の横に。前は右の林の中で、下にコースがなかった（3 本目と入れ替え）

@@ -41,14 +41,14 @@ function applyTerrain(seed) {
   TERR.seed = seed; TERR.dx = dx; TERR.dirty = true; rebuildDefPaths(); return TERR;
 }
 function courseOf(s, i) { return (s.courses && s.courses[i]) || { pts: DEF_PATHS[i % 5], g: DEF_COURSES[i % 5].g, def: true }; }
-function courseGrades(s) { const o = { g: 0, r: 0, k: 0 }; for (let i = 0; i < Math.min(5, lvOf(s, 'course')); i++) o[courseOf(s, i).g]++; return o; }
+function courseGrades(s) { const o = { g: 0, r: 0, k: 0 }; const n = nCourses(s); for (let i = 0; i < n; i++) if (i < 5 || (s.courses && s.courses[i])) o[courseOf(s, i).g]++; return o; }
 function resamplePts(pts, n) {
   const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = d[d.length - 1], out = []; if (L <= 0) return pts.slice();
   for (let k = 0; k <= n; k++) { const t = L * k / n; let i = 1; while (i < d.length - 1 && d[i] < t) i++; const a = pts[i - 1], b = pts[i], u = d[i] > d[i - 1] ? (t - d[i - 1]) / (d[i] - d[i - 1]) : 0; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
   return out;
 }
-function evalCourse(s, raw) {
+function evalCourse(s, raw, skip) {
   const why = []; if (!raw || raw.length < 2) return { ok: false, why: ['指でなぞってコースを描いてください'] };
   let pts = raw.slice(); if (pts[0][1] > pts[pts.length - 1][1] + 20) pts.reverse();
   { const cut = []; for (const q of pts) { if (q[1] >= GROUND - 1) { cut.push([q[0], GROUND - 1]); break; } cut.push(q); } pts = cut; }
@@ -62,19 +62,19 @@ function evalCourse(s, raw) {
   if (pts.some(q => q[1] < ridgeY(q[0]) + 4 || q[0] < 6 || q[0] > 794)) why.push('山の外（空）にはみ出しています');
   if (len < 70) why.push('コースが短すぎます（もう少し長くなぞってください）');
   if (up > pts.length * 0.22) why.push('登り坂が多すぎます。上から下へなぞってください');
-  const n = Math.min(5, lvOf(s, 'course'));
-  for (let i = 0; i < n; i++) { const o = courseOf(s, i).pts; let near = 0; pts.forEach(q => { if (o.some(r => Math.abs(r[0] - q[0]) < 9 && Math.abs(r[1] - q[1]) < 9)) near++; }); if (near > pts.length * 0.6) { why.push('既存のコースとほぼ重なっています'); break; } }
+  const n = nCourses(s);
+  for (let i = 0; i < n; i++) { if (i === skip || (i >= 5 && !(s.courses && s.courses[i]))) continue; const o = courseOf(s, i).pts; let near = 0; pts.forEach(q => { if (o.some(r => Math.abs(r[0] - q[0]) < 9 && Math.abs(r[1] - q[1]) < 9)) near++; }); if (near > pts.length * 0.6) { why.push('既存のコースとほぼ重なっています'); break; } }
   const m = (drop / Math.max(1, len)) * (chord / Math.max(1, len)) * 1.15, g = m >= 0.78 ? 'k' : m >= 0.55 ? 'r' : 'g';
-  const note = courseLinks(s, pts);
-  return { ok: why.length === 0, why, pts, g, len: Math.round(len), m, note };
+  const note = courseLinks(s, pts, skip);
+  return { ok: why.length === 0, why, pts, g, len: Math.round(len), m, note, tr: trailOf(s, pts) };
 }
 // コースの上り口・下り口がリフトや他のコースとつながっているか（つながらなくても作れるが、知らせる）
-function courseLinks(s, pts) {
-  const a = pts[0], b = pts[pts.length - 1], L = Math.min(s.lifts.length, LSLOT.length), n = Math.min(5, lvOf(s, 'course')), out = [];
+function courseLinks(s, pts, skip) {
+  const a = pts[0], b = pts[pts.length - 1], L = typeof LSLOT === 'undefined' ? 0 : Math.min(s.lifts.length, LSLOT.length), n = nCourses(s), out = [], has = i => i !== skip && (i < 5 || (s.courses && s.courses[i]));
   let upOK = false; for (let i = 0; i < L; i++) { const l = liftSlotOf(s, i); if (Math.hypot(l.x1 - a[0], l.y1 - a[1]) < 45) upOK = true; }
-  for (let i = 0; i < n; i++) { const p = courseOf(s, i).pts; if (p.some(q => Math.hypot(q[0] - a[0], q[1] - a[1]) < 14)) upOK = true; }
+  for (let i = 0; i < n; i++) { if (!has(i)) continue; const p = courseOf(s, i).pts; if (p.some(q => Math.hypot(q[0] - a[0], q[1] - a[1]) < 14)) upOK = true; }
   if (!upOK) out.push('上り口の近くにリフトの降り場がありません（あとからリフトを引けます）');
-  if (b[1] < GROUND - 8) { let dnOK = false; for (let i = 0; i < L; i++) { const l = liftSlotOf(s, i); if (Math.hypot(l.x0 - b[0], l.y0 - b[1]) < 45) dnOK = true; } for (let i = 0; i < n; i++) { const p = courseOf(s, i).pts; if (p.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < 14)) dnOK = true; } if (!dnOK) out.push('中腹で終わります。下り口の近くにリフトの乗り場か別のコースを用意してください'); }
+  if (b[1] < GROUND - 8) { let dnOK = false; for (let i = 0; i < L; i++) { const l = liftSlotOf(s, i); if (Math.hypot(l.x0 - b[0], l.y0 - b[1]) < 45) dnOK = true; } for (let i = 0; i < n; i++) { if (!has(i)) continue; const p = courseOf(s, i).pts; if (p.some(q => Math.hypot(q[0] - b[0], q[1] - b[1]) < 14)) dnOK = true; } if (!dnOK) out.push('中腹で終わります。下り口の近くにリフトの乗り場か別のコースを用意してください'); }
   return out;
 }
 // 索道の線を評価（下の乗り場→上の降り場）
@@ -134,11 +134,11 @@ function buildCourse(s, raw) {
   ensureMgmt(s); const l = lvOf(s, 'course'), F = FAC.course;
   if (l >= fmax(s, 'course')) return { ok: false, msg: `この山のコースは最大です（${CRS_N[fmax(s, 'course')]} 本）` };
   if (workOf(s, 'course', 'course')) return { ok: false, msg: 'コースを工事中です' };
-  const c = F.cost[l]; if (s.money < c) return { ok: false, msg: '資金が足りません' };
-  let drawn = null;
-  if (raw && l < 5) { const ev = evalCourse(s, raw); if (!ev.ok) return { ok: false, msg: ev.why[0] }; drawn = { pts: ev.pts, g: ev.g, len: ev.len }; }
+  let c = F.cost[l], drawn = null; const at = nCourses(s);
+  if (raw) { const ev = evalCourse(s, raw); if (!ev.ok) return { ok: false, msg: ev.why[0] }; drawn = { pts: ev.pts, g: ev.g, len: ev.len, tr: ev.tr }; c = Math.round(c * trCostF(ev.tr)); }
+  if (s.money < c) return { ok: false, msg: '資金が足りません' };
   s.money -= c; s.stats.capex += c; const rk = applyRisk(s, c);
-  if (l < 5) { if (!s.courses) s.courses = []; if (drawn) s.courses[l] = drawn; else delete s.courses[l]; }
+  if (!s.courses) s.courses = []; if (l < 5) { if (drawn) s.courses[l] = drawn; else delete s.courses[l]; } else if (drawn) s.courses[at] = drawn;   // 6 段目からは一度に何本か増える。描いた線は最初の 1 本に使い、残りはあとから場所を決められる
   const g = drawn ? drawn.g : (l < 5 ? DEF_COURSES[l].g : null);
   const rt = rk.extra ? `（工事費 +${rk.pct}%超過）` : '';
   if (offSeason(s)) { s.lv.course = l + 1; log(s, `コースを増設${g ? '（' + GN[g] + '）' : ''}（${nf(c)} 万円）。`, 'build'); return { ok: true, msg: `コースを増設しました${g ? '（' + GN[g] + '）' : ''}${rt}` }; }
@@ -172,9 +172,9 @@ function courseNeed(s, i) { const d = cdevOf(s, i); return d.pipe && lvOf(s, 'sn
 const GR_M = [0, 1, 2, 3, 4, 5, 6, 8, 10], GR_HA = 8;
 function groomNeedHa(s, openOnly) { const n = nCourses(s); let a = 0; for (let i = 0; i < n; i++) { const d = cdevOf(s, i); if (d.f === 'powder') continue; if (openOnly && !courseOpen(s, i)) continue; a += courseLenM(s, i) * 40 / 10000; } return a; }
 function groomCov(s, openOnly) { const m = GR_M[lvOf(s, 'groomer')] || 0; if (!m) return 0; const need = groomNeedHa(s, openOnly); return need > 0 ? Math.min(1, m * GR_HA / need) : 1; }
-function courseOpen(s, i) { return s.depth >= courseNeed(s, i); }
+function courseOpen(s, i) { return s.depth * trK(s, i) >= courseNeed(s, i) && !trShut(s, i); }
 // コースの長さ（m）：画面の 1 単位をおよそ 3 m とみる（標準のコースで 700〜800 m）
-function courseLenM(s, i) { if (i >= 5) return 750; const c = courseOf(s, i); let L = c.len; if (!L) { L = 0; const p = c.pts; for (let k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); } return Math.round(L * 3 / 10) * 10; }
+function courseLenM(s, i) { const t = crsTr(s, i); if (t) return t.len; if (i >= 5) return 750; const c = courseOf(s, i); let L = c.len; if (!L) { L = 0; const p = c.pts; for (let k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); } return Math.round(L * 3 / 10) * 10; }
 function courseWidthM(s, i) { const d = cdevOf(s, i); return d.f === 'fam' ? 50 : courseOf(s, i).g === 'k' ? 30 : 40; }
 function gradeCost(s, i) { return Math.max(300, Math.round(courseLenM(s, i) * courseWidthM(s, i) / 10000 * 500 / 10) * 10); }
 function pipeCost(s, i) { return Math.round(courseLenM(s, i) * 1.2 / 10) * 10; }
@@ -205,7 +205,7 @@ function removeCourse(s, i) {
   if (i < 0 || i >= Math.min(5, n)) return { ok: false, msg: '見つかりません' };
   const back = Math.round(FAC.course.cost[n - 1] * 0.4);
   const arr = []; for (let k = 0; k < 5; k++) arr.push(courseOf(s, k)); arr.splice(i, 1); while (arr.length < 5) { const k = arr.length; arr.push({ pts: DEF_PATHS[k], g: DEF_COURSES[k].g, def: true }); }
-  s.courses = arr.map(c => (c.def ? null : c));
+  { const rest = (s.courses || []).slice(5); s.courses = arr.map(c => (c.def ? null : c)).concat(rest); } if (s.cnm) { const m = {}; Object.keys(s.cnm).forEach(k => { if (+k !== i) m[+k > i ? +k - 1 : +k] = s.cnm[k]; }); s.cnm = m; } if (s.homo) { const m = {}; Object.keys(s.homo).forEach(k => { if (+k !== i) m[+k > i ? +k - 1 : +k] = s.homo[k]; }); s.homo = m; }
   if (s.cdev) s.cdev.splice(i, 1);
   s.lv.course = n - 1; s.money += back; log(s, `コースを 1 本閉鎖（払戻 ${nf(back)} 万円）。`, 'build');
   return { ok: true, msg: `コースを閉鎖しました（払戻 ${nf(back)} 万円）` };

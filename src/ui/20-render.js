@@ -187,7 +187,7 @@ function buildOps() {
 const SEEN = {};   // はじめてガイドで開いた画面
 function guideCard() {
   const el = $('guide'); if (!el) return;
-  if (S.season > 1 || S.phase !== 'pre') { el.hidden = true; return; }
+  if (S.season > 1 || S.phase !== 'pre' || FT.on) { el.hidden = true; return; }
   const steps = [['料金とリフトの輸送力を確認する', '営業で値段を動かすと、来場・利益・満足度の線の上で点が動きます', S.cfg.price !== CFG_DEF.price[2] || SEEN.biz, 'biz'], ['資金の範囲で施設を 1つ増強する', '札の数字は「1 段足したら」の見立て。回収の早い順にも並べられます', S.stats.capex > 0 || (S.works || []).length > 0, 'fac'], ['レンタルの在庫を揃える', '品切れは、来た客をそのまま逃がします', SEEN.rent || RENT_ITEMS.some(it => S.rental.stock[it.id] !== defaultRental().stock[it.id]), 'rent'], ['研究・スポンサーを見る', '開発ポイントの使い道は、経営の「研究」の図で', SEEN.mgmt || S.rp !== 3 || S.spons.length > 0 || Object.keys(S.tech).length > 0, 'mgmt'], ['天気図に目を通す', '雪の夜の仕込みは、ここから始まります', SEEN.sky, 'sky'], ['12/1の開幕ボタンを押す', '', false, '']];
   el.hidden = false; const nx = steps.findIndex(x => !x[2]);
   setHTML(el, `<b>はじめてガイド</b><ol class="gds">` + steps.map((x, i) => `<li class="${x[2] ? 'ok' : i === nx ? 'nx' : ''}"><i class="num">${x[2] ? '' : i + 1}</i><div><b>${x[0]}</b>${x[1] && i === nx ? `<small>${x[1]}</small>` : ''}</div>${x[3] && !x[2] ? `<button class="btn small" type="button" data-gd="${x[3]}">開く</button>` : ''}</li>`).join('') + `</ol><div class="gdl"><b>開幕したら、1 日はこの繰り返し</b><ol><li><b>夕方</b>天気図を読み、あすまでに積もる雪を当てる</li><li><b>夜</b>圧雪の時刻と、残すコースを決める</li><li><b>翌朝</b>答え合わせ。雪質が客足と評判に出る</li></ol></div><p class="hint">天気予報を見て、雪が足りなければ造雪機、混みそうなら索道を足すのが基本です。</p>`);
@@ -198,11 +198,11 @@ function tutDone() { try { return localStorage.getItem('gelande-tutdone') === '1
 function todoItems() {
   const out = [], sm = S.phase === 'green' || S.phase === 'gend', ses = S.phase === 'season' || S.phase === 'pre';
   const f0 = S.forecast[0], f1 = S.forecast[1];
-  if (S.season === 1 && S.phase === 'season' && S.day < 7 && !tutDone()) {
+  if (S.season === 1 && S.phase === 'season' && S.day < 7 && !tutDone() && !FT.on) {
     const g = [['開幕しました。1 日ずつ自動で進みます。止めたいときは「一時停止」を押してください。'], ['夕方になったら天気図を。あすの雪を読んで圧雪の時刻を決めると、翌朝の雪質が変わります。', '空へ', 'tab:sky'], ['きのうの段取りの答え合わせが届いています。良かった時刻と、その理由が残ります。', '空へ', 'tab:sky'], ['行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '索道へ', 'tab:lift'], ['赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。', '記録へ', 'tab:log'], ['打った手の効き目が出始めています。「打った手」で、しなかった場合との差を見られます。', '記録へ', 'tab:log'], ['顔なじみの客が来ています。好みに合う山にすると、年をまたいで通ってくれます。', '記録へ', 'tab:log']][S.day];
     if (g) out.push({ t: 'ガイド：' + g[0], b: g[1] || '', a: g[2] || '' });
   }
-  if (S.season === 1 && S.phase === 'season' && S.day >= 7) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
+  if (S.season === 1 && S.phase === 'season' && S.day >= 7 && !S.demo) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
   if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録タブで士気を確認できます）。', b: '記録へ', a: 'tab:log' });
   if (!sm && f0) {
     const hasGun = S.lv.snowgun > 0, d0 = dateOf(S, S.day), tag = dayInfo(d0).tag;

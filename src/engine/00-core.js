@@ -792,7 +792,7 @@ function simulateDay(s) {
   const dScore = s.depth < 20 ? 0 : s.depth < 60 ? (s.depth - 20) / 40 * 18 : 18 + Math.min(1, (s.depth - 60) / 140) * 8;
   const cds = cdevStats(s), open = cds.open > 0;  // v66：コースごとに開けられる積雪が違う。1 本も開けなければ休業
   // 切り開きだけのコースはでこぼこで雪質が落ちる。非圧雪のコースは新雪の日は上がり、ふだんは下がる
-  const cdQ = cds.open ? -10 * cds.rough / cds.open + (s.fresh ? 4 : -2) * cds.f.powder / cds.open : 0;
+  const cdQ = cds.open ? -10 * cds.rough / cds.open + (s.fresh ? 4 : -2) * cds.f.powder / cds.open + trailQ(s, temp, w, snowfall) : 0;
   const Q = clamp(20 + gq + dScore + 12 * s.fresh - (temp > 0 ? temp * 3 : 0) + cdQ + NR.q, 0, 100);
 
   // 索道の故障

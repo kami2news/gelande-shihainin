@@ -60,7 +60,7 @@ function renderBoard() {
   if (n) {
     h += `<div class="bcol"><span></span><span>コース</span><span>雪面</span><span>状況</span></div>`;
     for (let i = 0; i < n; i++) { const c = courseOf(S, i), d = cdevOf(S, i), op = courseOpen(S, i), sf = !op ? `${courseNeed(S, i)} cm で開く` : d.st < 1 ? '切り開き' : d.f ? CFEAT[d.f].n : S.lv.groomer > 0 ? '圧雪' : '非圧雪';
-      h += `<div class="brow"><span class="cg ${c.g}" aria-label="${GRADE_N[c.g]}"></span><span class="bn">コース ${i + 1}<small>${GRADE_N[c.g]}</small></span><span class="bsf">${sf}</span><span class="bst ${op && S.phase === 'season' ? 'run' : 'stop'}"><i aria-hidden="true"></i>${op ? '滑走可' : '閉鎖'}</span></div>`; }
+      h += `<div class="brow"><span class="cg ${c.g}" aria-label="${GRADE_N[c.g]}"></span><span class="bn">${esc(crsNm(S, i))}<small>${GRADE_N[c.g]}</small></span><span class="bsf">${sf}</span><span class="bst ${op && S.phase === 'season' ? 'run' : 'stop'}"><i aria-hidden="true"></i>${op ? '滑走可' : '閉鎖'}</span></div>`; }
   }
   setHTML(el, h);
   const ct = clockText(); $('brdUpd').textContent = ct ? ct + ' 更新' : '';
@@ -68,7 +68,8 @@ function renderBoard() {
 function decideItems() {
   const out = [];
   if (decoOffer(S)) out.push({ tag: '営業', tc: 'acc', title: 'クリスマスと年末年始の催し', body: `ベースにイルミネーションとツリーを飾り、大みそかは年越しナイターとカウントダウン花火、元日は初滑りの振る舞い。12/15〜25 は客足 +3〜8 %・満足度 +2、大みそかのナイター客 1.8 倍（12/19 まで用意できます）。`, b: `用意する（${DECO_COST} 万円）`, a: 'deco:1', dis: S.money < DECO_COST });
-  { const k = skyKeyNight() && S.phase === 'season' ? skyOf(S, 0) : null; if (k) out.push({ tag: '今夜', tc: 'acc', title: `${SKYT[k.t].n}。今夜の段取りを決める`, body: `あすは${WX[k.w].n}の予報です。天気図からいつ降るかを読んで、圧雪の時刻を決めましょう。いまは「${S.np.g === 'crew' ? '担当に任せる' : SHIFT[S.np.g].n}」です。`, b: '天気図を読む', a: 'tab:sky', pri: true }); }
+  raceDecide(out);
+  { const k = skyKeyNight() && S.phase === 'season' && raceIn(S) !== 0 ? skyOf(S, 0) : null; if (k) out.push({ tag: '今夜', tc: 'acc', title: `${SKYT[k.t].n}。今夜の段取りを決める`, body: `あすは${WX[k.w].n}の予報です。天気図からいつ降るかを読んで、圧雪の時刻を決めましょう。いまは「${S.np.g === 'crew' ? '担当に任せる' : SHIFT[S.np.g].n}」です。`, b: '天気図を読む', a: 'tab:sky', pri: true }); }
   // v96 故障の兆し
   S.lifts.filter(l => l.sign && !l.cons).forEach(l => { const x = signFix(S, l); if (!x) return;
     out.push({ tag: '設備', tc: 'warn', title: `${liftName(S, l)}：${x.F.sg}`, body: `このままだと数日のうちに「${x.F.n}」で止まるおそれ。止まると修理の日数と費用が 3 割ほど増えます（4 回に 1 回は何も起きません）。前もって替えれば${x.days ? ` ${x.days} 日運休` : '夜間の作業で運休なし'}です。`, b: `部品を替える（${nf(x.c)} 万円）`, a: 'sign:' + l.id, dis: S.money < x.c, pri: true }); });

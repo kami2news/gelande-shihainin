@@ -70,7 +70,7 @@ function locCardHTML(s) {
 // v79 大会・イベント誘致（営業の「施策」に出す）
 function tournHTML() {
   const ses = S.phase === 'season'; let h = '';
-  h += `<h3 class="h">大会・イベント誘致</h3><div class="stack">` + TOURNS.map(t => {
+  h += raceHTML() + `<h3 class="h">そのほかの催しの誘致</h3><div class="stack">` + TOURNS.map(t => {
     const done = S.tourn[t.id] === S.season, miss = tournMiss(S, t);
     return `<div class="card mg"><div class="mg-h"><b>${t.name}</b><span class="num muted">${nf(t.cost)} 万円</span></div><div class="spec">${t.desc}</div>
       <button class="btn small primary" type="button" data-mg="tourn:${t.id}" ${!ses || done || miss.length || S.money < t.cost ? 'disabled' : ''}>${done ? '今季開催済み' : miss.length ? '条件：' + miss.join('・') : !ses ? '開幕後に開催' : S.money < t.cost ? '資金不足' : '開催する'}</button></div>`;

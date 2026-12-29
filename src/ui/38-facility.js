@@ -34,7 +34,7 @@ function updateFac() {
     const b = q('buy'), wk = workOf(S, id === 'course' ? 'course' : 'fac', id === 'course' ? 'course' : id), alt = q('alt'); if (alt) alt.hidden = l >= 5 || !!wk;
     if (id === 'course') { if (l < 5) { b.removeAttribute('data-build'); b.dataset.draw = '1'; } else { b.dataset.build = 'course'; delete b.dataset.draw; } }
     if (l >= mx) { b.disabled = true; setHTML(b, '最大'); } else if (wk) { b.disabled = true; setHTML(b, `工事中<small>あと${Math.max(1, wk.days)} 日</small>`); }
-    else { const c = F.cost[l], sh = Math.ceil(c - S.money); b.disabled = S.money < c; setHTML(b, sh > 0 ? `資金があと ${nf(sh)} 万円足りません<small>${nf(c)} 万円</small>` : id === 'course' && l < 5 ? `描いて増設<small>${nf(c)} 万円</small>` : `増強する<small>${nf(c)} 万円・${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}</small>`); }
+    else { const c = F.cost[l], sh = Math.ceil(c - S.money); b.disabled = S.money < c; setHTML(b, sh > 0 ? `資金があと ${nf(sh)} 万円足りません<small>${nf(c)} 万円</small>` : id === 'course' ? `引いて増やす<small>${nf(c)} 万円</small>` : `増強する<small>${nf(c)} 万円・${offSeason(S) ? 'すぐ' : facDays(l) + ' 日'}</small>`); }
     root.style.order = facSort === 'pay' && id !== 'course' ? String(G[id] ? Math.round(G[id].y * 10) : 9999) : '';
   });
 }
