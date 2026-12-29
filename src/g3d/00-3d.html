@@ -23,9 +23,9 @@ async function start() {
   try {
     if (!THREE) {
       THREE = await import('three');
-      [{ OrbitControls }, { Sky }, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { mergeGeometries }, { ShaderPass }] = await Promise.all([
+      [{ OrbitControls }, { Sky }, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { mergeGeometries }, { ShaderPass }] = await Promise.all([
         import('three/addons/controls/OrbitControls.js'), import('three/addons/objects/Sky.js'), import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
-        import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'), import('three/addons/utils/BufferGeometryUtils.js'), import('three/addons/postprocessing/ShaderPass.js')]);
+        import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/utils/BufferGeometryUtils.js'), import('three/addons/postprocessing/ShaderPass.js')]);
     }
     if (!BUILT) { build(); R.cv.hidden = true; if (R.viewBar) R.viewBar.hidden = true; if (R.lens) { R.lens.hidden = true; R.whiteout.hidden = true; } applyQual(); }
     ON = true; if (R.ready) reveal(); else syncBtn(); resize(); last = performance.now(); requestAnimationFrame(tick);
@@ -35,7 +35,7 @@ async function start() {
 // v75 3D の形がそろってから 2D と入れ替える（作っている途中の山を見せない）
 // v75 画質：軽い（解像度 1・影なし・光のにじみなし）／ふつう（1.5・影 2048）／きれい（2・影 4096）
 // PC 版の強化：森を細かく描く距離（lod）・ふちの滑らかさ（aa）・ものの重なりの陰（ao）を足して 5 段に
-const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 90, aa: 0 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 170, aa: 0 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 300, aa: 0 }, hi: { n: 'きれい', pr: 1.75, sh: 4096, bloom: true, lod: 480, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 560, aa: 4, ao: true } };
+const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 60, aa: 0, den: 0.4 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 110, aa: 0, den: 0.6 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 170, aa: 0, den: 0.85 }, hi: { n: 'きれい', pr: 1.75, sh: 4096, bloom: true, lod: 260, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 380, aa: 4, ao: true } };
 const QKEYS = Object.keys(QUALS);
 let QUAL = 'mid'; try { const q = localStorage.getItem('gelande-3dq'); if (QUALS[q]) QUAL = q; } catch (e) { }
 function applyQual() {
@@ -44,8 +44,9 @@ function applyQual() {
   if (R.sun) { R.sun.castShadow = Q.sh > 0; if (Q.sh && R.sun.shadow.mapSize.x !== Q.sh) { R.sun.shadow.mapSize.set(Q.sh, Q.sh); if (R.sun.shadow.map) { R.sun.shadow.map.dispose(); R.sun.shadow.map = null; } } }
   if (R.bloom) R.bloom.enabled = Q.bloom;
   { // 輪郭をなめらかにする処理は、情景を描く 1 枚だけにかける。細かい画面（Retina など）では、もともと輪郭が目立たないので減らす
-    const aa = R.prMax >= 1.5 ? (QUAL === 'ult' ? 2 : 0) : Q.aa, C = R.composer; if (!C.fixed) { C.fixed = true; const f = C.render.bind(C); C.render = d => { C.readBuffer = C.renderTarget2; C.writeBuffer = C.renderTarget1; f(d); }; }
+    const aa = R.prMax >= 1.5 ? (QUAL === 'ult' ? 2 : 0) : Q.aa, C = R.composer; if (!C.fixed) { C.fixed = true; const f = C.render.bind(C); C.render = d => { const n = QUAL === 'ult' ? 1 : 2; R.renderer.shadowMap.needsUpdate = (R.shK = (R.shK || 0) + 1) % n === 0; /* 影は 2 枚に 1 回で足りる */ C.readBuffer = C.renderTarget2; C.writeBuffer = C.renderTarget1; f(d); }; }
     if (C.renderTarget2.samples !== aa) { C.renderTarget2.samples = aa; C.renderTarget2.dispose(); } if (C.renderTarget1.samples) { C.renderTarget1.samples = 0; C.renderTarget1.dispose(); }
+    R.shK = 0;
   } setAO(!!Q.ao); if (R.lod) R.lod.pos.x = 1e9;
   const b = R.viewBar && R.viewBar.querySelector('[data-q]'); if (b) b.textContent = '画質：' + Q.n;
   resize();
@@ -148,17 +149,26 @@ function gLake(lx, lz) { return Math.min(H0(lx, lz), H0(lx + 30, lz), H0(lx - 30
 function H0(X, Z) { const RG = regOf(); const sv = RG.land; RG.land = 'none'; const v = H(X, Z); RG.land = sv; return v; }
 /* ---------- 地形の細部をシェーダーで描く（遠くの山の森・岩・雪、近くの雪面のむら） ---------- */
 const NOISE_GLSL = `
+uniform sampler2D uNz;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x), u.y); }
-float fb(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s / 0.94; }
+float vn(vec2 p){ return texture2D(uNz, p / 32.0).r; }
+float fb(vec2 p){ return texture2D(uNz, p / 32.0).g; }
+vec2 fbg(vec2 p){ return texture2D(uNz, p / 32.0).ba * 2.0 - 1.0; }
 `;
+// 雪・岩・雲の模様は、先に 1 枚の絵に焼いておく（毎ピクセルで計算すると重い）。r：なめらかなむら、g：重ねたむら、ba：その傾き。32 マスで繰り返す
+const NZ = { value: null };
+function noiseTex() { if (NZ.value) return; const N = 512, C = 32, k = N / C, P = new Float32Array(C * 8 * C * 8); let s = 20261229; for (let i = 0; i < P.length; i++) { s = (s * 16807) % 2147483647; P[i] = s / 2147483647; }
+  const v = (x, y, m, o) => { const X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy), g = (a, b) => P[((((a % m) + m) % m) * 7 + (((b % m) + m) % m) * 263 + o * 911) % P.length]; return (g(X, Y) * (1 - u) + g(X + 1, Y) * u) * (1 - w) + (g(X, Y + 1) * (1 - u) + g(X + 1, Y + 1) * u) * w; };
+  const F = new Float32Array(N * N), D = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i / k, y = j / k; let a = 0.5, t = 0; for (let o = 0; o < 4; o++) { t += a * v(x * (1 << o), y * (1 << o), C << o, o); a *= 0.5; } F[j * N + i] = t / 0.94; D[(j * N + i) * 4] = v(x, y, C, 5) * 255; }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = j * N + i, o = q * 4, dx = F[j * N + (i + 1) % N] - F[j * N + (i + N - 1) % N], dy = F[((j + 1) % N) * N + i] - F[((j + N - 1) % N) * N + i]; D[o + 1] = clamp(F[q], 0, 1) * 255; D[o + 2] = clamp(0.5 + dx * 2.2, 0, 1) * 255; D[o + 3] = clamp(0.5 + dy * 2.2, 0, 1) * 255; }
+  const t = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; NZ.value = t; }
 const WP_VERT = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);'); };
 // 遠景の山：標高・斜度・ノイズから、森（木の粒）・雪原・岩場・沢筋を毎ピクセル描き分け、遠いほど霞む
 function farMaterial() {
-  const U = { uSnowL: { value: 300 }, uSummer: { value: 0 }, uAutumn: { value: 0 }, uHaze: { value: new THREE.Color(0xcfe0ee) }, uHazeK: { value: 1 }, uSnowA: { value: 1 } };
+  const U = { uSnowL: { value: 300 }, uSummer: { value: 0 }, uAutumn: { value: 0 }, uHaze: { value: new THREE.Color(0xcfe0ee) }, uHazeK: { value: 1 }, uSnowA: { value: 1 }, fogS: { value: LK.fogS }, fogD: { value: LK.fogD }, fogP: { value: LK.fogP } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, fog: false, emissive: 0x7d8894, emissiveIntensity: 0.1 });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); WP_VERT(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uSnowL, uSummer, uAutumn, uHazeK, uSnowA; uniform vec3 uHaze;' + NOISE_GLSL)
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U, { uNz: NZ }); WP_VERT(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uSnowL, uSummer, uAutumn, uHazeK, uSnowA; uniform vec3 uHaze, fogS, fogD, fogP;' + NOISE_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
   { vec3 wn = normalize(vWN); float slope = 1.0 - wn.y; vec2 xz = vWP.xz; float y = vWP.y;
     float n1 = fb(xz * 0.0022), n2 = fb(xz * 0.018), n3 = vn(xz * 0.21);
@@ -187,17 +197,9 @@ function farMaterial() {
     diffuseColor.rgb = mix(cw, cs, uSummer);
   }`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-  { float d = length(vWP - cameraPosition); float hz = clamp(0.1 + (d - 1800.0) / 9500.0, 0.0, 0.66) * uHazeK; gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, hz); }`); };
-  m.customProgramCacheKey = () => 'far2'; m.userData.U = U; return m;
+  { float d = length(vWP - cameraPosition); float hz = clamp(0.1 + (d - 1800.0) / 9500.0, 0.0, 0.52) * uHazeK; float sg = max(dot(normalize(vWP - cameraPosition), normalize(fogD)), 0.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(uHaze, fogS, pow(sg, 5.0) * 0.7 * fogP.z), hz); }`); };
+  m.customProgramCacheKey = () => 'far5'; m.userData.U = U; return m;
 }
-// 近くの地面：雪面・草地に細かいむらと縞をのせる（遠くでは消してちらつきを防ぐ）
-function groundDetail(m) { m.onBeforeCompile = sh => { WP_VERT(sh);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;' + NOISE_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
-  { vec2 xz = vWP.xz; float fw = length(fwidth(xz)); float near = 1.0 - smoothstep(0.6, 3.0, fw); float sl = 1.0 - normalize(vWN).y;
-    float d1 = fb(xz * 0.045) - 0.5, d2 = vn(xz * 0.32) - 0.5, d3 = vn(vec2(xz.x * 0.9, xz.y * 0.18)) - 0.5;
-    diffuseColor.rgb *= 1.0 + d1 * 0.06 + (d2 * 0.03 + d3 * 0.022) * near;
-    float rk = smoothstep(0.5, 0.75, sl) * smoothstep(0.55, 0.3, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
-    diffuseColor.rgb *= 1.0 + rk * (0.18 * sin(vWP.y * 0.6 + d1 * 9.0) + d2 * 0.25) * near; }`); }; m.customProgramCacheKey = () => 'gnd2'; return m; }
 // 遠景の山並み（地域で高さ・尖り・雪線が違う）と、遠くに見える名山
 // 平地の向こうの山並みの高さ（札幌は海と街なので無し、北海道の平野は低め）
 const FRONT = { hk_sapporo: 0, hokkaido: 0.3, hk_furano: 0.45, ng_karui: 0.35, ni_tsunan: 0.5, niigata: 0.55, yg_zao: 0.5 };
@@ -220,13 +222,13 @@ const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t =
 function winTex() { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#b9d4e6'); gr.addColorStop(0.45, '#6f94ad'); gr.addColorStop(0.55, '#4e6f86'); gr.addColorStop(1, '#2d4253'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(6, 64); g.lineTo(26, 0); g.lineTo(34, 0); g.lineTo(14, 64); g.fill(); g.fillStyle = 'rgba(235,225,205,.55)'; g.fillRect(0, 4, 8, 60); g.fillRect(56, 4, 8, 60);
   g.fillStyle = '#3a2e26'; g.fillRect(0, 0, 64, 4); g.fillRect(0, 60, 64, 4); g.fillRect(0, 0, 3, 64); g.fillRect(61, 0, 3, 64); g.fillRect(30, 0, 4, 64); g.fillRect(0, 30, 64, 3);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 /* ---------- 描画の土台 ---------- */
 const R = {};
 let last = 0, sceneSig = {};
 function build() {
   BUILT = true; window.G3R = R; R.followCat = () => startFollow('cat'); R.dbg = () => { const c = {}; G.skiers.forEach(s => c[s.st] = (c[s.st] || 0) + 1); return [c, R.ppl.ski.J.count, R.ppl.stand.J.count, R.ppl.seat.J.count]; }; R.camY = (x, z) => gH(x, z);
-  const wrap = document.querySelector('.scene-wrap'), cv = document.createElement('canvas'); cv.id = 'scene3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ゲレンデの 3D表示。ドラッグで移動、右ドラッグで回転、ホイールで寄る・引く、ダブルクリックでその場所へ寄る。キーボードは WASD か矢印で移動、Q と E で回転、R と F で寄る・引く'); cv.tabIndex = 0; wrap.insertBefore(cv, wrap.firstChild); R.cv = cv;
+  lookInit(); noiseTex(); const wrap = document.querySelector('.scene-wrap'), cv = document.createElement('canvas'); cv.id = 'scene3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'ゲレンデの 3D表示。ドラッグで移動、右ドラッグで回転、ホイールで寄る・引く、ダブルクリックでその場所へ寄る。キーボードは WASD か矢印で移動、Q と E で回転、R と F で寄る・引く'); cv.tabIndex = 0; wrap.insertBefore(cv, wrap.firstChild); R.cv = cv;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.renderer = renderer;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62; renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -237,19 +239,16 @@ function build() {
   camera.position.set(80, 95, 760); controls.target.set(0, 85, -40); controls.update();
   const sky = new Sky(); sky.scale.setScalar(30000); sky.visible = false; R.sky = sky; const su = sky.material.uniforms; su.turbidity.value = 3; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
   // 自前の空（天頂・地平の色を天気と時刻で決める。太陽の光輪つき）
-  R.dome = new THREE.Mesh(new THREE.SphereGeometry(14000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { nightK: { value: 0 }, moonDir: { value: new THREE.Vector3(-0.4, 0.55, -0.73).normalize() }, zen: { value: new THREE.Color(0x3f7fc8) }, hor: { value: new THREE.Color(0xcfe2f2) }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(0xfff4d8) }, sunK: { value: 1 } },
-    vertexShader: 'varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
-    fragmentShader: 'uniform float nightK; uniform vec3 moonDir; float hs(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } uniform vec3 zen; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunK; varying vec3 vd; void main(){ float h = clamp(vd.y, -0.2, 1.0); vec3 c = mix(hor, zen, pow(max(h, 0.0), 0.42)); float s = max(dot(normalize(vd), normalize(sunDir)), 0.0); c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.35) * sunK; if (nightK > 0.0) { vec3 q = floor(normalize(vd) * 420.0); float r = hs(q); float st = step(0.9975, r) * (0.5 + 0.5 * hs(q + 7.0)) * smoothstep(0.02, 0.25, vd.y); c += vec3(0.9, 0.95, 1.0) * st * 1.4 * nightK; float m = dot(normalize(vd), moonDir); c += vec3(0.95, 0.97, 1.0) * (smoothstep(0.9993, 0.9996, m) * 1.6 + pow(max(m, 0.0), 60.0) * 0.18) * nightK; } gl_FragColor = vec4(c, 1.0); }' }));
+  R.dome = new THREE.Mesh(new THREE.SphereGeometry(14000, 32, 16), domeMat());
   R.dome.renderOrder = -10; R.dome.frustumCulled = false; scene.add(R.dome);
   R.hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4d5a66, 0.9); scene.add(R.hemi);
   const sun = new THREE.DirectionalLight(0xfff2de, 3); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 800, bottom: -800, near: 10, far: 4000 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.7; scene.add(sun, sun.target); sun.target.position.set(0, 100, -100); R.sun = sun;
-  R.composer = new EffectComposer(renderer); R.composer.addPass(new RenderPass(scene, camera)); R.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0, 0.6, 0.86); R.composer.addPass(R.bloom); R.composer.addPass(new OutputPass());
+  R.composer = new EffectComposer(renderer); R.composer.addPass(new RenderPass(scene, camera)); R.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0, 0.6, 0.86); R.composer.addPass(R.bloom);
   // 写真に近づける色調整：彩度を落とし、影を青く・明るい所をわずかに暖かく、白飛びを抑え、細かな粒子と周辺減光
-  R.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: 0.78 }, t: { value: 0 }, warm: { value: 0.0 } },
+  R.grade = new ShaderPass({ uniforms: { toneMappingExposure: { value: 1 }, tDiffuse: { value: null }, sat: { value: 0.78 }, t: { value: 0 }, warm: { value: 0.0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat; uniform float t; uniform float warm; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); } void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(0.299,0.587,0.114)); c = mix(vec3(l), c, sat); c = mix(c, c * vec3(0.93,0.97,1.06), (1.0 - smoothstep(0.15, 0.6, l)) * 0.6); c = mix(c, c * vec3(1.01 + warm,1.0,0.99 - warm * 0.5), smoothstep(0.55, 0.95, l) * 0.5); c = c * 0.98 + 0.008; c = 1.0 - (1.0 - c) * (1.0 - c * 0.04); vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * 0.45; c += (h(vUv * 900.0) - 0.5) * 0.028; gl_FragColor = vec4(c, 1.0); }' });
-  R.composer.addPass(R.grade);
+    fragmentShader: '#include <common>\n#include <tonemapping_pars_fragment>\nuniform sampler2D tDiffuse; uniform float sat; uniform float t; uniform float warm; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); } void main(){ vec3 c = ACESFilmicToneMapping(texture2D(tDiffuse, vUv).rgb); c = mix(c * 12.92, pow(max(c, vec3(0.0)), vec3(0.41666)) * 1.055 - 0.055, step(vec3(0.0031308), c)); float l = dot(c, vec3(0.299,0.587,0.114)); c = mix(vec3(l), c, sat); c = mix(c, c * vec3(0.95,0.98,1.05), (1.0 - smoothstep(0.15, 0.6, l)) * 0.5); c = mix(c, c * vec3(1.01 + warm,1.0,0.99 - warm * 0.5), smoothstep(0.55, 0.95, l) * 0.5); c = mix(c, c * c * (3.0 - 2.0 * c), 0.16); vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * 0.2; c += (h(vUv * 900.0) - 0.5) * 0.012; gl_FragColor = vec4(c, 1.0); }' });
+  R.grade.material.toneMapped = false; R.composer.addPass(R.grade); renderer.shadowMap.autoUpdate = false;
   R.steel = new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.45, metalness: 0.7 }); R.dark = new THREE.MeshStandardMaterial({ color: 0x2b3238, roughness: 0.6, metalness: 0.5 });
   R.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd590, emissiveIntensity: 0 }); R.winMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: winTex(), emissive: 0xffc870, emissiveIntensity: 0, roughness: 0.12, metalness: 0.35 });
   buildTerrain(); buildPeople(); buildFlakes(); buildClouds();
@@ -443,13 +442,14 @@ function buildFar() {
   ['map', 'emissiveMap'].forEach(k => { if (R.plainMat[k] && R.plainMat[k] !== PL.w && R.plainMat[k] !== PL.s) R.plainMat[k].dispose(); }); if (R.plainTex) { R.plainTex.w.dispose(); R.plainTex.s.dispose(); R.plainTex.l.dispose(); }
   R.plainTex = PL; R.plainMat.map = PL.w; R.plainMat.emissiveMap = PL.l; R.plainMat.needsUpdate = true; R.plainSummer = null;
   const pg = new THREE.PlaneGeometry(16000, 9000, 400, 220).rotateX(-Math.PI / 2), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, PL.h(pp.getX(i), pp.getZ(i) + 5100) + 4); pg.computeVertexNormals(); const plain = new THREE.Mesh(pg, R.plainMat); plain.position.set(0, -4, 5100); fx.add(plain);
+  { const g = new THREE.PlaneGeometry(26000, 26000).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, R.baseMat || (R.baseMat = new THREE.MeshStandardMaterial({ color: 0xe4eaf0, roughness: 1 }))); m.position.set(0, -34, 0); fx.add(m); }   // 地面と遠景のすき間から空が見えないように
   // 手前の平地には本物の家と林を置く（遠くは地図の絵で見せる）
   if (PL.houses.length) { const n = PL.houses.length, wg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), rg = new THREE.CylinderGeometry(0.72, 0.72, 1, 3, 1).rotateZ(Math.PI / 2).scale(1, 0.55, 1).translate(0, 1.18, 0);
     const walls = new THREE.InstancedMesh(wg, new THREE.MeshStandardMaterial({ color: 0x5e5048, roughness: 0.9 }), n), roofs = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), n), caps = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0xf1f4f7, roughness: 0.85 }), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), c = new THREE.Color(), TIN = [0x8a3b32, 0x3c5d7a, 0x4d6b4a, 0x6b6e70, 0x9a5a2e];
     PL.houses.forEach((h, i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), h[3]); sc.set(h[2], h[2] * 0.62, h[2] * 0.7); m.compose(new THREE.Vector3(h[0], h[4] - 0.5, h[1]), q, sc); walls.setMatrixAt(i, m); roofs.setMatrixAt(i, m); sc.multiplyScalar(1.04); m.compose(new THREE.Vector3(h[0], h[4] - 0.1, h[1]), q, sc); caps.setMatrixAt(i, m); roofs.setColorAt(i, c.setHex(TIN[i % TIN.length])); });
     fx.add(walls, roofs, caps); R.plainCaps = caps; } else R.plainCaps = null;
-  if (PL.trees.length) { const n = PL.trees.length, tg = new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), tm = new THREE.InstancedMesh(tg, R.plainTreeMat || (R.plainTreeMat = new THREE.MeshStandardMaterial({ color: 0x33443c, roughness: 0.95 })), n), m = new THREE.Matrix4();
-    PL.trees.forEach((t, i) => { m.makeScale(t[2] * 0.42, t[2], t[2] * 0.42).setPosition(t[0], t[3] - 1, t[1]); tm.setMatrixAt(i, m); }); fx.add(tm); }
+  if (PL.trees.length) { const n = PL.trees.length, I = impostor(coniferGeo(1, 0), 'c10'), tm = new THREE.InstancedMesh(I.quad, I.mat, n), m = new THREE.Matrix4(); tm.frustumCulled = false; I.quad.userData.keep = true;
+    PL.trees.forEach((t, i) => { const k = t[2] / 15; m.makeScale(k, k, k).setPosition(t[0], t[3] - 1, t[1]); tm.setMatrixAt(i, m); }); fx.add(tm); }
   if (RG.key === 'hk_sapporo') { // 石狩湾と札幌の街
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 5000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3e5566, roughness: 0.25, metalness: 0.2 })); sea.position.set(-3200, -2, 6400); fx.add(sea);
     const bg = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), n = 2600, city = new THREE.InstancedMesh(bg, R.cityMat || (R.cityMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.9, emissive: 0xffd9a0, emissiveIntensity: 0 })), n), m = new THREE.Matrix4(); let s2 = 9;
@@ -476,11 +476,11 @@ function buildTerrain() {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const hx = hg[y * S + (x + 1) % S] - hg[y * S + (x + S - 1) % S], hy = hg[((y + 1) % S) * S + x] - hg[((y + S - 1) % S) * S + x], i = (y * S + x) * 4, v = new THREE.Vector3(-hx * 3, -hy * 3, 1).normalize(); im.data[i] = (v.x * 0.5 + 0.5) * 255; im.data[i + 1] = (v.y * 0.5 + 0.5) * 255; im.data[i + 2] = (v.z * 0.5 + 0.5) * 255; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); const nt = new THREE.CanvasTexture(cv); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(220, 170); nt.anisotropy = 8;
   // 遠景は最初のフレーム（tick の tSig）で作る。ここでも作ると 2 回になっていた
-  const mesh = new THREE.Mesh(geo, groundDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, normalMap: nt, normalScale: new THREE.Vector2(0.5, 0.5) }))); mesh.receiveShadow = true; mesh.castShadow = true; R.scene.add(mesh); R.ground = mesh; R.pick = [mesh];
+  const mesh = new THREE.Mesh(geo, groundDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, normalMap: nt, normalScale: new THREE.Vector2(0.22, 0.22) }))); mesh.receiveShadow = true; mesh.castShadow = true; R.scene.add(mesh); R.ground = mesh; R.pick = [mesh];
 }
 function colorTerrain(st) {
   const geo = R.ground.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, col = geo.attributes.color, c = new THREE.Color();
-  const SNOW = new THREE.Color(0xd3dce4), SNOWB = new THREE.Color(0xb3c0cc), ROCK = new THREE.Color(0x5a6168), ROCKD = new THREE.Color(0x3c4249), GR = new THREE.Color(st.autumn > 0.6 ? 0x8a8a3a : 0x5c8a3a), GRD = new THREE.Color(st.autumn > 0.6 ? 0x6a5a2a : 0x3c6a2c), DIRT = new THREE.Color(0x7a6a55), FOR = new THREE.Color(0xc9d6e0);
+  const SNOW = new THREE.Color(0xeef2f6), SNOWB = new THREE.Color(0xdde5ec), ROCK = new THREE.Color(0x5a6168), ROCKD = new THREE.Color(0x3c4249), GR = new THREE.Color(st.autumn > 0.6 ? 0x9a9150 : 0x7d8f4c), GRD = new THREE.Color(st.autumn > 0.6 ? 0x75663a : 0x5a7038), DIRT = new THREE.Color(0x7a6a55), FOR = new THREE.Color(0xc9d6e0);
   const snowAmt = st.summer ? 0 : clamp(st.sA * regOf().snowK, 0, 1.2);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i) / VS, slope = 1 - nor.getY(i), nz = fbm(x * 0.03, z * 0.03, 3);
@@ -488,13 +488,13 @@ function colorTerrain(st) {
     if (!st.summer) { const cover = smooth(0.0, 0.06, snowAmt * 1.6 + nz * 0.5 + y / 1400 - 0.05); if (cover < 1) c.lerp(grass.lerp(DIRT, 0.35), 1 - cover); if (y > 380) c.copy(SNOW); }
     else if (y > 470) c.lerp(SNOW, smooth(470, 560, y));
     const RGc = regOf(), rock = smooth(0.42 - RGc.rock * 0.08, 0.58 - RGc.rock * 0.08, slope + fbm(x * 0.05 + 9, z * 0.05, 3) * 0.25); if (rock > 0) c.lerp(ROCK.clone().lerp(ROCKD, clamp(fbm(x * 0.1, z * 0.1) + 0.5, 0, 1)), rock * 0.92);
-    if (!st.summer && y > 20 && y < 330 && z < ZB) c.lerp(new THREE.Color(0x9aa6ae), 0.28 * smooth(330, 250, y) * clamp(fbm(x * 0.01 + 4, z * 0.01, 3) + 0.6, 0, 1));
+    if (!st.summer && y > 20 && y < 330 && z < ZB) c.lerp(new THREE.Color(0xc4ced6), 0.2 * smooth(330, 250, y) * clamp(fbm(x * 0.01 + 4, z * 0.01, 3) + 0.6, 0, 1));
     if (!st.summer && nbrRun(x, z, y)) c.lerp(new THREE.Color(0xf3f6f9), 0.9);
     if (RGc.land === 'lakes') [[-640, 110, 70, 46], [700, 70, 90, 54], [-420, -90, 40, 28]].forEach(([lx, lz, rx, rz]) => { const d = Math.hypot((x - lx) / rx, (z - lz) / rz); if (d < 1) c.lerp(new THREE.Color(st.summer ? 0x3d5d74 : 0xe8eef3), smooth(1, 0.85, d)); });
     if (!st.summer) { // 風で削れた尾根筋（青みの硬い雪）と、吹きだまり（明るい新雪）
-      const wind = ridged(x * 0.012 + 5, z * 0.012 + 2, 3); if (y > 120) c.lerp(new THREE.Color(0xb7c6d8), clamp((wind - 0.62) * 2.5, 0, 0.45));
+      const wind = ridged(x * 0.012 + 5, z * 0.012 + 2, 3); if (y > 120) c.lerp(new THREE.Color(0xcdd9e6), clamp((wind - 0.62) * 2.5, 0, 0.45));
       c.lerp(new THREE.Color(0xfbfdff), clamp((fbm(x * 0.02 + 3, z * 0.02 + 8, 3) - 0.12) * 2.2, 0, 0.5) * snowAmt);
-      if (z > ZB - 10 && z < ZB + 220 && Math.abs(x) < 520) c.lerp(new THREE.Color(0xc9d2dc), clamp(0.25 - Math.abs(fbm(x * 0.05, z * 0.05, 2)) * 1.2, 0, 0.22)); }
+      if (z > ZB - 10 && z < ZB + 220 && Math.abs(x) < 520) c.lerp(new THREE.Color(0xd8e0e8), clamp(0.25 - Math.abs(fbm(x * 0.05, z * 0.05, 2)) * 1.2, 0, 0.22)); }
     col.setXYZ(i, c.r, c.g, c.b);
   }
   col.needsUpdate = true;
@@ -550,11 +550,12 @@ function courseExtras(grp, c, st) {
 }
 function buildCourses(st) {
   disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys(); applyGrade(R.polys); R.recolor = true; // v74 整地で地形が変わったので色を塗り直す（sigs.s を消すと毎フレーム全部作り直していた）
-  const mat = R.courseMat = new THREE.MeshStandardMaterial({ map: st.summer ? null : (R.cord || (R.cord = corduroy())), color: st.summer ? 0x7fa45e : 0xf1f4f7, roughness: st.summer ? 0.95 : 0.62, emissive: st.summer ? 0x000000 : 0x1c2228, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const mk = (tex, col, rough) => { const m2 = new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: rough, emissive: 0x1c2228, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m2.map.repeat.set(1, 1 / 7); return m2; };
+  const mat = R.courseMat = new THREE.MeshStandardMaterial({ map: st.summer ? null : (R.cord || (R.cord = corduroy())), color: st.summer ? 0x8ea05e : 0xf6f8fa, roughness: st.summer ? 0.95 : 0.7, emissive: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  if (!st.summer) pisteMat(mat, true); const mk = (tex, col, rough) => { const m2 = new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: rough, emissive: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m2.map.repeat.set(1, 1 / 7); return pisteMat(m2, false); };
   const roughM = st.summer ? R.roughS || (R.roughS = new THREE.MeshStandardMaterial({ color: 0x6f8a4e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })) : (R.roughM || (R.roughM = mk(roughTex(), 0xeef2f5, 0.9)));
   const powM = st.summer ? mat : (R.powM || (R.powM = mk(powderTex(), 0xfbfdff, 0.75))); R.extraCourseMats = st.summer ? [] : [roughM, powM];
-  const berm = new THREE.MeshStandardMaterial({ color: st.summer ? 0x5c7a40 : 0xb9c8d6, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const berm = new THREE.MeshStandardMaterial({ color: st.summer ? 0x6f8048 : 0xdfe7ee, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  if (!st.summer) pisteMat(berm, false);
   // 幅方向にも細かく分けて、帯の中ほどで地面が突き抜けないようにする
   const strip = (q, o0, o1, lift, m2, uvs, bump) => { const n = q.length, C = Math.max(2, Math.ceil(Math.abs(o1 - o0) / 3) + 1), posA = new Float32Array(n * C * 3), uv = new Float32Array(n * C * 2), idx = []; let along = 0;
     for (let k = 0; k < n; k++) { const a = q[Math.max(0, k - 1)], b = q[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; if (k) along += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]);
@@ -585,15 +586,7 @@ function paint(g, hex) { const n = g.attributes.position.count, c = new THREE.Co
 // 木の種類：0=トウヒ（濃い緑）、1=モミ（青みの緑）、2=細身のシラビソ
 const CONV = [[0x2a4535, 0x121f19, 1, 1], [0x33493f, 0x16241f, 0.92, 1.08], [0x3a4d38, 0x18251a, 0.7, 1.25]];
 function coniferGeo(snowy, vr = 0) {
-  const lvl = snowy === true ? 2 : snowy === false ? 0 : snowy, key = lvl * 10 + vr; if (R.conGeo && R.conGeo[key]) return R.conGeo[key]; const V = CONV[vr];
-  const parts = [paint(new THREE.CylinderGeometry(0.25, 0.38, 3, 6).translate(0, 1.5, 0), 0x4a3a2e).toNonIndexed()];
-  [[3.6, 4.6, 1.8], [2.9, 4.0, 4.4], [2.2, 3.6, 6.8], [1.4, 3.2, 9.0], [0.7, 2.6, 11.0]].forEach(([r, h, y], ti) => { r = r; 
-    const g = new THREE.ConeGeometry(r * V[2] * (0.88 + ((ti * 37 + vr * 11) % 7) * 0.04), h * V[3], 9, 4).toNonIndexed(); { const pa = g.attributes.position; for (let i2 = 0; i2 < pa.count; i2++) { const ax = pa.getX(i2), az = pa.getZ(i2), an = Math.atan2(az, ax), k2 = 1 + Math.sin(an * 3 + ti * 2.1 + vr) * 0.16 + Math.sin(an * 7 + ti) * 0.07; pa.setX(i2, ax * k2); pa.setZ(i2, az * k2); } } g.translate(0, y * V[3] + h * V[3] / 2, 0); h *= V[3]; y *= V[3]; const p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), G1 = new THREE.Color(V[0]), G0 = new THREE.Color(V[1]), SN = new THREE.Color(0xeef4f9), cc = new THREE.Color();
-    // 頂点ごとに雪の量を連続的に決める（面ごとの白黒のまだらを避ける）
-    for (let f = 0; f < n; f++) { const cy = (p.getY(f) - y) / h, ang = Math.atan2(p.getZ(f), p.getX(f)), top = smooth(0.05, 0.75, cy), wave = Math.sin(ang * 3 + ti * 1.7) * 0.5 + 0.5, amt = lvl === 0 ? 0 : clamp([0, 0.32, 0.6, 0.85][lvl] * (0.35 + top * 0.9) * (0.55 + wave * 0.6) + (cy > 0.9 ? 0.4 : 0), 0, 1);
-      cc.copy(G0).lerp(G1, clamp(cy, 0, 1)).lerp(SN, smooth(0.35, 0.75, amt) * 0.92); col.set([cc.r, cc.g, cc.b], f * 3); }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); parts.push(g); });
-  const out = mergeGeometries(parts); out.userData.keep = true; (R.conGeo || (R.conGeo = {}))[key] = out; return out;
+  const lvl = snowy === true ? 2 : snowy === false ? 0 : snowy, key = lvl * 10 + vr; if (R.conGeo && R.conGeo[key]) return R.conGeo[key]; return ((R.conGeo || (R.conGeo = {}))[key] = firGeo(lvl, vr));
 }
 // 樹氷（蔵王）：アオモリトドマツに雪と氷が張り付いた「スノーモンスター」
 function juhyoGeo() { if (R.juhyoG) return R.juhyoG; const P = []; let s2 = 77; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
@@ -602,10 +595,10 @@ function juhyoGeo() { if (R.juhyoG) return R.juhyoG; const P = []; let s2 = 77; 
   for (let k = 0; k < 4; k++) { const sp = new THREE.ConeGeometry(0.25, 1.1, 5).rotateZ(-Math.PI / 2).translate(1.8, 3 + k * 2.2, (r2() - 0.5)); sp.rotateY(r2() * 6); P.push(paint(sp.toNonIndexed(), 0x3a4a42)); }
   const g = mergeGeometries(P); g.computeVertexNormals(); g.userData.keep = true; return R.juhyoG = g; }
 // カラマツ（冬は葉を落とした細い円錐、夏は明るい緑、秋は金色）
-function larchGeo(st) { const col = st.summer ? (st.autumn > 0.5 ? 0xd4a03a : 0x7ea35a) : 0x8a7560; const k = col; R.larchG = R.larchG || {}; if (R.larchG[k]) return R.larchG[k];
-  const P = [paint(new THREE.CylinderGeometry(0.12, 0.28, 13, 6).translate(0, 6.5, 0), 0x5e5048).toNonIndexed()];
-  for (let i = 0; i < 6; i++) { const r = 2.2 - i * 0.33, cg = new THREE.ConeGeometry(r, 2.6, 8, 1, true).translate(0, 3.2 + i * 1.7, 0); P.push(paint(cg.toNonIndexed(), col)); }
-  const g = mergeGeometries(P); g.userData.keep = true; return R.larchG[k] = g; }
+function larchGeo(st) { const w = !st.summer, col = st.summer ? (st.autumn > 0.5 ? 0xd4a03a : 0x7ea35a) : 0x97826a, k = col; R.larchG = R.larchG || {}; if (R.larchG[k]) return R.larchG[k]; let sd = 45; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const P = [paint(new THREE.CylinderGeometry(0.06, 0.26, 13, 6).translate(0, 6.5, 0), 0x6a5a4e).toNonIndexed()]; // 冬は、幹から水平に出る細い枝だけが残る
+  for (let i = 0; i < 95; i++) { const t = Math.pow(r(), 0.9), y = 2.6 + t * 10, L = (1 - t) * 2.5 * (0.6 + r() * 0.5) + 0.3, a = r() * 6.283; P.push(paint(new THREE.CylinderGeometry(0.012, w ? 0.05 : 0.09, L, 3, 1, true).translate(0, L / 2, 0).rotateZ(-1.35 - r() * 0.35).rotateY(a).translate(0, y, 0).toNonIndexed(), i % 4 || !w ? col : 0xe3e9ee)); if (!w) P.push(paint(new THREE.IcosahedronGeometry(0.34 + L * 0.2, 0).scale(1, 0.6, 1).translate(Math.cos(a) * L * 0.7, y - 0.1, -Math.sin(a) * L * 0.7).toNonIndexed(), col)); }
+  const g = mergeGeometries(P.map(g => { const o = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach(n => o.setAttribute(n, g.attributes[n])); return o; })); g.userData.keep = true; return R.larchG[k] = g; }
 function broadGeo(kind) {
   const parts = [paint(new THREE.CylinderGeometry(0.2, 0.34, 9, 5).translate(0, 4.5, 0), 0x5a4a42).toNonIndexed()];
   if (kind === 'bare' || kind === 'birch') { const bark = kind === 'birch' ? 0xd8d6cf : 0x76706a, twig = kind === 'birch' ? 0x8a8078 : 0x6a625c; parts[0] = paint(new THREE.CylinderGeometry(0.16, 0.3, 7.5, 6).translate(0, 3.75, 0), bark).toNonIndexed();
@@ -616,13 +609,14 @@ function broadGeo(kind) {
       const ex = -Math.sin(tilt) * L * Math.cos(ay), ez = Math.sin(tilt) * L * Math.sin(ay), ey = y0 + Math.cos(tilt) * L;
       for (let m = 0; m < 5; m++) { const l2 = 1.1 + r2() * 1.4, t = 0.45 + r2() * 0.55, px = ex * t, pz = ez * t, py = y0 + (ey - y0) * t, tw = new THREE.CylinderGeometry(0.015, 0.045, l2, 3).translate(0, l2 / 2, 0).rotateZ(0.2 + r2() * 0.7).rotateY(r2() * Math.PI * 2).translate(px, py, pz); parts.push(paint(tw, twig).toNonIndexed()); } }
     for (let k = 0; k < 6; k++) { const l2 = 1.4 + r2(), tw = new THREE.CylinderGeometry(0.02, 0.05, l2, 3).translate(0, l2 / 2, 0).rotateZ(r2() * 0.5).rotateY(r2() * 6.28).translate(0, 7.2 + r2() * 0.6, 0); parts.push(paint(tw, twig).toNonIndexed()); } }
-  else { const col = kind === 'autumn' ? 0xd9822b : kind === 'turn' ? 0xa8a43a : 0x4f9a46; [[0, 9, 0, 3.6], [1.4, 8, 0.8, 2.6], [-1.3, 8.2, -0.6, 2.7], [0.2, 10.6, -0.3, 2.4]].forEach(([x, y, z, r]) => parts.push(paint(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), col).toNonIndexed())); }
+  else { const cs = kind === 'autumn' ? [0xb8662a, 0xd29a3a, 0x7a3f22] : kind === 'turn' ? [0x8a8a42, 0xa8a04e, 0x5a5f30] : [0x4c6b38, 0x6d8a4a, 0x2c4224], c0 = new THREE.Color(cs[2]), c1 = new THREE.Color(cs[0]), c2 = new THREE.Color(cs[1]), cc = new THREE.Color(); let s2 = 63; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 13; k++) { const t = k / 13, a = k * 2.4, d = (k ? 1.1 + r2() * 1.5 : 0) * (1 - t * 0.55), rr = (2.3 - t * 0.9) * (0.75 + r2() * 0.4), g = new THREE.IcosahedronGeometry(rr, 1).toNonIndexed(), p = g.attributes.position, cl = new Float32Array(p.count * 3), h2 = new Map(); for (let i = 0; i < p.count; i++) { const key = p.getX(i).toFixed(2) + p.getY(i).toFixed(2) + p.getZ(i).toFixed(2); let q = h2.get(key); if (!q) h2.set(key, q = 0.78 + r2() * 0.42); p.setXYZ(i, p.getX(i) * q, p.getY(i) * q * 0.82, p.getZ(i) * q); const up = clamp(p.getY(i) / rr * 0.5 + 0.5 + t * 0.15, 0, 1); cc.copy(c0).lerp(c1, clamp(up * 1.8, 0, 1)).lerp(c2, clamp(up * 2 - 1, 0, 1) * 0.8); cl.set([cc.r, cc.g, cc.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.translate(Math.cos(a) * d, 6.2 + t * 5.4, Math.sin(a) * d); g.computeVertexNormals(); parts.push(g); } }
   return mergeGeometries(parts);
 }
 function buildForest(st) {
   if (R.forest) R.forest.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); if (R.forest && R.forest.parent) R.forest.parent.remove(R.forest); const grp = new THREE.Group(); R.forest = grp; SEED = 777 + (G.terr | 0) * 13;
   const RGf = regOf(), polys = R.polys || [], lifts = (R.liftDefs || []).map(d => [d.A[0], d.A[1], d.B[0], d.B[1]]), con = [], br = [];
-  for (let k = 0; k < 90000 && con.length + br.length < 16000; k++) {
+  const FD = QUALS[QUAL].den || 1; for (let k = 0; k < 190000 * FD && con.length + br.length < 34000 * FD; k++) {
     const X = (rnd() - 0.5) * 2000, Z = -820 + rnd() * 1000, yA = H(X, Z), y = yA / VS; if (y < 5 || y > RGf.tree + fbm(X * 0.01, Z * 0.01) * 80) continue; if (RGf.land === 'lakes' && [[-640, 110, 80, 54], [700, 70, 100, 62], [-420, -90, 48, 34]].some(([lx, lz, rx, rz]) => Math.hypot((X - lx) / rx, (Z - lz) / rz) < 1.05)) continue;
     const e = 0.7, sl = Math.abs(H(X + e, Z) - H(X - e, Z)) / (2 * e) + Math.abs(H(X, Z + e) - H(X, Z - e)) / (2 * e); if (sl > 1.25) continue;
     if (fbm(X * 0.012 + 5, Z * 0.012) < -0.12 && y > 160) continue; if (fbm(X * 0.02 + 13, Z * 0.02 + 5, 3) < -0.16) continue; if (rnd() < smooth(-0.05, 0.25, fbm(X * 0.008 + 3, Z * 0.008 + 1, 2)) * 0.5) continue; if (y > 220 && rnd() < (y - 220) / 120) continue; if (Z > ZB - 25) continue;
@@ -633,16 +627,16 @@ function buildForest(st) {
     for (const L of lifts) { const dl = segD(X, Z, ...L); if (dl < 13 || (dl < 20 && rnd() > (dl - 13) / 7)) { ok = false; break; } } if (!ok) continue;  // v91 索道の下は伐り開く（実際のリフト線のように幅を取り、縁はまばらに） if (R.sumClear && R.sumClear.some(c => Math.hypot(X - c[0], Z - c[1]) < c[2])) continue; if (nbrRun(X, Z, y) || nbrRun(X + 6, Z, y) || nbrRun(X - 6, Z, y)) continue;
     { const patch = fbm(X * 0.006 + 40, Z * 0.006, 3), vr = patch > 0.12 ? 1 : (y > 200 && rnd() < 0.5) || patch < -0.15 ? 2 : 0, age = 0.55 + 0.5 * clamp(fbm(X * 0.02, Z * 0.02, 2) + 0.5, 0, 1); const decid = clamp(RGf.decid - (y - 120) / 420 + fbm(X * 0.004 + 21, Z * 0.004, 3) * 1.1, 0.04, 0.85), sz = (0.55 + rnd() * 0.55 + age * 0.35) * (1 - y / 700) * edgeK; const juh = RGf.juhyo > 0 && y > 150 - RGf.juhyo * 60 && rnd() < RGf.juhyo * smooth(90, 170, y) * 1.2; (!juh && rnd() < decid ? br : con).push([X, yA - 0.3, Z, juh ? sz * 1.45 : sz, rnd() * Math.PI * 2, juh ? 3 : vr, (rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.12, rnd() < RGf.birch ? 1 : rnd() < RGf.larch / Math.max(0.05, RGf.decid) ? 2 : 0]); }
   }
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
+  con.forEach(t => { t[3] *= 0.86; }); br.forEach(t => { t[3] *= 0.86; }); const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
 
   R.snowLvl = st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1; R.conIMs = []; const items = [], lo = R.snowLvl, mats = list => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), A = new Float32Array(list.length * 16); list.forEach((t, i) => { q.setFromEuler(e.set(t[6] || 0, t[4], t[7] || 0, 'YXZ')); s.set(t[3] * (0.85 + (i % 5) * 0.06), t[3] * (0.82 + (i % 7) * 0.07), t[3] * (0.85 + (i % 3) * 0.08)); m.compose(p.set(t[0], t[1], t[2]), q, s); m.toArray(A, i * 16); }); return A; };
   const add = (hi, low, list, vr, far) => items.push([hi, low, mats(list), list.length, vr, true, far]);
-  [0, 1, 2].forEach(v => add(coniferGeo(lo, v), coniferLo(lo, v), con.filter(t => t[5] === v), v));
-  { const g = st.summer ? coniferGeo(0, 0) : juhyoGeo(); add(g, st.summer ? coniferLo(0, 0) : thinGeo(g, 0.3, 1.75), con.filter(t => t[5] === 3), -3); }
-  { const g = broadGeo(bk); add(g, thinGeo(g, 0.26, 1.9), st.summer ? br.filter(t => t[8] !== 2) : br.filter(t => !t[8]), -1); }
-  { const g = larchGeo(st), n = (g.index ? g.index.count : g.attributes.position.count) / 3; add(g, n > 90 ? thinGeo(g, 0.4, 1.55) : null, br.filter(t => t[8] === 2), -4); }
-  if (!st.summer) { const g = broadGeo('birch'); add(g, thinGeo(g, 0.26, 1.9), br.filter(t => t[8] === 1), -2); }
-  outerForest(st, RGf, items); lodForest(items, mat, grp);
+  [0, 1, 2].forEach(v => add(coniferGeo(lo, v), 'c' + (lo * 10 + v), con.filter(t => t[5] === v), v));
+  add(st.summer ? coniferGeo(0, 0) : juhyoGeo(), st.summer ? 'c0' : 'juh', con.filter(t => t[5] === 3), -3);
+  add(broadGeo(bk), 'b' + bk, st.summer ? br.filter(t => t[8] !== 2) : br.filter(t => !t[8]), -1);
+  add(larchGeo(st), 'l' + (st.summer ? 1 + Math.round((st.autumn || 0) * 2) : 0), br.filter(t => t[8] === 2), -4);
+  if (!st.summer) add(broadGeo('birch'), 'bbirch', br.filter(t => t[8] === 1), -2);
+  const ol = outerForest(st, RGf, items); lodForest(items, mat, grp); forestMap([[con, 1], [br, 0.55], [ol[0], 1], [ol[1], 0.5]]);
   R.scene.add(grp);
 }
 // ゲレンデの外側（隣の尾根・山の裏・両わき）にも森を広げる。数が多いので形は簡単にし、影は落とさない
@@ -656,7 +650,7 @@ function outerTreeGeo(kind, st) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; }
 function outerForest(st, RGf, items) {
   const con = [], br = [], lim = RGf.tree + 60; let sd = 91 + (G.terr | 0) * 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let k = 0; k < 160000 && con.length + br.length < 30000; k++) {
+  const FD = QUALS[QUAL].den || 1; for (let k = 0; k < 330000 * FD && con.length + br.length < 64000 * FD; k++) {
     const X = (r() - 0.5) * 3150, Z = -1780 + r() * 1960; if (Math.abs(X) < 1000 && Z > -820) continue;
     const yA = H(X, Z), y = yA / VS; if (y < 4 || y > lim + fbm(X * 0.006, Z * 0.006, 3) * 140) continue;
     const e = 1.5, sl = Math.abs(H(X + e, Z) - H(X - e, Z)) / (2 * e) + Math.abs(H(X, Z + e) - H(X, Z - e)) / (2 * e); if (sl > 1.15) continue;
@@ -666,11 +660,11 @@ function outerForest(st, RGf, items) {
   // ふもとの両わき：屋敷林・防風林・雑木の林
   const RZ = to3(400, G.BASEY + 32)[1] + 58;
   for (let k = 0; k < 40000 && k < 40000; k++) { const X = (r() < 0.5 ? -1 : 1) * (780 + r() * 800), Z = 200 + r() * 495; if (Math.abs(Z - RZ) < 16) continue; const f = fbm(X * 0.006 + 2, Z * 0.006 + 7, 3), row = Math.abs(((Z + fbm(X * 0.002, 3, 2) * 60) % 120 + 120) % 120 - 60) < 4;
-    if (!(f > 0.16 || (row && f > -0.05 && r() < 0.5))) continue; if (r() < 0.55) continue; const y = gH(X, Z); (r() < RGf.decid * 0.7 ? br : con).push([X, y - 0.3, Z, 0.8 + r() * 0.6, r() * 6.28]); if (con.length + br.length > 33000) break; }
+    if (!(f > 0.16 || (row && f > -0.05 && r() < 0.5))) continue; if (r() < 0.55) continue; const y = gH(X, Z); (r() < RGf.decid * 0.7 ? br : con).push([X, y - 0.3, Z, 0.8 + r() * 0.6, r() * 6.28]); if (con.length + br.length > 70000 * FD) break; }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
   [['con', con], ['br', br]].forEach(([k, list]) => { if (!list.length) return; const A = new Float32Array(list.length * 16);
     list.forEach((t, i) => { q.setFromAxisAngle(up, t[4]); sc.set(t[3] * (0.9 + (i % 5) * 0.05), t[3] * (0.85 + (i % 7) * 0.06), t[3] * (0.9 + (i % 3) * 0.06)); m.compose(p.set(t[0], t[1], t[2]), q, sc); m.toArray(A, i * 16); });
-    items.push([outerTreeGeo(k, st), null, A, list.length, -9, false]); }); }
+    const v = k === 'con' ? 'c' + ((st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1) * 10) : 'b' + (st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare'); items.push([k === 'con' ? coniferGeo(+v.slice(1) / 10 | 0, 0) : broadGeo(v.slice(1)), v, A, list.length, k === 'con' ? 0 : -9, false, 0]); }); return [con, br]; }
 
 /* ---------- 索道（型式ごとに支柱・駅・搬器を作り分ける） ---------- */
 const LIFT_SIGN = { gondola: 'ゴンドラ のりば', gondola10: 'ゴンドラ のりば', ropeway: 'ロープウェイ のりば' };
@@ -1001,7 +995,7 @@ function updPeople(dt, st) {
     for (let e2 = 1; e2 <= 2; e2++) { const tt = ((s.t || 0) + e2 * 0.31 + (s.ph || 0) * 0.1) % 1, fake = R.echo || (R.echo = {}), key = s.ph + ':' + e2, h2 = (s.ph * 5.13 + e2 * 0.37) % 1;
       const ef = fake[key] || (fake[key] = { col: JACK3[(Math.floor(s.ph * 977) + e2 * 3) % JACK3.length], ph: (s.ph * 7.13 + e2 * 0.37) % 1, sp: 0.07 + ((s.ph * 3.71 + e2 * 0.29) % 1) * 0.05, bd: h2 < 0.3, kid: h2 > 0.85 });
       const g = glide3(ef, pl, tt, dt, false); put('ski', ef, new THREE.Vector3(g.X, g.Y, g.Z), g.yaw, g.pitch, g.roll, g.sy); } } }
-  R.bikeIM.count = nb; R.bikeIM.instanceMatrix.needsUpdate = true;
+  plazaPeople(dt, st, put); R.bikeIM.count = nb; R.bikeIM.instanceMatrix.needsUpdate = true;
   for (const kind in R.ppl) { const o = R.ppl[kind]; for (const k in o) { o[k].count = Math.min(cnt[kind], o[k].instanceMatrix.count); o[k].instanceMatrix.needsUpdate = true; if (o[k].instanceColor) o[k].instanceColor.needsUpdate = true; } }
   return cnt;
 }
@@ -1028,21 +1022,20 @@ function trackYaw(s, p) { let turn = 0; if (s._p3) { const dx = p.x - s._p3.x, d
 const SIGN = { restaurant: 'レストラン', lodge: 'ホテル', rental: 'レンタル', shop: 'ショップ', onsen: '♨ 日帰り温泉', school: 'スキースクール', groomer: '圧雪車庫' }, SIGNC = {};
 function signTex(t) { if (SIGNC[t]) return SIGNC[t]; const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const g = cv.getContext('2d'); g.fillStyle = '#20262c'; g.fillRect(0, 0, 512, 112); g.strokeStyle = '#c8a46a'; g.lineWidth = 6; g.strokeRect(6, 6, 500, 100); g.fillStyle = '#f6efe2'; g.font = '700 58px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 60); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return SIGNC[t] = tx; }
 function house(x, z, w, d, h, body, floors, fac, roofCol, k = 1.5) {
-  w *= k; d *= k; h *= k; const g = new THREE.Group(), y0 = gH(x, z); g.position.set(x, y0, z); g.userData.fac = fac;
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: body, roughness: 0.85 })); b.position.y = h / 2; g.add(b);
-  const rs = new THREE.Shape(); rs.moveTo(-w / 2 - 1.2, 0); rs.lineTo(0, Math.min(h * 0.45, w * 0.28)); rs.lineTo(w / 2 + 1.2, 0); rs.lineTo(-w / 2 - 1.2, 0);
-  const rg = new THREE.ExtrudeGeometry(rs, { depth: d + 2.4, bevelEnabled: false }); rg.translate(0, h, -d / 2 - 1.2); const roof = new THREE.Mesh(rg, R.roofMat); g.add(roof);
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 2.6, 0.5, d + 2.6), new THREE.MeshStandardMaterial({ color: roofCol || 0x3e302a, roughness: 0.9 })); fascia.position.y = h + 0.1; g.add(fascia);
-  const nx = Math.max(2, Math.floor(w / 4.2)); for (let f = 0; f < floors; f++) for (let k = 0; k < nx; k++) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.5), R.winMat); wn.position.set(-w / 2 + (k + 0.5) * w / nx, 2 + f * (h - 2.5) / floors, d / 2 + 0.02); g.add(wn); }
-  const dr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.7), new THREE.MeshStandardMaterial({ color: 0x3a2a22 })); dr.position.set(0, 1.35, d / 2 + 0.03); g.add(dr);
+  w *= k; d *= k; h *= k; const g = new THREE.Group(), y0 = gH(x, z); g.position.set(x, y0, z); g.userData.fac = fac; g.userData.lit = [w, d];
+  const bodyC = new THREE.Color(body).lerp(new THREE.Color(0xffffff), 0.16), wall = wallMat(bodyC), bay = fac && w > 30 && (fac === 'lodge' || fac === 'restaurant'), bz = 1.7, zf = x => d / 2 + (bay && Math.abs(x) < 5.6 ? bz : 0); const b = new THREE.Mesh(uvK(new THREE.BoxGeometry(w, h, d), w / 7, h / 3.2), wall); b.position.y = h / 2; g.add(b); if (bay) { const bb = new THREE.Mesh(uvK(new THREE.BoxGeometry(11, h + 1.4, 6), 1.6, h / 3.2), wall); bb.position.set(0, (h + 1.4) / 2, d / 2 + bz - 3); g.add(bb); }
+  const gable = wallMat(bodyC.clone().lerp(new THREE.Color(0x8a6a4c), 0.45)), long = w > d * 1.45, rise = long ? alpRoof(g, d, w, h, roofCol, gable, 0, true) : alpRoof(g, w, d, h, roofCol, gable); if (bay) alpRoof(g, 11, 9, h + 1.4, roofCol, gable, d / 2 + bz - 4.5);
+  { const pm = R.eave, pg = []; [-1, 1].forEach(sx => [-1, 1].forEach(sz => pg.push(new THREE.BoxGeometry(0.5, h, 0.5).translate(sx * (w / 2 - 0.05), h / 2, sz * (d / 2 - 0.05)).toNonIndexed()))); for (let f = 1; f < floors; f++) pg.push(new THREE.BoxGeometry(w + 0.16, 0.34, d + 0.16).translate(0, 2 + f * (h - 2.5) / floors - 1.2, 0).toNonIndexed()); if (bay) [-5.4, 5.4].forEach(x => pg.push(new THREE.BoxGeometry(0.45, h + 1.3, 0.45).translate(x, (h + 1.3) / 2, d / 2 + bz - 0.1).toNonIndexed())); g.add(new THREE.Mesh(mergeGeometries(pg), pm)); }
+  const nx = Math.max(2, Math.floor(w / 4.2)); for (let f = 0; f < floors; f++) for (let k = 0; k < nx; k++) { const wx = -w / 2 + (k + 0.5) * w / nx, wy = 2.1 + f * (h - 2.5) / floors, wn = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.8), R.winMat); wn.position.set(wx, wy, zf(wx) + 0.03); g.add(wn); const sh = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.9, 0.05), R.shut || (R.shut = new THREE.MeshStandardMaterial({ color: 0x34483f, roughness: 0.9 }))); sh.position.set(wx, wy, zf(wx) - 0.01); g.add(sh); if (d > 8 && k < Math.max(1, Math.floor(d / 5))) [-1, 1].forEach(sd => { const w2 = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.6), R.winMat); w2.rotation.y = sd * Math.PI / 2; w2.position.set(sd * (w / 2 + 0.03), wy, -d / 2 + (k + 0.5) * d / Math.max(1, Math.floor(d / 5))); g.add(w2); }); }
+  const dr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.7), R.doorMat || (R.doorMat = new THREE.MeshStandardMaterial({ color: 0x3a2a22 }))); dr.position.set(0, 1.35, zf(0) + 0.05); g.add(dr);
   const wood = R.woodMat || (R.woodMat = new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }));
   // 腰壁の石積み・ひさし・玄関の屋根
   const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 1.1, d + 0.3), R.stoneMat || (R.stoneMat = new THREE.MeshStandardMaterial({ color: 0x7d7a74, roughness: 1 }))); base.position.y = 0.55; g.add(base);
-  const can = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, 2.6), wood); can.position.set(0, 3.2, d / 2 + 1.3); can.rotation.x = 0.15; g.add(can); [-2, 2].forEach(px => { const po = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.1, 0.25), wood); po.position.set(px, 1.55, d / 2 + 2.4); g.add(po); });
+  const can = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, 2.6), wood); can.position.set(0, 3.2, zf(0) + 1.3); can.rotation.x = 0.15; g.add(can); [-2, 2].forEach(px => { const po = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.1, 0.25), wood); po.position.set(px, 1.55, zf(0) + 2.4); g.add(po); });
   // 2 階より上はバルコニー（手すり付き）
   for (let f = 1; f < floors; f++) { const yb = 2 + f * (h - 2.5) / floors - 1.1, bw = w * 0.86; const sl = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.2, 1.3), wood); sl.position.set(0, yb, d / 2 + 0.65); g.add(sl); const rl = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.9, 0.08), wood); rl.position.set(0, yb + 0.55, d / 2 + 1.28); g.add(rl); if (!R._sum) { const sn = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.15, 0.3), R.roofMat); sn.position.set(0, yb + 1.05, d / 2 + 1.28); g.add(sn); } }
   // 煙突
-  const ch = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3.4, 1.4), R.stoneMat); ch.position.set(w * 0.28, h + Math.min(h * 0.45, w * 0.28) * 0.45 + 1.2, -d * 0.15); g.add(ch); g.userData.chimney = [ch.position.x, ch.position.y + 1.8, ch.position.z];
+  const ch = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3.4, 1.4), R.stoneMat); ch.position.set(w * 0.28, h + rise * 0.62 + 1.2, -d * 0.15); g.add(ch); g.userData.chimney = [ch.position.x, ch.position.y + 1.8, ch.position.z];
   // 施設ごとの作り
   const deco = (geo, mat, x2, y2, z2) => { const m = new THREE.Mesh(geo, mat); m.position.set(x2, y2, z2); g.add(m); return m; };
   if (fac === 'restaurant') { // 大きなガラス窓とテラス席
@@ -1061,7 +1054,7 @@ function house(x, z, w, d, h, body, floors, fac, roofCol, k = 1.5) {
   if (fac === 'school') { // 練習用のコーンと旗
     for (let t = 0; t < 8; t++) deco(new THREE.ConeGeometry(0.35, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0xff7a1a }), -6 + t * 1.8, 0.4, d / 2 + 8 + (t % 2) * 2.5); deco(new THREE.CylinderGeometry(0.07, 0.07, 7, 5), R.woodMat, w / 2 - 1, 3.5, d / 2 + 2); deco(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshStandardMaterial({ color: 0x0f6cbd, side: THREE.DoubleSide }), w / 2 + 0.2, 6.2, d / 2 + 2); }
   // 看板（施設のみ）
-  if (fac && SIGN[fac]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.7, 14), Math.min(w * 0.7, 14) * 112 / 512), new THREE.MeshStandardMaterial({ map: signTex(SIGN[fac]), roughness: 0.6, emissive: 0xffffff, emissiveMap: signTex(SIGN[fac]), emissiveIntensity: 0 })); sg.position.set(0, h - 1.2, d / 2 + 0.06); sg.userData.sign = 1; g.add(sg); R.signs = R.signs || []; R.signs.push(sg.material); }
+  if (fac && SIGN[fac]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.7, bay ? 10 : 14), Math.min(w * 0.7, bay ? 10 : 14) * 112 / 512), new THREE.MeshStandardMaterial({ map: signTex(SIGN[fac]), roughness: 0.6, emissive: 0xffffff, emissiveMap: signTex(SIGN[fac]), emissiveIntensity: 0 })); sg.position.set(0, h - (bay ? 0.2 : 1.2), zf(0) + 0.09); sg.userData.sign = 1; g.add(sg); R.signs = R.signs || []; R.signs.push(sg.material); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
 }
 // v75 動かない部品を材質ごとに 1 つにまとめて、描画命令の数を減らす（窓 1 枚ずつが別の命令になっていた）。
@@ -1100,8 +1093,8 @@ function buildVillage(st) {
   if (lv('groomer') > 0) { const g = house(X('groomer'), Z0, 22, 14, 7, 0x8d969e, 1, 'groomer'); grp.add(g); }
   // 駐車場
   const lc = to3(140, G.GROUND + 40), lg2 = new THREE.PlaneGeometry(290, 140, 58, 28); lg2.rotateX(-Math.PI / 2); { const pp = lg2.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, gH(pp.getX(i) + lc[0], pp.getZ(i) + lc[1]) + 0.25); lg2.computeVertexNormals(); } const lot = new THREE.Mesh(lg2, new THREE.MeshStandardMaterial({ color: st.summer ? 0x6a7178 : 0xb4bcc4, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 })); lot.position.set(lc[0], 0, lc[1]); lot.receiveShadow = true; lot.userData.fac = 'parking'; grp.add(lot);
-  const carG = mergeGeometries([new THREE.BoxGeometry(1.8, 0.8, 4.4).translate(0, 0.55, 0).toNonIndexed(), new THREE.BoxGeometry(1.6, 0.6, 2.4).translate(0, 1.2, -0.2).toNonIndexed()]);
-  const cars = new THREE.InstancedMesh(carG, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), 220); cars.castShadow = true; cars.count = 0; grp.add(cars); R.cars = cars; R.carSlots = [];
+  const carG = carGeo();
+  const cars = new THREE.InstancedMesh(carG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 }), 220); cars.castShadow = true; cars.count = 0; grp.add(cars); R.cars = cars; R.carSlots = [];
   for (let r = 0; r < 8; r++) for (let k = 0; k < 26; k++) R.carSlots.push([lc[0] - 135 + k * 10.6 + (r % 2) * 2, lc[1] - 60 + r * 16.5]);
   const c = new THREE.Color(), m = new THREE.Matrix4(); for (let i = 0; i < 220; i++) cars.setColorAt(i, c.setHex([0xf2f4f6, 0x1d2630, 0x8c96a0, 0xc0392b, 0x2b5fa8, 0xd7d0c4, 0x3c4a3a][(i * 7) % 7]));
   // ふもとの町並み（宿・民宿・売店。施設とは別の背景）
@@ -1111,25 +1104,25 @@ function buildVillage(st) {
     const [NSP, GAP, PH, PT, PA, HS] = TS;
     if (RGt.town === 'suburb') { for (let gx = -1500; gx <= 1500; gx += 26) for (let gz = 210; gz <= 520; gz += 30) { if (Math.abs(gx) < 330 && gz < 400) continue; if (spots.length >= 150) break; if (rnd() < 0.7) spots.push([gx + (rnd() - 0.5) * 6, gz]); } }
     for (let k = 0; k < 600 && spots.length < NSP; k++) { const side = k % 2 ? 1 : -1, X = side * (330 + rnd() * (RGt.town === 'onsen' ? 300 : 420)), Z = 150 + rnd() * 320; if (spots.some(p => Math.hypot(p[0] - X, p[1] - Z) < GAP)) continue; spots.push([X, Z]); }
-    for (let k = 0; k < 10; k++) { const X = -260 + k * 58 + (rnd() - 0.5) * 16, Z = Z0 + 70 + rnd() * 40; if (Math.abs(X - lc[0]) < 160) continue; spots.push([X, Z]); }
-    R.townSmoke = []; spots.forEach((p, i) => { const kind = rnd(); let h;
+    for (let k = 0; k < 10; k++) { const X = -260 + k * 58 + (rnd() - 0.5) * 16, Z = Z0 + 70 + rnd() * 40; if (Math.abs(X - lc[0]) < 160) continue; spots.push([X, Z, 1]); }
+    R.townSmoke = []; spots.forEach((p, i) => { const kind = p[2] ? 1 : rnd(); let h;
       if (kind < PH + PT) { // 鉄筋のリゾートホテル／高層リゾートマンション
         const fl = kind < PT ? 10 + Math.floor(rnd() * 10) : 4 + Math.floor(rnd() * 4), w = 30 + rnd() * 20, d = 14, hh = fl * 3.2; h = new THREE.Group(); h.position.set(p[0], gH(p[0], p[1]), p[1]);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshStandardMaterial({ color: [0xeeeae2, 0xd9d4c8, 0xc9d2d8][i % 3], roughness: 0.8 })); b.position.y = hh / 2; h.add(b);
-        for (let f = 1; f < fl; f++) { const bal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, 1.4), new THREE.MeshStandardMaterial({ color: 0x8a949c })); bal.position.set(0, f * 3.2, d / 2 + 0.7); h.add(bal); const wn = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, 1.6), R.winMat); wn.position.set(0, f * 3.2 + 1.3, d / 2 + 0.02); h.add(wn); }
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), wallMat(new THREE.Color([0xeeeae2, 0xd9d4c8, 0xc9d2d8][i % 3]), true)); b.position.y = hh / 2; h.add(b);
+        for (let f = 1; f < fl; f++) { const bal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, 1.4), R.balMat || (R.balMat = new THREE.MeshStandardMaterial({ color: 0x8a949c }))); bal.position.set(0, f * 3.2, d / 2 + 0.7); h.add(bal); const wn = new THREE.Mesh(uvK(new THREE.PlaneGeometry(w * 0.92, 1.7), Math.round(w / 3), 1), R.winMat); wn.position.set(0, f * 3.2 + 1.3, d / 2 + 0.02); h.add(wn); }
         const rf = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.6, d + 0.6), R.roofMat); rf.position.y = hh + 0.3; h.add(rf); h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       } else if (kind < PH + PT + PA) { // 三角屋根のAフレーム山小屋
         const s2 = 7 + rnd() * 5; h = new THREE.Group(); h.position.set(p[0], gH(p[0], p[1]), p[1]); const sh = new THREE.Shape(); sh.moveTo(-s2, 0); sh.lineTo(0, s2 * 1.5); sh.lineTo(s2, 0); sh.lineTo(-s2, 0);
-        const rf = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: s2 * 1.6, bevelEnabled: false }).translate(0, 0, -s2 * 0.8), R.roofMat); h.add(rf); const fr = new THREE.Mesh(new THREE.ShapeGeometry(sh).scale(0.9, 0.9, 1), new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.9 })); fr.position.z = s2 * 0.8 + 0.05; h.add(fr);
+        const rf = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: s2 * 1.6, bevelEnabled: false }).translate(0, 0, -s2 * 0.8), R.roofMat); h.add(rf); const fr = new THREE.Mesh(new THREE.ShapeGeometry(sh).scale(0.9, 0.9, 1), wallMat(new THREE.Color(0x7a5236), true)); fr.position.z = s2 * 0.8 + 0.05; h.add(fr);
         const wn = new THREE.Mesh(new THREE.PlaneGeometry(s2 * 0.6, s2 * 0.7), R.winMat); wn.position.set(0, s2 * 0.6, s2 * 0.8 + 0.1); h.add(wn); h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       } else { const fl = RGt.town === 'rural' || RGt.town === 'farm' ? 2 : 1 + Math.floor(rnd() * 3); h = house(p[0], p[1], (12 + rnd() * 14) * HS, (9 + rnd() * 6) * HS, 3.3 * fl + 1.5, cols[i % cols.length], fl, null, rnd() < 0.3 ? [0x2f4a6a, 0x6a2f2f, 0x2f5a3a][i % 3] : null, 1.2); if (RGt.town === 'onsen' && rnd() < 0.35) R.townSmoke.push(new THREE.Vector3(p[0] + 6, gH(p[0], p[1]) + 2, p[1])); }
       h.rotation.y = (rnd() - 0.5) * 0.5 + (Math.abs(p[0]) > 300 ? Math.sign(p[0]) * 0.4 : 0); grp.add(h); });
     // 町の木（雪をかぶった針葉樹を少し）
-    const tg = coniferGeo(st.summer ? 0 : st.sA > 0.25 ? 2 : 1), tm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), tl = [];
+    const tg = coniferGeo(st.summer ? 0 : st.sA > 0.25 ? 2 : 1), tm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), tl = [];
     const NT2 = RGt.town === 'forest' ? 900 : RGt.town === 'farm' ? 0 : RGt.town === 'suburb' ? 60 : 160;
     if (RGt.town === 'farm') { for (let row = 0; row < 4; row++) { const z = 250 + row * 80; for (let X = -1500; X <= 1500; X += 5 + rnd() * 6) { if (Math.abs(X) < 330 && z < 400) continue; if (fbm(X * 0.01 + row * 3, row, 2) < -0.12) continue; if (rnd() < 0.8) tl.push([X + (rnd() - 0.5) * 4, z + (rnd() - 0.5) * 6, 0.6 + rnd() * 0.8]); } } }
     for (let k = 0; k < 2400 && tl.length < NT2 + (RGt.town === 'farm' ? 900 : 0); k++) { const X = (rnd() - 0.5) * 1500, Z = 190 + rnd() * 320; if (Math.abs(X) < 300 && Z < 330) continue; if (spots.some(p => Math.hypot(p[0] - X, p[1] - Z) < 16)) continue; if (Math.hypot(X - lc[0], Z - lc[1]) < 170) continue; tl.push([X, Z, 0.8 + rnd() * 0.6]); }
-    const ti = new THREE.InstancedMesh(tg, tm, tl.length), tmx = new THREE.Matrix4(); tl.forEach((t, i) => { tmx.makeScale(t[2], t[2], t[2]).setPosition(t[0], gH(t[0], t[1]), t[1]); ti.setMatrixAt(i, tmx); }); ti.castShadow = true; grp.add(ti); }
+    const TI = impostor(tg, 'c' + (st.summer ? 0 : st.sA > 0.25 ? 20 : 10)), ti = new THREE.InstancedMesh(TI.quad, TI.mat, tl.length), tmx = new THREE.Matrix4(); ti.customDepthMaterial = TI.dep; ti.frustumCulled = false; tl.forEach((t, i) => { tmx.makeScale(t[2], t[2], t[2]).setPosition(t[0], gH(t[0], t[1]), t[1]); ti.setMatrixAt(i, tmx); }); ti.castShadow = true; grp.add(ti); }
   // 生活道路（濡れたアスファルト・雪の壁）、電柱と電線、駐車場まわりの汚れた雪
   { const RZ = Z0 + 58, RW = 9, road = new THREE.PlaneGeometry(3000, RW, 300, 1); road.rotateX(-Math.PI / 2); { const pp = road.attributes.position; for (let i = 0; i < pp.count; i++) pp.setY(i, gH(pp.getX(i), pp.getZ(i) + RZ) + 0.18); }
     const rc = document.createElement('canvas'); rc.width = 256; rc.height = 32; const rg = rc.getContext('2d'); rg.fillStyle = st.summer ? '#55595d' : '#4e545a'; rg.fillRect(0, 0, 256, 32); for (let k = 0; k < 300; k++) { rg.fillStyle = 'rgba(' + (st.summer ? '90,95,100' : '200,208,216') + ',' + Math.random() * 0.25 + ')'; rg.fillRect(Math.random() * 256, Math.random() * 32, 3 + Math.random() * 10, 1 + Math.random() * 2); } rg.fillStyle = 'rgba(230,230,220,.7)'; for (let x = 0; x < 256; x += 32) rg.fillRect(x, 15, 16, 1.6);
@@ -1189,15 +1182,14 @@ function buildVillage(st) {
     const dep = clamp((G.S.depth || 0) / 100, 0, 3.5); if (!st.summer && dep > 0.02) { const mound = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.9 })); mound.scale.set(1, Math.min(4, dep) / 1.6 * 1.0, 1); mound.position.set(gx, gy, gz); grp.add(mound); }
     const lb = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.8), new THREE.MeshStandardMaterial({ map: signTex('積雪 ' + Math.round(G.S.depth || 0) + ' cm'), emissive: 0xffffff, emissiveMap: signTex('積雪 ' + Math.round(G.S.depth || 0) + ' cm'), emissiveIntensity: 0.15 })); lb.scale.setScalar(1.8); lb.position.set(gx, gy + 5.4, gz + 0.3); grp.add(lb); }
   // 照明柱（ナイター）
-  R.lamps = []; R.flags = R.flags || []; if (S.lv.lights > 0) {
-    if (!R.poolMat) { const pc = document.createElement('canvas'); pc.width = pc.height = 128; const pg = pc.getContext('2d'), gr = pg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,236,190,1)'); gr.addColorStop(0.35, 'rgba(255,226,170,.55)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); pg.fillStyle = gr; pg.fillRect(0, 0, 128, 128);
-      R.poolMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4 });
-      R.beamMat = new THREE.MeshBasicMaterial({ color: 0xffe6b8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, side: THREE.DoubleSide }); }
-    const patch = (cx, cz, r) => { const n = 10, pos = [], uv = [], ix = []; for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const X = cx + (a / n - 0.5) * 2 * r, Z = cz + (b / n - 0.5) * 2 * r; pos.push(X, gH(X, Z) + 0.6, Z); uv.push(a / n, b / n); } for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const p0 = a * (n + 1) + b; ix.push(p0, p0 + 1, p0 + n + 1, p0 + 1, p0 + n + 2, p0 + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return new THREE.Mesh(g, R.poolMat); };
+  R.lamps = []; R.flags = R.flags || []; const glow = [], glowC = [];
+  if (S.lv.lights > 0) {
     (R.polys || []).slice(0, S.lv.lights + 1).forEach(cp => { for (let k = 8; k < cp.q.length - 1; k += 14) { const p = cp.q[k], a = cp.q[k - 1], b = cp.q[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, x = p[0] + nx * (cp.w / 2 + 2), z = p[1] + nz * (cp.w / 2 + 2), y = gH(x, z);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 12, 6), R.steel); pole.position.set(x, y + 6, z); grp.add(pole); const l = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 0.7), R.lampMat); l.position.set(x - nx * 0.8, y + 12, z - nz * 0.8); grp.add(l);
-      const cx = p[0] + nx * cp.w * 0.12, cz = p[1] + nz * cp.w * 0.12; grp.add(patch(cx, cz, cp.w * 0.62));
-      const bm = new THREE.Mesh(new THREE.ConeGeometry(cp.w * 0.42, 12, 16, 1, true), R.beamMat); bm.position.set((x + cx) / 2, y + 6, (z + cz) / 2); bm.lookAt(cx, gH(cx, cz), cz); bm.rotateX(Math.PI / 2); grp.add(bm); } }); }
+      glowC.push([p[0] + nx * cp.w * 0.16, p[1] + nz * cp.w * 0.16, cp.w * 0.95, 0.8, 0.28]); } }); }
+  buildPlaza(grp, st, Z0, X, lv, glow);
+  grp.children.forEach(o => { if (o.userData && o.userData.lit) { const [w, d] = o.userData.lit, c = Math.cos(o.rotation.y), s = Math.sin(o.rotation.y), n = Math.max(1, Math.round(w / 12)); for (let k = 0; k < n; k++) { const x = -w / 2 + (k + 0.5) * w / n, z = d / 2 + 3; glow.push([o.position.x + x * c + z * s, o.position.z - x * s + z * c, 8, o.userData.fac ? 0.62 : 0.3, 1]); } } });
+  LAMP.a = lampMap(glow, LAMP.a); LAMP.b = lampMap(glow.concat(glowC), LAMP.b); LAMP.u.value = LAMP.a; sigs.env = 0;
   R.smokeSrc = (R.townSmoke || []).slice(); grp.traverse(o => { if (o.userData && o.userData.chimney) { const v = new THREE.Vector3(...o.userData.chimney).applyMatrix4(o.matrixWorld.clone().compose(o.position, o.quaternion, o.scale)); R.smokeSrc.push(v); } });
   R.scene.add(grp); setPick();
 }
@@ -1205,9 +1197,9 @@ function updCars(st) { const n = clamp(Math.round((G.SCN.cars || 0) * 3.8), 0, R
 
 /* ---------- 雪・雨 ---------- */
 function buildSmoke() { const n = 240, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const fc = document.createElement('canvas'); fc.width = fc.height = 64; const fg = fc.getContext('2d'), gr = fg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(235,238,242,.55)'); gr.addColorStop(1, 'rgba(235,238,242,0)'); fg.fillStyle = gr; fg.fillRect(0, 0, 64, 64);
-  R.smoke = new THREE.Points(g, new THREE.PointsMaterial({ size: 4.5, map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false, opacity: 0.8 })); R.smokeAge = new Float32Array(n).map((_, i) => i / n); R.scene.add(R.smoke); }
+  g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(n), 1)); const sm = new THREE.PointsMaterial({ size: 13, map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false, opacity: 0.34 }); sm.onBeforeCompile = sh => { sh.vertexShader = 'attribute float aT; varying float vT;\n' + sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * (0.18 + aT * 0.95); vT = aT;'); sh.fragmentShader = 'varying float vT;\n' + sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\n diffuseColor.a *= (1.0 - vT) * smoothstep(0.0, 0.08, vT);'); }; R.smoke = new THREE.Points(g, sm); R.smoke.frustumCulled = false; R.smokeAge = new Float32Array(n).map((_, i) => i / n); R.scene.add(R.smoke); }
 function updSmoke(dt) { const S = R.smokeSrc || []; if (!R.smoke) buildSmoke(); const a = R.smoke.geometry.attributes.position.array, n = R.smokeAge.length; R.smoke.visible = S.length > 0; if (!S.length) return; const per = Math.max(1, Math.floor(n / Math.min(S.length, 24)));
-  for (let i = 0; i < n; i++) { let t = R.smokeAge[i] += dt * 0.12; if (t > 1) t = R.smokeAge[i] = t - 1; const src = S[Math.floor(i / per) % Math.min(S.length, 24)]; a[i * 3] = src.x + t * 6 + Math.sin(i + t * 4) * 0.8; a[i * 3 + 1] = src.y + t * 14; a[i * 3 + 2] = src.z + t * 2; } R.smoke.geometry.attributes.position.needsUpdate = true; }
+  for (let i = 0; i < n; i++) { let t = R.smokeAge[i] += dt * 0.12; if (t > 1) t = R.smokeAge[i] = t - 1; R.smoke.geometry.attributes.aT.array[i] = t; const src = S[Math.floor(i / per) % Math.min(S.length, 24)]; a[i * 3] = src.x + t * 6 + Math.sin(i + t * 4) * 0.8; a[i * 3 + 1] = src.y + t * 14; a[i * 3 + 2] = src.z + t * 2; } R.smoke.geometry.attributes.aT.needsUpdate = true; R.smoke.geometry.attributes.position.needsUpdate = true; }
 function buildClouds() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
   for (let k = 0; k < 14; k++) { const x = 28 + Math.random() * 72, y = 58 + Math.random() * 18 - (Math.abs(x - 64) < 22 ? 10 : 0), r = 12 + Math.random() * 16, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
@@ -1250,28 +1242,32 @@ function buildFlakes() { const n = 9000, g = new THREE.BufferGeometry(), a = new
 
 /* ---------- 時刻・天気・季節 ---------- */
 // Ver2 光の移り変わりをなめらかに：目標の値を決めて（applyEnv）、毎フレーム少しずつ近づける
-function envRefs() { const U = R.dome.material.uniforms; return { c: [R.sun.color, R.hemi.color, R.hemi.groundColor, R.scene.fog.color, U.zen.value, U.hor.value, U.sunCol.value], n: [[R.sun, 'intensity'], [R.hemi, 'intensity'], [R.renderer, 'toneMappingExposure'], [R.scene.fog, 'near'], [R.scene.fog, 'far'], [R.bloom, 'strength'], [U.sunK, 'value'], [U.nightK, 'value'], [R.grade.uniforms.sat, 'value']] }; }
+function envRefs() { const U = R.dome.material.uniforms; return { c: [R.sun.color, R.hemi.color, R.hemi.groundColor, R.scene.fog.color, U.zen.value, U.hor.value, U.horB.value, U.belt.value, U.cLit.value, U.cShd.value, U.sunCol.value], n: [[R.sun, 'intensity'], [R.hemi, 'intensity'], [R.renderer, 'toneMappingExposure'], [R.scene.fog, 'near'], [R.scene.fog, 'far'], [R.bloom, 'strength'], [U.sunK, 'value'], [U.nightK, 'value'], [U.beltK, 'value'], [U.cov, 'value'], [U.cir, 'value'], [U.over, 'value'], [LK.fogP, 'x'], [LK.fogP, 'y'], [LK.fogP, 'z'], [LAMP.k, 'value'], [R.grade.uniforms.sat, 'value']] }; }
 function applyEnvSoft(st, now) { const E = envRefs(), c0 = E.c.map(x => x.clone()), n0 = E.n.map(([o, k]) => o[k]); applyEnv(st, now); const first = !R.evT; R.evT = { c: E.c.map(x => x.clone()), n: E.n.map(([o, k]) => o[k]) }; if (first || window.__setDayF && window.__noEase) return; E.c.forEach((x, i) => x.copy(c0[i])); E.n.forEach(([o, k], i) => { o[k] = n0[i]; }); }
 function easeEnv(dt) { if (!R.evT) return; const E = envRefs(), f = 1 - Math.exp(-dt * 3); E.c.forEach((x, i) => x.lerp(R.evT.c[i], f)); E.n.forEach(([o, k], i) => { o[k] += (R.evT.n[i] - o[k]) * f; }); }
 function applyEnv(st, now) {
-  const h = st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = window.__W3 || st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
+  const h = R.intro ? R.intro.hv : st.hv != null ? st.hv : 12, night = h < 6.3 || h > 17.8, dusk = !night && (h < 7.6 || h > 16.4), w = R.intro ? 'clear' : window.__W3 || (G.S && G.S.phase === 'pre' ? 'clear' : '') || st.w || 'fine', snowW = w === 'snow' || w === 'blizzard', rain = w === 'rain', over = w === 'cloudy' || snowW || rain;
   const k = clamp((h - 6) / 12, 0, 1), elev = night ? -14 : Math.max(2.5, Math.sin(k * Math.PI) * 38), az = lerp(80, -80, k) + ({ S: 0, E: -90, W: 90, N: 180 }[regOf().face] || 0);
   const sv = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), THREE.MathUtils.degToRad(az)); R.sky.material.uniforms.sunPosition.value.copy(sv);
   if (R.cloudMat) { const cn = w === 'clear' ? 0 : w === 'fine' ? 0.3 : over ? 0.85 : 0.5; R.clouds.forEach((s, i) => { s.visible = i / R.clouds.length < cn; }); R.cloudMat.color.setHex(night ? 0x2a3448 : dusk ? 0xffc8a8 : over ? 0xb8c2cc : 0xffffff); R.cloudMat.opacity = over ? 1 : 0.85; }
-  R.sky.material.uniforms.turbidity.value = over ? 12 : dusk ? 6 : 3; R.sky.material.uniforms.rayleigh.value = night ? 0.15 : over ? 3 : dusk ? 2.4 : 2.2; if (!over && !dusk && !night) R.sky.material.uniforms.turbidity.value = 1.8; R.sky.visible = false; { const U = R.dome.material.uniforms; U.sunDir.value.copy(sv); U.sunK.value = night || over ? 0 : dusk ? 0.8 : 1;
-    U.zen.value.setHex(!night && !over && !dusk ? 0x1f62bd : night ? 0x060b18 : over ? (w === 'blizzard' ? 0xb4bdc6 : 0xa9b5c0) : dusk ? 0x3a5a8c : 0x2f6fbf); U.hor.value.setHex(night ? 0x16203a : over ? 0xdbe2e8 : dusk ? (h < 12 ? 0xf6b9ab : 0xf2ac7c) : st.summer ? 0xbcd8ee : 0x9cc4ee); U.sunCol.value.setHex(dusk ? 0xffb070 : 0xfff2d0); U.nightK.value = night && !over ? 1 : night ? 0.15 : 0; }
-  if (night) R.sun.position.set(-700, 1000, 500); else R.sun.position.copy(sv.clone().multiplyScalar(1800).add(new THREE.Vector3(0, 0, -100)));
-  const dawn = dusk && h < 12; R.sun.color.setHex(night ? 0x9db4ff : dawn ? 0xffa58c : dusk ? 0xffb887 : 0xfff2de); R.sun.intensity = night ? 0.3 : over ? 1.25 : dusk ? 2.1 : 3.1;
-  R.hemi.color.setHex(night ? 0x2a3b66 : over ? 0xeaf0f6 : dusk ? 0xa9b8dc : 0xcfe6ff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x4a5a3a : over ? 0xa3afb9 : 0x66747f); R.hemi.intensity = night ? 0.5 : over ? 2.05 : 1.0;  // Ver2 雪面の照り返しで、曇りや雪の日も雪が灰色に沈まないように
-  const fogC = night ? 0x0d1628 : over ? 0xd9e0e6 : dusk ? (h < 12 ? 0xd8b4b0 : 0xd3ac9a) : st.summer ? 0xc9dcea : 0xcfe0ee; R.scene.fog.color.setHex(fogC); if (R.farMat) { const FU = R.farMat.userData.U, RGs = regOf(); FU.uHaze.value.setHex(fogC); FU.uSummer.value = st.summer ? 1 : 0; FU.uAutumn.value = st.autumn || 0; FU.uSnowA.value = st.summer ? 0 : clamp(st.sA * 1.4, 0.25, 1); FU.uSnowL.value = (RGs.far.snow + 380 + (st.summer ? 0 : (1 - clamp(st.sA, 0, 1)) * 220)) * 0.7; FU.uHazeK.value = night ? 0.85 : over ? 1.25 : 1; } R.scene.fog.near = w === 'blizzard' ? 60 : over ? 300 : 1100; R.scene.fog.far = w === 'blizzard' ? 700 : over ? 2600 : 9500;
-  R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.85 : over ? 0.95 : dusk ? 0.8 : 0.9; R.grade.uniforms.sat.value = night ? 0.85 : over ? 0.88 : dusk ? 0.95 : 1.12;  // Ver2 快晴の日は、冬の濃い青空と白い雪に
+  { const U = R.dome.material.uniforms, am = h < 12, bz = w === 'blizzard'; U.sunDir.value.copy(sv); U.sunK.value = night || over ? 0 : dusk ? 1.15 : 1; const low = night ? 0 : dusk ? 1 : clamp((14 - elev) / 14, 0, 1);
+    U.zen.value.setHex(night ? 0x050a16 : over ? (bz ? 0xa4aeb8 : 0x98a6b3) : dusk ? (am ? 0x3f66a8 : 0x33528f) : 0x2466ba); U.hor.value.setHex(night ? 0x15203a : over ? 0xcdd6de : dusk ? (am ? 0xffc9a0 : 0xffb070) : 0xa9cdee); U.horB.value.setHex(night ? 0x111a30 : over ? 0xc3ced8 : dusk ? (am ? 0x9db2d2 : 0x95a7c6) : 0x86b6e6);
+    U.belt.value.setHex(am ? 0xe9bcc2 : 0xdba7ac); U.beltK.value = dusk && !over ? 0.38 : 0; U.sunCol.value.setHex(dusk ? 0xff9a50 : 0xfff0cc); U.nightK.value = night && !over ? 1 : night ? 0.12 : 0;
+    U.over.value = over ? (bz ? 1 : snowW || rain ? 0.96 : 0.86) : 0; U.cov.value = over ? 0.9 : w === 'clear' ? 0.04 : 0.36; U.cir.value = night ? 0.12 : over ? 0 : dusk ? 0.42 : w === 'clear' ? 0.5 : 0.7; U.cLit.value.setHex(night ? 0x1c2740 : over ? 0xdde4ea : dusk ? (am ? 0xffd2b8 : 0xffc096) : 0xffffff); U.cShd.value.setHex(night ? 0x0b1222 : over ? 0x98a5b2 : dusk ? 0x7a7398 : 0x93a8c2);
+    const S3 = LK.fogS, sc = new THREE.Color(night ? 0x1a2740 : over ? 0xdfe5ea : dusk ? (am ? 0xffb890 : 0xff9e62) : 0xfff0d2); S3.x = sc.r; S3.y = sc.g; S3.z = sc.b; Object.assign(LK.fogD, { x: sv.x, y: sv.y, z: sv.z }); LK.fogP.x = night ? 0.0011 : bz ? 0.004 : snowW || rain ? 0.0004 : over ? 0.0005 : dusk ? 0.0008 : 0.00036 + low * 0.0006; LK.fogP.y = over ? 0.006 : 0.013; LK.fogP.z = night || over ? 0.15 : dusk ? 1 : 0.7; }
+  if (night) R.sun.position.set(-700, 1000, 500); else R.sun.position.copy(sv.clone().multiplyScalar(1800).add(new THREE.Vector3(0, 0, -100))); { const b = !night && elev < 20 ? 1650 : 1050, C = R.sun.shadow.camera; if (C.right !== b) { C.left = C.bottom = -b; C.right = C.top = b; C.updateProjectionMatrix(); R.sun.shadow.normalBias = b > 1200 ? 1.4 : 0.8; } } LK.sun.value.copy(R.sun.position).sub(R.sun.target.position).normalize();
+  const dawn = dusk && h < 12; R.sun.color.setHex(night ? 0x9db4ff : dawn ? 0xffb494 : dusk ? 0xffab62 : elev < 24 ? 0xffe9cc : 0xfff4e4); R.sun.intensity = night ? 0.42 : over ? 1.35 : dusk ? 3.0 : 3.7;
+  R.hemi.color.setHex(night ? 0x3a4f88 : over ? 0xe9eff5 : dusk ? 0x8ba2dc : 0xaaccff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x5a6a48 : over ? 0x9dabb8 : dusk ? 0x8a8494 : 0xb9c4d0); R.hemi.intensity = night ? 0.8 : over ? 1.95 : dusk ? 1.0 : 1.3;
+  const fogC = night ? 0x0f1a30 : over ? 0xc8d1da : dusk ? (dawn ? 0xbab9cc : 0xb2aebc) : st.summer ? 0xc4d9ea : 0xb9d3ea; R.scene.fog.color.setHex(fogC); if (R.farMat) { const FU = R.farMat.userData.U, RGs = regOf(); FU.uHaze.value.setHex(fogC); FU.uSummer.value = st.summer ? 1 : 0; FU.uAutumn.value = st.autumn || 0; FU.uSnowA.value = st.summer ? 0 : clamp(st.sA * 1.4, 0.25, 1); FU.uSnowL.value = (RGs.far.snow + 380 + (st.summer ? 0 : (1 - clamp(st.sA, 0, 1)) * 220)) * 0.7; FU.uHazeK.value = night ? 0.85 : over ? 1.25 : 1; } R.scene.fog.near = w === 'blizzard' ? 60 : snowW || rain ? 500 : over ? 900 : 1500; R.scene.fog.far = w === 'blizzard' ? 700 : snowW || rain ? 5200 : over ? 7000 : 11000;
+  SNOW_U.uSpk.value = night || over || st.summer || QUAL === 'xs' || QUAL === 'lo' ? 0 : 1; SNOW_U.uSnow.value = st.summer ? 0 : 1; { const hq = QUAL !== 'xs' && QUAL !== 'lo'; R.dome.material.uniforms.qk.value = hq ? 1 : 0; if (hq) R.clouds.forEach(s => { s.visible = false; }); }
+  if (R.baseMat) R.baseMat.color.setHex(st.summer ? 0x74905a : 0xe4eaf0);
+  R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.95 : over ? 1.0 : dusk ? 0.92 : 0.98; R.grade.uniforms.sat.value = night ? 0.92 : over ? 0.92 : dusk ? 0.98 : st.summer ? 0.88 : 1.08;
   const lit = night || dusk, lightsOn = night && G.S.lv.lights > 0 && h < 21.5 && h > 6; R.bloom.strength = night ? 0.8 : dusk ? 0.3 : 0;
   R.winMat.emissiveIntensity = lit ? 2.2 : 0; if (R.cityMat) R.cityMat.emissiveIntensity = night ? 0.9 : dusk ? 0.35 : 0; if (R.plainMat && R.plainTex) { if (R.plainSummer !== !!st.summer) { R.plainSummer = !!st.summer; R.plainMat.map = st.summer ? R.plainTex.s : R.plainTex.w; R.plainMat.needsUpdate = true; if (R.plainCaps) R.plainCaps.visible = !st.summer; } R.plainMat.emissiveIntensity = night ? 1.5 : dusk ? 0.45 : 0; } if (R.stGlass) R.stGlass.emissiveIntensity = lit ? 0.9 : 0; (R.signs || []).concat(R.liftSigns || []).forEach(m => m.emissiveIntensity = lit ? 0.6 : 0);
-  if (R.courseMat && !st.summer) { if (lightsOn) { R.courseMat.emissive.setHex(0xffe6c0); R.courseMat.emissiveIntensity = 0.16; } else { R.courseMat.emissive.setHex(0x1c2228); R.courseMat.emissiveIntensity = night ? 0.3 : 0.6; } }
-  if (night) { R.hemi.intensity = 0.75; R.hemi.color.setHex(0x3a4f88); }
-  if (R.poolMat) { R.poolMat.opacity = lightsOn ? 0.75 : 0; R.beamMat.opacity = lightsOn ? 0.035 : 0; } (R.lanterns || []).forEach(m => m.emissiveIntensity = lit ? 4 : 0.2); R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
+  LAMP.k.value = night ? 0.62 : dusk ? 0.35 : 0; LAMP.u.value = lightsOn ? LAMP.b : LAMP.a;
+  (R.lanterns || []).forEach(m => m.emissiveIntensity = lit ? 4 : 0.2); if (R.bulbMat) R.bulbMat.emissiveIntensity = night ? 5 : dusk ? 3 : 0.35; R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
   if (R.conIMs && R.snowLvl != null) { const base = st.summer ? 0 : st.sA > 0.25 ? 2 : 1, lv2 = st.summer ? 0 : clamp(base + (snowW ? 1 : 0) - (rain ? 1 : 0), 0, 3); setConLvl(lv2); }
-  if (R.lens) { R.lens.style.opacity = w === 'blizzard' ? '0.9' : snowW ? '0.45' : '0'; R.whiteout.style.opacity = w === 'blizzard' ? '0.55' : snowW ? '0.12' : '0'; }
+  if (R.lens) { R.lens.style.opacity = w === 'blizzard' ? '0.55' : snowW ? '0.12' : '0'; R.whiteout.style.opacity = w === 'blizzard' ? '0.45' : '0'; }
   if (R.far) R.far.visible = !(snowW || rain); if (R.steam) R.steam.visible = !(snowW || rain) && !night;
   R.flakes.visible = snowW || rain; R.flakes.material.size = rain ? 0.3 : w === 'blizzard' ? 0.9 : 0.7; R.flakes.material.color.setHex(rain ? 0x9fb2c4 : night ? 0xc8d4ff : 0xffffff); R.wind = w === 'blizzard' ? 14 : snowW || rain ? 5 : over ? 3 : 1.2; R.windK = w === 'blizzard' ? 1 : snowW || rain ? 0.6 : over ? 0.4 : 0.15; R.fall = rain ? 40 : w === 'blizzard' ? 12 : 6;
 }
@@ -1298,15 +1294,15 @@ function tick(now) {
   if (!heavy && R.recolor) { heavy = true; R.recolor = false; colorTerrain(st); }
   // 森は索道・コース・地形の作り直しが済んでから 1 回だけ
   if (!heavy && R.needForest) { heavy = true; R.needForest = false; try { buildForest(st); } catch (e) { console.warn('3D: 森の作成に失敗', e); } }
-  if (!R.ready) { if (heavy) return; R.ready = true; reveal(); }
+  R.busy = heavy; if (!R.ready) { if (heavy) return; R.ready = true; reveal(); }
   if (!sigs.env || now - sigs.env > 500) { sigs.env = now; applyEnvSoft(st, now); } easeEnv(rawDt);
-  updLifts(now); updSel(now); updSummer(now); updDeco(now); const cnt = updPeople(dt, st); updCars(st); updSmoke(dt); updGroomers(st, now); updTags(now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
+  updLifts(now); updSel(now); updSummer(now); updDeco(now); const cnt = updPeople(dt, st); updCars(st); updTraffic(dt, st); updSmoke(dt); updGroomers(st, now); updTags(now); updGunSpray(dt, st); const wk = R.windK || 0.2; if (R.flags) R.flags.forEach((f, k) => { f.rotation.y = Math.sin(now * (0.002 + wk * 0.008) + k) * (0.45 - wk * 0.35); }); (R.socks || []).forEach((h, k) => { h.rotation.y = -0.4 + Math.sin(now * 0.0007 + k) * (0.6 - wk * 0.5); h.rotation.z = -(1 - wk) * 1.1 + Math.sin(now * 0.004 * (1 + wk * 2) + k) * 0.06; });
   if (R.flakes.visible) { const U = R.flakeU, t = R.controls.target; U.uFall.value = (U.uFall.value + dt * R.fall) % 300; U.uWind.value = (U.uWind.value + dt * R.wind) % 700; U.uT.value = (now * 0.001) % 300; R.flakes.position.set(t.x, t.y - 80, t.z); }
   if (R.train) { R.train.position.x += dt * 140; if (R.train.position.x > 1900) R.train.position.x = -1900 - Math.random() * 3000; }
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
   if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
-  if (R.grade) R.grade.uniforms.t.value = (now * 0.001) % 100;
-  trackDay(); if (R.ride) rideStep(rawDt, now); else if (R.photo) photoStep(rawDt, now); else { stepCam(rawDt); stepNav(rawDt, now); padNav(rawDt); R.controls.update(); keepAbove(); } updForest(now); adaptRes(rawDt, now); R.composer.render();
+  R.bloom.enabled = QUALS[QUAL].bloom && R.bloom.strength > 0.03; R.grade.uniforms.toneMappingExposure.value = R.renderer.toneMappingExposure; if (R.grade) R.grade.uniforms.t.value = (now * 0.001) % 100; R.dome.material.uniforms.t.value = (now * 0.001) % 4000; R.dome.position.copy(R.camera.position);
+  trackDay(); if (R.intro) introStep(rawDt, now); else if (R.ride) rideStep(rawDt, now); else if (R.photo) photoStep(rawDt, now); else { stepCam(rawDt); stepNav(rawDt, now); padNav(rawDt); R.controls.update(); keepAbove(); } updForest(now); adaptRes(rawDt, now); R.composer.render();
 }
 /* 画質の切り替えと、重なりの陰（最高のときだけ読み込む） */
 function setQual(k) { if (!QUALS[k]) return; QUAL = k; try { localStorage.setItem('gelande-3dq', k); } catch (e) { } if (BUILT) applyQual(); }

@@ -1,0 +1,9 @@
+<style>
+/* ===== Ver2 α5：開業の導入 ===== */
+#intro { position: fixed; inset: 0; z-index: 90; cursor: pointer; background: #060b14; color: #fff; transition: opacity .7s, background .9s; } #intro[hidden] { display: none; } #intro.go { background: transparent; } #intro.out { opacity: 0; background: transparent; pointer-events: none; }
+#intro::before, #intro::after { content: ""; position: absolute; left: 0; right: 0; height: 9vh; background: #04070c; transition: transform .7s; } #intro::before { top: 0; } #intro::after { bottom: 0; } #intro.out::before { transform: translateY(-100%); } #intro.out::after { transform: translateY(100%); }
+.in-t { position: absolute; left: 7vw; bottom: 17vh; display: grid; gap: 6px; text-shadow: 0 2px 18px rgba(4, 10, 20, .75), 0 0 2px rgba(4, 10, 20, .6); } #intro.wait .in-t { animation: inW .8s both; } #intro.go .in-t { animation: inT 11.4s both; } .in-t small { font-size: 16px; font-weight: 600; } .in-t b { font: 800 clamp(38px, 5.2vw, 76px)/1.15 var(--f-head, var(--f-body)); } .in-t span { font-size: 18px; }
+@keyframes inW { from { opacity: 0; transform: translateY(14px); } } @keyframes inT { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
+.in-x { position: absolute; right: 24px; bottom: calc(4.5vh - 20px); z-index: 1; min-height: 40px; padding: 0 16px; border: 0; background: transparent; color: #dfe8ee; font: inherit; font-size: 14px; cursor: pointer; } .in-x:hover { text-decoration: underline; text-underline-offset: 4px; }
+#app.intro .g3v, #app.intro .g3hint, #app.intro .g3t, #app.intro .whead, #app.intro .controls, #app.intro .badge, #app.intro .bx-news, .intro-on #coach, .intro-on .toast { visibility: hidden !important; }
+</style>

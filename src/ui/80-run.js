@@ -19,7 +19,7 @@ function newGame() {
   S = pickMode.startsWith('scn:') ? newScenario(pickMode.slice(4), nm, pickDiff) : newState(pickLoc, nm, pickMode, pickDiff); skiers = []; playing = false; tab = 'ops'; syncTabs();
   ensureMgmt(S); if (!S.scn) { const g = loadG(); g.res = {}; g.fund = 0; g.cur = null; saveG(g); gApplyGen(S); }
   $('start').hidden = true; closeModal(); renderAll(); save();
-  ftBegin(); if (!FT.on) toast('設備を整えて「開幕する」を押そう');
+  ftBegin(); introPlay(); if (!FT.on) toast('設備を整えて「開幕する」を押そう');
 }
 const TGROUP = { fin: 'log' };  // v77 索道・コース・レンタル・夏の事業はそれぞれ道具に（二段の切り替えをやめた）
 function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
