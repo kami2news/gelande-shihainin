@@ -5,7 +5,7 @@
        - 情景：画面が暗い表示でも、昼は昼の明るさで描く（前は常に暗い幕がかかり、昼に月が出ていた）。
        - 3D：索道の駅・支柱・搬器・いす、人、駐車場と車、大きな駅のガラスを作り直した。近くの針葉樹は葉の形に抜く。描画の命令は α5 の約 4 分の 1。
        - 遠くの葉のない木を、点の間引きから半透明の重ね描きに変えた（黒いしみに見えていた）。吹雪でも山の輪郭が残る。
-       - 切り開いただけのコースの雪面を、描いた模様から光の陰影に。縁は周りの雪になじませ、帯が地面にもぐらない・滑る人の板が埋もれない高さにした。近くの葉のない木も作り直し。
+       - 切り開いただけのコースの雪面を、描いた模様から光の陰影に。縁は周りの雪になじませ、帯が地面にもぐらない・滑る人の板が埋もれない高さにした。近くの葉のない木も作り直し。滑る人の板は、斜面の前後・左右の傾きに合わせる。
        - 描画の計測は、GPU を休ませずに 4 つの視点を 3 周して、真ん中の値と幅を出す（1 回だけだと、同じ版でも 16 ms と 25 ms に割れた）。
        - Windows・Intel Arc 140V（描画 2382×1197）での GPU 時間：ふつう 11.8 ms・きれい 17.4 ms・最高 21.7 ms（4 つの視点のいちばん重い所。ふつうときれいは、近くの木を作り直す前の値）。
   Ver2 α5 PC の 3D の作り直し。営業の計算と難易度は α4 と同じ。
@@ -9110,7 +9110,7 @@ function buildCourses(st) {
   R.polys.forEach(c => {
     const q = c.q, n = q.length;
     // こぶ：中ほどの区間に、斜面を斜めに横切る列でこぶを並べる
-    const bump = c.f === 'mogul' && !st.summer ? (o, al, t) => { const k2 = smooth(0.25, 0.35, t) * (1 - smooth(0.65, 0.75, t)); if (!k2) return 0; const a = Math.sin((al + o * 0.6) / 3.2), b = Math.sin((al - o * 0.6) / 3.2); return k2 * 1.5 * Math.max(0, a * b); } : c.st < 1 && !st.summer ? (o, al) => { const v = fbm(al * 0.09 + c.i * 7, o * 0.12, 3) * 1.6 + 0.5; return Math.min(0.16, (v + Math.sqrt(v * v + 0.12)) * 0.07) * (1 - smooth(c.w * 0.36, c.w * 0.49, Math.abs(o))); }   /* 雪の帯が地面の下にもぐると角ばった切れ端に見え、高すぎると滑る人の板が埋もれる。形の起伏はわずかにして、でこぼこは陰影（pisteMat の wild）で見せる */ : null;
+    const bump = c.f === 'mogul' && !st.summer ? (o, al, t) => { const k2 = smooth(0.25, 0.35, t) * (1 - smooth(0.65, 0.75, t)); if (!k2) return 0; const a = Math.sin((al + o * 0.6) / 3.2), b = Math.sin((al - o * 0.6) / 3.2); return k2 * 1.5 * Math.max(0, a * b); } : c.st < 1 && !st.summer ? (o, al) => { const v = fbm(al * 0.09 + c.i * 7, o * 0.12, 3) * 1.6 + 0.5; return Math.min(0.03, (v + Math.sqrt(v * v + 0.12)) * 0.013) * (1 - smooth(c.w * 0.36, c.w * 0.49, Math.abs(o))); }   /* 雪の帯が地面の下にもぐると角ばった切れ端に見え、高すぎると滑る人の板が埋もれる。形の起伏はわずかにして、でこぼこは陰影（pisteMat の wild）で見せる */ : null;
     const cm = c.st < 1 ? roughM : c.f === 'powder' ? powM : mat;
     const m = strip(q, -c.w / 2, c.w / 2, 0.32, cm, 1, bump); m.userData.course = c.i < 5 ? c.i : null; grp.add(m);
     courseExtras(grp, c, st);
@@ -9463,9 +9463,10 @@ function glide3(o, pl, t, dt, still) {
   const env = smooth(0, 30, g.d) * (1 - smooth(0.94, 1, t)), lim = w / 2 - 2.5, lane = g.lane + Math.sin(g.gp * 0.11 + g.h * 9) * w * 0.08;
   const off = clamp(env * (lane + g.A * Math.sin(g.gp)), -lim, lim), nx = -tz, nz = tx, X = cx + nx * off, Z = cz + nz * off, Y = gH(X, Z);
   const sl = env * g.A * k * Math.cos(g.gp), yaw = Math.atan2(tx, tz) - Math.atan(sl), yr = env * g.A * k * k * Math.sin(g.gp) / (1 + sl * sl);
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), drop = Y - gH(X + fx * 2.5, Z + fz * 2.5), v = Math.min(g.v, 14);
-  const ang = Math.atan(v * v * yr / 9.8), pitch = clamp(Math.atan2(drop, 2.5) * 0.85, -0.2, 0.6) + 0.1;
-  return { X, Y: Y + 0.4, Z, yaw, pitch: pitch + Math.abs(ang) * 0.12, roll: clamp(-ang * 0.8, -0.7, 0.7), sy: 1 - Math.abs(Math.sin(g.gp)) * env * 0.1 };
+  // 板は斜面にぴったり合わせる：前後は板の両端の高さから、左右は横の傾きから。刻んだ分だけ持ち上げて、雪に刺さらないようにする
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), v = Math.min(g.v, 14), pitch = clamp(Math.atan((gH(X - fx * 1.4, Z - fz * 1.4) - gH(X + fx * 1.4, Z + fz * 1.4)) / 2.8), -0.4, 0.9), side = clamp(Math.atan((gH(X + fz * 0.8, Z - fx * 0.8) - gH(X - fz * 0.8, Z + fx * 0.8)) / 1.6), -0.5, 0.5);
+  const ang = Math.atan(v * v * yr / 9.8), lean = clamp(-ang * 0.8, -0.7, 0.7);
+  return { X, Y: Y + 0.42 + Math.abs(Math.sin(lean)) * 0.2, Z, yaw, pitch: pitch + 0.02, roll: clamp(side + lean, -0.95, 0.95), sy: 1 - Math.abs(Math.sin(g.gp)) * env * 0.1 };
 }
 function trackYaw(s, p) { let turn = 0; if (s._p3) { const dx = p.x - s._p3.x, dz = p.z - s._p3.z; if (dx * dx + dz * dz > 0.0004) { const y = Math.atan2(dx, dz); if (s._yaw == null) s._yaw = y; let d = y - s._yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; s._yaw += d * 0.25; turn = d; } } s._p3 = p.clone(); return turn; }
 
