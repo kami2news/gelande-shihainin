@@ -4,6 +4,7 @@
        - 画面：字の大きさ・余白・見出し・2 列の間・ボタン・開閉・つまみ・表・グラフの目盛り・金額の書き方を 1 つの決まり（css/60-polish）に揃えた。上の帯は 3 段で高さを統一。5 つの画面サイズで全画面を点検。
        - 情景：画面が暗い表示でも、昼は昼の明るさで描く（前は常に暗い幕がかかり、昼に月が出ていた）。
        - 3D：索道の駅・支柱・搬器・いす、人、駐車場と車、大きな駅のガラスを作り直した。近くの針葉樹は葉の形に抜く。描画の命令は α5 の約 4 分の 1。
+       - 遠くの葉のない木を、点の間引きから半透明の重ね描きに変えた（黒いしみに見えていた）。吹雪でも山の輪郭が残る。
   Ver2 α5 PC の 3D の作り直し。営業の計算と難易度は α4 と同じ。
        - 光と空：太陽の側と反対側で色の違う空、毎ピクセルの筋雲と積み雲、低い所の霞。雪は白く、影は青く。夕方の山肌、天の川。
        - 雪：風紋、日の当たる粒のきらめき、木立の下の暗がり、圧雪の畝の陰影。
@@ -1901,6 +1902,9 @@ details.more[open] { padding-bottom: 12px; }
 .td { box-shadow: 0 40px 0 var(--surface); } #app.ci .td { box-shadow: 0 40px 0 var(--bg); }
 #app.ci .fac.f2 { padding-left: 0 !important; padding-right: 0 !important; }
 #app.ci.open .panel .pane > .subtabs { padding-left: 12px; padding-right: 12px; margin-top: 0; margin-bottom: 16px; }
+
+.goal + .goal { margin-top: 14px; } .goal .meter { margin-top: 6px; } .goal .v { font-size: var(--t2); }
+@media (min-width: 1100px) and (max-width: 1759px) { #app.bx:not(.wclosed) .g3v { left: auto; right: 14px; top: 48px; transform: none; } #app.bx:not(.wclosed) .g3v button { padding-inline: 8px; } }
 
 /* グラフ */
 .chart text { font-size: 12px; } .chart + .legend { margin-top: 8px; padding-left: 46px; gap: 16px; }
@@ -6757,7 +6761,7 @@ function techCard(t) {
 function starsHTML() {
   const ok = S.starOk || [], r = S.phase === 'season' ? { visitors: S.stats.visitors, profit: S.stats.revenue - S.stats.cost } : (S.result || { visitors: 0, profit: 0 });
   return `<h3 class="h">この立地の星 <span class="muted small">${starsOf(S)} / 3</span></h3><div class="card">` + starDefs(S).map(([k, th, lb], i) => { const m = SMET[k], v = starVal(S, k, r);
-    return `<div class="goal"><b>${ok[i] ? '★' : '☆'} ${esc(lb)}</b><span class="v">${m.n} ${nf(Math.round(v))}${m.u} / ${nf(th)}${m.u}</span><div class="meter ${ok[i] ? 'ok' : ''}"><i style="width:${ok[i] ? 100 : clamp(v / th * 100, 0, 100).toFixed(0)}%"></i></div></div>`; }).join('') +
+    return `<div class="goal"><b>${ok[i] ? '★' : '☆'} ${esc(lb)}</b><span class="v">${m.n} ${nf(Math.round(v))} ${m.u} / ${nf(th)} ${m.u}</span><div class="meter ${ok[i] ? 'ok' : ''}"><i style="width:${ok[i] ? 100 : clamp(v / th * 100, 0, 100).toFixed(0)}%"></i></div></div>`; }).join('') +
     `<p class="hint" style="margin-top:6px">1 シーズンの成績で届けば星（シーズン終了時に判定）。初めての星ごとに開発ポイント+3。星の合計でグループの新しい立地が開けます。</p></div>`;
 }
 function expandHTML() {
@@ -8569,7 +8573,7 @@ async function start() {
 // v75 3D の形がそろってから 2D と入れ替える（作っている途中の山を見せない）
 // v75 画質：軽い（解像度 1・影なし・光のにじみなし）／ふつう（1.5・影 2048）／きれい（2・影 4096）
 // PC 版の強化：森を細かく描く距離（lod）・ふちの滑らかさ（aa）・ものの重なりの陰（ao）を足して 5 段に
-const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 60, aa: 0, den: 0.4 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 110, aa: 0, den: 0.6 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 170, aa: 0, den: 0.85 }, hi: { n: 'きれい', pr: 1.75, sh: 4096, bloom: true, lod: 260, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 380, aa: 4, ao: true } };
+const QUALS = { xs: { n: '最も軽い', pr: 0.75, sh: 0, bloom: false, lod: 60, aa: 0, den: 0.4 }, lo: { n: '軽い', pr: 1, sh: 0, bloom: false, lod: 110, aa: 0, den: 0.6 }, mid: { n: 'ふつう', pr: 1.5, sh: 2048, bloom: true, lod: 150, aa: 0, den: 0.85 }, hi: { n: 'きれい', pr: 1.75, sh: 4096, bloom: true, lod: 200, aa: 4 }, ult: { n: '最高', pr: 2, sh: 4096, bloom: true, lod: 270, aa: 4, ao: true } };
 const QKEYS = Object.keys(QUALS);
 let QUAL = 'mid'; try { const q = localStorage.getItem('gelande-3dq'); if (QUALS[q]) QUAL = q; } catch (e) { }
 function applyQual() {
@@ -9699,7 +9703,7 @@ function applyEnv(st, now) {
   if (night) R.sun.position.set(-700, 1000, 500); else R.sun.position.copy(sv.clone().multiplyScalar(1800).add(new THREE.Vector3(0, 0, -100))); { const b = !night && elev < 20 ? 1650 : 1050, C = R.sun.shadow.camera; if (C.right !== b) { C.left = C.bottom = -b; C.right = C.top = b; C.updateProjectionMatrix(); R.sun.shadow.normalBias = b > 1200 ? 1.4 : 0.8; } } LK.sun.value.copy(R.sun.position).sub(R.sun.target.position).normalize();
   const dawn = dusk && h < 12; R.sun.color.setHex(night ? 0x9db4ff : dawn ? 0xffb494 : dusk ? 0xffab62 : elev < 24 ? 0xffe9cc : 0xfff4e4); R.sun.intensity = night ? 0.42 : over ? 1.35 : dusk ? 3.0 : 3.7;
   R.hemi.color.setHex(night ? 0x3a4f88 : over ? 0xe9eff5 : dusk ? 0x8ba2dc : 0xaaccff); R.hemi.groundColor.setHex(night ? 0x0c1220 : st.summer ? 0x5a6a48 : over ? 0x9dabb8 : dusk ? 0x8a8494 : 0xb9c4d0); R.hemi.intensity = night ? 0.8 : over ? 1.95 : dusk ? 1.0 : 1.3;
-  const fogC = night ? 0x0f1a30 : over ? 0xc8d1da : dusk ? (dawn ? 0xbab9cc : 0xb2aebc) : st.summer ? 0xc4d9ea : 0xb9d3ea; R.scene.fog.color.setHex(fogC); if (R.farMat) { const FU = R.farMat.userData.U, RGs = regOf(); FU.uHaze.value.setHex(fogC); FU.uSummer.value = st.summer ? 1 : 0; FU.uAutumn.value = st.autumn || 0; FU.uSnowA.value = st.summer ? 0 : clamp(st.sA * 1.4, 0.25, 1); FU.uSnowL.value = (RGs.far.snow + 380 + (st.summer ? 0 : (1 - clamp(st.sA, 0, 1)) * 220)) * 0.7; FU.uHazeK.value = night ? 0.85 : over ? 1.25 : 1; } R.scene.fog.near = w === 'blizzard' ? 60 : snowW || rain ? 500 : over ? 900 : 1500; R.scene.fog.far = w === 'blizzard' ? 700 : snowW || rain ? 5200 : over ? 7000 : 11000;
+  const fogC = night ? 0x0f1a30 : over ? 0xc8d1da : dusk ? (dawn ? 0xbab9cc : 0xb2aebc) : st.summer ? 0xc4d9ea : 0xb9d3ea; R.scene.fog.color.setHex(fogC); if (R.farMat) { const FU = R.farMat.userData.U, RGs = regOf(); FU.uHaze.value.setHex(fogC); FU.uSummer.value = st.summer ? 1 : 0; FU.uAutumn.value = st.autumn || 0; FU.uSnowA.value = st.summer ? 0 : clamp(st.sA * 1.4, 0.25, 1); FU.uSnowL.value = (RGs.far.snow + 380 + (st.summer ? 0 : (1 - clamp(st.sA, 0, 1)) * 220)) * 0.7; FU.uHazeK.value = night ? 0.85 : over ? 1.25 : 1; } R.scene.fog.near = w === 'blizzard' ? (R.ride ? 60 : 240) : snowW || rain ? 500 : over ? 900 : 1500; R.scene.fog.far = w === 'blizzard' ? (R.ride ? 700 : 2800) : snowW || rain ? 5200 : over ? 7000 : 11000;
   SNOW_U.uSpk.value = night || over || st.summer || QUAL === 'xs' || QUAL === 'lo' ? 0 : 1; SNOW_U.uSnow.value = st.summer ? 0 : 1; { const hq = QUAL !== 'xs' && QUAL !== 'lo'; R.dome.material.uniforms.qk.value = hq ? 1 : 0; if (hq) R.clouds.forEach(s => { s.visible = false; }); }
   if (R.baseMat) R.baseMat.color.setHex(st.summer ? 0x74905a : 0xe4eaf0);
   R.scene.background = null; R.renderer.toneMappingExposure = night ? 0.95 : over ? 1.0 : dusk ? 0.92 : 0.98; R.grade.uniforms.sat.value = night ? 0.92 : over ? 0.92 : dusk ? 0.98 : st.summer ? 0.88 : 1.08;
@@ -9708,7 +9712,7 @@ function applyEnv(st, now) {
   LAMP.k.value = night ? 0.62 : dusk ? 0.35 : 0; LAMP.u.value = lightsOn ? LAMP.b : LAMP.a;
   (R.lanterns || []).forEach(m => m.emissiveIntensity = lit ? 4 : 0.2); if (R.bulbMat) R.bulbMat.emissiveIntensity = night ? 5 : dusk ? 3 : 0.35; R.lampMat.emissiveIntensity = lit ? (lightsOn ? 7 : 3) : 0; if (R.glass) R.glass.emissiveIntensity = night ? 0.6 : 0;
   if (R.conIMs && R.snowLvl != null) { const base = st.summer ? 0 : st.sA > 0.25 ? 2 : 1, lv2 = st.summer ? 0 : clamp(base + (snowW ? 1 : 0) - (rain ? 1 : 0), 0, 3); setConLvl(lv2); }
-  if (R.lens) { R.lens.style.opacity = w === 'blizzard' ? '0.55' : snowW ? '0.12' : '0'; R.whiteout.style.opacity = w === 'blizzard' ? '0.45' : '0'; }
+  if (R.lens) { R.lens.style.opacity = w === 'blizzard' ? (R.ride ? '0.55' : '0.26') : snowW ? '0.12' : '0'; R.whiteout.style.opacity = w === 'blizzard' ? (R.ride ? '0.45' : '0.12') : '0'; }
   if (R.far) R.far.visible = !(snowW || rain); if (R.steam) R.steam.visible = !(snowW || rain) && !night;
   R.flakes.visible = snowW || rain; R.flakes.material.size = rain ? 0.3 : w === 'blizzard' ? 0.9 : 0.7; R.flakes.material.color.setHex(rain ? 0x9fb2c4 : night ? 0xc8d4ff : 0xffffff); R.wind = w === 'blizzard' ? 14 : snowW || rain ? 5 : over ? 3 : 1.2; R.windK = w === 'blizzard' ? 1 : snowW || rain ? 0.6 : over ? 0.4 : 0.15; R.fall = rain ? 40 : w === 'blizzard' ? 12 : 6;
 }
@@ -9877,7 +9881,8 @@ function treeMat(m) { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexSha
     float lum = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), nz = bh(floor(t) + sd) * 0.5 + 0.25 * sin(t * 6.28) + 0.25, fr = smoothstep(0.30, 0.86, e + (nz - 0.5) * 0.62) * smoothstep(0.12, 0.4, lum); vec3 gr = vec3(0.045, 0.085, 0.062) * (0.8 + 0.7 * nd);
     diffuseColor.rgb = mix(diffuseColor.rgb, gr, fr * 0.86 * near); diffuseColor.rgb *= 1.0 - 0.22 * near * nd * smoothstep(0.35, 0.1, lum); }`); }; m.customProgramCacheKey = () => 'fir6'; return m; }
 function twigGeo(kind) {   // 葉の落ちた木を遠くから撮るとき用：細い枝を多めに足して、ほうき状の枝ぶりを残す
-  const P = [broadGeo(kind)], col = kind === 'birch' ? 0xb0a79c : 0x8f867c; let s = 71; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 150; k++) { const a = r() * 6.283, t = r(), y = 4.2 + t * 5.6, d = (1 - Math.abs(t - 0.35) * 1.15) * 2.9 * Math.sqrt(r()), L = 0.9 + r() * 1.5; P.push(paint(new THREE.CylinderGeometry(0.02, 0.055, L, 3, 1, true).translate(0, L / 2, 0).rotateZ(-0.25 - r() * 0.75).rotateY(a).translate(Math.cos(a) * d, y, -Math.sin(a) * d).toNonIndexed(), col)); } return mergeGeometries(P.map(g => { const o = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach(n => o.setAttribute(n, g.attributes[n])); return o; })); }
+  const P = [broadGeo(kind)], col = kind === 'birch' ? 0xb8aea3 : 0x9d9186; let s = 71; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 170; k++) { const a = r() * 6.283, t = Math.pow(r(), 0.8), y = 3.6 + t * 5.4, d = (0.35 + t * 2.1) * Math.sqrt(1 - Math.pow(Math.max(0, t - 0.55) / 0.62, 2)) * Math.pow(r(), 0.6), L = 0.9 + r() * 1.3; P.push(paint(new THREE.CylinderGeometry(0.012, 0.042, L, 3, 1, true).translate(0, L / 2, 0).rotateZ(-0.08 - d * 0.17 - r() * 0.25).rotateY(a).translate(Math.cos(a) * d, y, -Math.sin(a) * d).toNonIndexed(), col)); } return mergeGeometries(P.map(g => { const o = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach(n => o.setAttribute(n, g.attributes[n])); return o; })); }
 /* ---------- 遠くの木：その場で撮った 1 枚絵 ---------- */
 const IMP = new Map();
 function impostor(geo, key) {
@@ -9890,10 +9895,10 @@ function impostor(geo, key) {
   rr.setClearColor(av, 0); rr.setRenderTarget(A); rr.clear(); rr.render(sc, cam); me.material = nm; rr.setClearColor(new THREE.Color().setRGB(0.5, 0.8, 0.8), 0); rr.setRenderTarget(B); rr.clear(); rr.render(sc, cam); rr.setRenderTarget(o.t); rr.setClearColor(o.c, o.a); rr.toneMapping = o.tm; rr.shadowMap.autoUpdate = o.sh; cm.dispose(); nm.dispose();
   const quad = new THREE.PlaneGeometry(hw * 2, hh).translate(0, y0 + hh / 2, 0); quad.userData.keep = true; const nT = { value: B.texture };
   const VH = 'uniform vec3 uSun; varying float vFl; varying vec3 vBR; varying vec3 vBF;', BB = face => `vec3 iC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float isx = length(instanceMatrix[0].xyz), isy = length(instanceMatrix[1].xyz); vec3 bF = ${face}; bF.y = 0.0; bF = normalize(bF + vec3(1e-4, 0.0, 0.0)); vec3 bR = vec3(bF.z, 0.0, -bF.x); vec3 iW = iC + bR * transformed.x * isx + vec3(0.0, transformed.y * isy, 0.0); vFl = fract(iC.x * 7.31 + iC.z * 3.17) < 0.5 ? 1.0 : -1.0; if (vFl < 0.0) vMapUv.x = 1.0 - vMapUv.x; vBR = bR; vBF = bF; vec4 mvPosition = viewMatrix * vec4(iW, 1.0); gl_Position = projectionMatrix * mvPosition;`;
-  const mat = new THREE.MeshStandardMaterial({ map: A.texture, alphaTest: thin ? 0 : 0.42, alphaHash: thin, roughness: 0.95 }); mat.onBeforeCompile = sh => { sh.uniforms.uSun = LK.sun; sh.uniforms.uNrm = nT;
+  const mat = new THREE.MeshStandardMaterial({ map: A.texture, alphaTest: thin ? 0.03 : 0.42, transparent: thin, depthWrite: !thin, roughness: 0.95 }); mat.onBeforeCompile = sh => { sh.uniforms.uSun = LK.sun; sh.uniforms.uNrm = nT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VH).replace('#include <project_vertex>', BB('cameraPosition - iC')).replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(iW + uSun * 4.2 * isx, 1.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNrm; varying float vFl; varying vec3 vBR; varying vec3 vBF;').replace('#include <map_fragment>', `vec4 mt = texture2D(map, vMapUv); { vec2 tx = fwidth(vMapUv) * vec2(128.0, 256.0); float lod = max(0.0, log2(max(tx.x, tx.y))); mt.a *= ${thin ? '1.15' : '1.0 + lod * 0.10'}; } diffuseColor *= vec4(mt.rgb, min(mt.a, 1.0));`)
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 tn = texture2D(uNrm, vMapUv).xyz * 2.0 - 1.0; vec3 normal = normalize((viewMatrix * vec4(vBR * tn.x * vFl + vec3(0.0, tn.y, 0.0) + vBF * tn.z, 0.0)).xyz); vec3 nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', ''); }; mat.customProgramCacheKey = () => 'imp5' + (thin);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNrm; varying float vFl; varying vec3 vBR; varying vec3 vBF;').replace('#include <map_fragment>', `vec4 mt = texture2D(map, vMapUv); { vec2 tx = fwidth(vMapUv) * vec2(128.0, 256.0); float lod = max(0.0, log2(max(tx.x, tx.y))); mt.a *= ${thin ? '1.2' : '1.0 + lod * 0.10'}; } diffuseColor *= vec4(mt.rgb, min(mt.a, 1.0));`)
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 tn = texture2D(uNrm, vMapUv).xyz * 2.0 - 1.0; vec3 normal = normalize((viewMatrix * vec4(vBR * tn.x * vFl + vec3(0.0, tn.y, 0.0) + vBF * tn.z, 0.0)).xyz); vec3 nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', ''); }; mat.customProgramCacheKey = () => 'imp6' + (thin);
   const dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: A.texture, alphaTest: 0.42 }); dep.onBeforeCompile = sh => { sh.uniforms.uSun = LK.sun; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VH).replace('#include <project_vertex>', BB('uSun')); }; dep.customProgramCacheKey = () => 'impd5';
   const r = { quad, mat, dep }; IMP.set(key, r); return r;
 }

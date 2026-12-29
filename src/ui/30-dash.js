@@ -117,7 +117,7 @@ function techCard(t) {
 function starsHTML() {
   const ok = S.starOk || [], r = S.phase === 'season' ? { visitors: S.stats.visitors, profit: S.stats.revenue - S.stats.cost } : (S.result || { visitors: 0, profit: 0 });
   return `<h3 class="h">この立地の星 <span class="muted small">${starsOf(S)} / 3</span></h3><div class="card">` + starDefs(S).map(([k, th, lb], i) => { const m = SMET[k], v = starVal(S, k, r);
-    return `<div class="goal"><b>${ok[i] ? '★' : '☆'} ${esc(lb)}</b><span class="v">${m.n} ${nf(Math.round(v))}${m.u} / ${nf(th)}${m.u}</span><div class="meter ${ok[i] ? 'ok' : ''}"><i style="width:${ok[i] ? 100 : clamp(v / th * 100, 0, 100).toFixed(0)}%"></i></div></div>`; }).join('') +
+    return `<div class="goal"><b>${ok[i] ? '★' : '☆'} ${esc(lb)}</b><span class="v">${m.n} ${nf(Math.round(v))} ${m.u} / ${nf(th)} ${m.u}</span><div class="meter ${ok[i] ? 'ok' : ''}"><i style="width:${ok[i] ? 100 : clamp(v / th * 100, 0, 100).toFixed(0)}%"></i></div></div>`; }).join('') +
     `<p class="hint" style="margin-top:6px">1 シーズンの成績で届けば星（シーズン終了時に判定）。初めての星ごとに開発ポイント+3。星の合計でグループの新しい立地が開けます。</p></div>`;
 }
 function expandHTML() {
