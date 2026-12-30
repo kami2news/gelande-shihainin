@@ -10,7 +10,6 @@
     "mobile": "node build.mjs mobile"
   },
   "devDependencies": {
-    "@fontsource/klee-one": "^6.0.1",
     "@fontsource/zen-kaku-gothic-new": "^5.1.0",
     "html-minifier-terser": "^7.2.0",
     "three": "0.160.0"

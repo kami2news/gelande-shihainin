@@ -66,17 +66,18 @@ const VS = '<i class="vs"></i>';
 /* ===== 1 日の中の時間 =====
    時計は速さに関係なく、いつも朝から順に進む（日によって時刻が飛ぶことはない）。速さで 1 日に見せる時間帯が変わる：
    ×1・×5（1 日 5 分・1 分）…… 6:30〜翌 6:30 の 24 時間（夜の圧雪まで見える）
-   ×10・×20（30 秒・15 秒）…… 7:00〜19:00（ナイターがあれば 22:30 まで）。夜は暗転して翌朝へ
-   ×30・×60（10 秒・5 秒）…… 7:30〜17:30 の営業時間。夜は暗転して翌朝へ
+   ×10・×20（30 秒・15 秒）…… 7:00〜19:00（ナイターがあれば 22:30 まで）。夜はすぐに明けて翌朝へ
+   ×30・×60（10 秒・5 秒）…… 7:30〜17:30 の営業時間。夜はすぐに明けて翌朝へ
    速さを切り替えても、その日の時刻と進み具合はそのまま。 */
 let animK = 1, g3on = false, TA = 0, dayF = 0.2, dayFresh = true, dwKey = null, dwW = 'fine', dwPrev = 'fine';
-let cutMode = false, cutT = 0, cutLbl = false;
+let cutMode = false, cutT = 0;
+function dawnK() { if (cutT <= 0 || g3on) return 0; const u = 1 - cutT; return u < 0.25 ? 0.25 + 2.6 * u : 0.9 * (1 - smoothS((u - 0.25) / 0.75)); }   // 夜の深さ：すっと暮れて、ゆっくり明ける
 function dayWin() { const st = STEP[speed]; if (st >= 60000) return [6.5, 30.5]; const lit = S && S.lv && S.lv.lights > 0 && S.phase === 'season'; return st >= 15000 ? [7, lit ? 22.5 : 19] : [7.5, 17.5]; }
 function slowHour() {
   cutMode = false; if (!S) return null;
   const key = S.last ? S.season + '|' + S.last.label : S.phase, w0 = curWeather(), [h0, h1] = dayWin();
   if (key !== dwKey) { const first = dwKey === null; dwPrev = first ? w0 : dwW; dwKey = key; dwW = w0; if (!playing) { dayF = clamp((10.5 - h0) / (h1 - h0), 0, 0.99); dayFresh = true; }   // まだ動かしていない日は 10:30 の景色を見せ、再生したら朝から
-    if (!first && h1 < 29 && !reduceMotion && S.phase === 'season') { cutT = 0.6; cutLbl = true; } }   // 夜を省くときは暗転して翌朝の日付を見せる
+    if (!first && h1 < 29 && !reduceMotion && S.phase === 'season') cutT = 1; }   // 夜を省くときは、同じ山のまま日が落ちて明ける
   if (playing && !modalOpen()) { dayF = clamp(acc / STEP[speed], 0, 0.9999); dayFresh = false; }
   return (h0 + dayF * (h1 - h0)) % 24;
 }

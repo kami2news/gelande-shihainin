@@ -1,8 +1,8 @@
 /* ================= モーダル ================= */
 const sheet = $('sheet');
 let modalReturn = null;  // 閉じたら開く前の場所へフォーカスを戻す（KG1 R3）
-function openModal() { if ($('modal').hidden) modalReturn = document.activeElement; $('modal').hidden = false; $('modal').classList.toggle('desk', !!sheet.querySelector(':scope > .paper, :scope > .rankrow, :scope > [data-act="nextSeason"], :scope > [data-act="restart"]')); rngFill(); sheet.scrollTop = 0; const hd = sheet.querySelector('h1,h2,h3'); if (hd) { hd.id = hd.id || 'sheetTitle'; sheet.setAttribute('aria-labelledby', hd.id); sheet.removeAttribute('aria-label'); } else { sheet.setAttribute('aria-label', 'お知らせ'); sheet.removeAttribute('aria-labelledby'); } const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
-function closeModal() { $('modal').hidden = true; $('modal').classList.remove('side'); sheet.classList.remove('wide'); const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
+function openModal() { const was = $('modal').hidden; if (was) modalReturn = document.activeElement; $('modal').hidden = false; if (was && typeof nxSheetIn === 'function') nxSheetIn(); rngFill(); sheet.scrollTop = 0; const hd = sheet.querySelector('h1,h2,h3'); if (hd) { hd.id = hd.id || 'sheetTitle'; sheet.setAttribute('aria-labelledby', hd.id); sheet.removeAttribute('aria-label'); } else { sheet.setAttribute('aria-label', 'お知らせ'); sheet.removeAttribute('aria-labelledby'); } const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
+function closeModal() { if (typeof nxSheetOut === 'function') nxSheetOut(); $('modal').hidden = true; $('modal').classList.remove('side'); sheet.classList.remove('wide'); const r = modalReturn; modalReturn = null; if (r && r.isConnected && r.offsetParent && r.focus) r.focus({ preventScroll: true }); }
 const modalOpen = () => !$('modal').hidden;
 
 function showEvent() {

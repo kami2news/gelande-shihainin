@@ -14,6 +14,9 @@ function renderKarte() {
     ${scn ? `<ul class="k-g">${scn.goals.map(g => `<li>${esc(g.label)}</li>`).join('')}</ul>` : pickMode === 'rescue' ? '<p class="k-n">借入 7,000 万円・築 30 年の索道つき</p>' : ''}`;
   $('goBtn').textContent = scn ? 'このお題ではじめる' : '開業準備にとりかかる';
 }
+/* 立地ごとの山の形。開始画面で見た山が、始めたあとも同じ山になる */
+const STT = {};
+function startHill() { if (!S || !S.demo) return; const k = isScn() ? scnOf(pickMode.slice(4)).loc : pickLoc; if (S.loc === k && !STT.set) { if (S.name === '見本') STT[k] = S.terr; return; } if (S.loc === k && STT[k] === S.terr) return; STT.set = 1; if (!STT[k]) STT[k] = 1 + Math.floor(Math.random() * 2147483000); S.loc = k; S.terr = STT[k]; skiers = []; }
 function refreshInit() { document.querySelectorAll('.init').forEach(el => { el.textContent = nf(initMoney(LOCS[el.dataset.k])); }); renderKarte(); }
 function buildStart() {
   let html = '', lastP = '';
@@ -37,7 +40,7 @@ function renderStart() {
   $('newBox').hidden = m === 'scn'; $('scnBox').hidden = m !== 'scn';
   document.querySelectorAll('.loc').forEach(x => x.setAttribute('aria-checked', String(x.dataset.loc === pickLoc)));
   if (m === 'scn') buildScns();
-  buildJmap(); refreshInit();
+  buildJmap(); refreshInit(); startHill();
 }
 function buildRidge() {
   const n = 28, pts = []; let y = 30, v = 0;
@@ -56,7 +59,7 @@ function buildJmap() {
   $('jmap').addEventListener('click', e => { const g = e.target.closest('[data-loc]'); if (g) pick(g.dataset.loc); });
   $('jmap').addEventListener('keydown', e => { const ks = Object.keys(LOCS), i = ks.indexOf(pickLoc), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); pick(ks[(i + d + ks.length) % ks.length]); }); }
 /* 開始画面のうしろで動いている見本のスキー場（保存はしない） */
-function demoState() { try { const d = newState('nagano', '見本', 'normal', 'normal'); d.demo = 1; Object.assign(d.lv, { course: 5, lodge: 2, restaurant: 3, snowgun: 2, groomer: 3, parking: 3, school: 2, lights: 2, onsen: 1 }); d.lifts = [{ id: 1, type: 'quad', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 2 }, { id: 2, type: 'pair', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 6 }, { id: 3, type: 'gondola', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 1 }]; d.nextLift = 4; d.money = 50000; startSeason(d); for (let i = 0; i < 46; i++) { advanceDay(d); d.pendingEvent = null; d.phase = 'season'; } d.forecast[0] = { w: 'fine', t: -6 }; d.last.w = 'fine'; d.last.open = true; d.log = []; d.demo = 1; return d; } catch (e) { return null; } }
-function heroPaint() { const h = $('stScene'); if (!h || !h.clientWidth || !cv.width) return; const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(h.clientWidth * k), q = Math.round(h.clientHeight * k); if (h.width !== w || h.height !== q) { h.width = w; h.height = q; } const x = h.getContext('2d'), sc = Math.max(w / cv.width, q / cv.height), sw = w / sc, sh = q / sc; x.drawImage(cv, (cv.width - sw) / 2, Math.max(0, (cv.height - sh) * 0.62), sw, sh, 0, 0, w, q); }
+function demoState() { try { const o = loadSave(); if (o && o.lifts && o.log && !STT.set) { o.demo = 1; o.pendingEvent = null; if (o.phase === 'over' || o.phase === 'end' || o.phase === 'gend') o.phase = 'pre'; ensureMgmt(o); return o; } } catch (e) { } try { const d = newState('nagano', '見本', 'normal', 'normal'); d.demo = 1; Object.assign(d.lv, { course: 5, lodge: 2, restaurant: 3, snowgun: 2, groomer: 3, parking: 3, school: 2, lights: 2, onsen: 1 }); d.lifts = [{ id: 1, type: 'quad', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 2 }, { id: 2, type: 'pair', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 6 }, { id: 3, type: 'gondola', mk: 0, mv: 1, on: true, spd: 1, down: 0, age: 1 }]; d.nextLift = 4; d.money = 50000; startSeason(d); for (let i = 0; i < 46; i++) { advanceDay(d); d.pendingEvent = null; d.phase = 'season'; } d.forecast[0] = { w: 'fine', t: -6 }; d.last.w = 'fine'; d.last.open = true; d.log = []; d.demo = 1; return d; } catch (e) { return null; } }
+function heroPaint() { const h = $('stScene'); if (!h || (typeof NX !== 'undefined' && NX.on) || !h.clientWidth || !cv.width) return; const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(h.clientWidth * k), q = Math.round(h.clientHeight * k); if (h.width !== w || h.height !== q) { h.width = w; h.height = q; } const x = h.getContext('2d'), sc = Math.max(w / cv.width, q / cv.height), sw = w / sc, sh = q / sc; x.drawImage(cv, (cv.width - sw) / 2, Math.max(0, (cv.height - sh) * 0.62), sw, sh, 0, 0, w, q); }
 function showStart() { if (!S || !S.lifts || !S.log || !S.log.length || S.demo) { const d = demoState(); if (d) { S = d; skiers = []; playing = false; renderAll(); } } buildScns(); buildStart(); buildRidge(); renderStart(); renderTrialNote(); $('start').hidden = false; }
 

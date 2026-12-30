@@ -52,7 +52,7 @@ function funDiff() {   // 前に描いたときと見比べて、できあがっ
   s.lifts.forEach(l => { const a = p.lf[l.id]; if (a === 1 && !l.cons || a == null && !l.cons) plate({ k: '索道 竣工', t: `${l.id} 番 ${liftName(s, l)}`, sub: `${lmk(l).mk} ${lmk(l).model}`, look: 'lift:' + l.id }); });
   if (sn.rk > p.rk) plate({ k: '看板を掛け替えました', t: RANK_NAMES[sn.rk], sub: s.name, snd: 'chime' });
 }
-function lookAt(v) { const [t, id] = v.split(':'); if (!window.G3PC || !G3PC.on) return; if (!G3PC.look({ t, id: t === 'fac' ? id : +id }, bxOn() && !winClosed)) toast('いまの 3D には、まだ姿がありません'); }
+function lookAt(v) { const [t, id] = v.split(':'); if (!window.G3PC || !G3PC.on) return; if (!G3PC.look({ t, id: t === 'fac' ? id : +id }, false)) toast('いまの 3D には、まだ姿がありません'); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-look],[data-pl]'); if (!b || !S) return; if (b.dataset.look) { lookAt(b.dataset.look); if (b.closest('#plate')) FUN.cur && (FUN.cur.t = 0, b.blur()); } else { FUN.cur && (FUN.cur.t = 0); showStamps(); } });
 /* ---------- めくれる数字 ---------- */
 function flap(el, txt, anim) {

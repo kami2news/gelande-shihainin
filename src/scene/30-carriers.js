@@ -112,7 +112,7 @@ function drawScene(dt, T) {
   const dayOpen = (S.phase === 'season' || S.phase === 'green') && S.last && S.last.open && !S.last.ty, active = dayOpen && hAct > 0.02;
   const depth = S.depth, sA = summer ? 0 : clamp(depth / 90, 0, 1);
   const ratio = S.last && S.last.ratio ? S.last.ratio : 0, busy = active && !summer ? clamp(S.last.V / Math.max(1, S.last.lc || 1), 0, 1) : 0;
-  const dayPh = hv != null ? hourPh(hv) : (T / 80) % 1, nightT = (hv != null || (S.lv.lights > 0 && !summer && !reduceMotion)) ? clamp((dayPh - 0.62) / 0.12, 0, 1) * clamp((1 - dayPh) / 0.06, 0, 1) : 0;
+  const dayPh = hv != null ? hourPh(hv) : (T / 80) % 1, nightT = Math.max(dawnK(), (hv != null || (S.lv.lights > 0 && !summer && !reduceMotion)) ? clamp((dayPh - 0.62) / 0.12, 0, 1) * clamp((1 - dayPh) / 0.06, 0, 1) : 0);
   const lit = dark || nightT > 0.25;
   const tod = reduceMotion && hv == null ? 0.3 : dayPh, sunK = clamp(tod / 0.62, 0, 1), sunX = 70 + sunK * 640, sunY = 78 - Math.sin(sunK * Math.PI) * 52;
   const gm = summer ? greenDate(S, Math.min(S.day, GREEN_LEN - 1)).getMonth() : 0, autumn = summer && gm >= 8 ? (gm === 8 ? 0.45 : 1) : 0;
@@ -524,11 +524,7 @@ function drawScene(dt, T) {
   }
   if (dark || nightT > 0.3) { c.save(); c.globalCompositeOperation = 'lighter'; [[400, 288], [310, 289], [500, 289], [580, 289], [660, 289]].forEach(p => glow(c, p[0], p[1], 26, 0.22, 0.32)); if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); glow(c, lx + 1, GROUND + 6, 18, 0.25, 0.3); glow(c, lx + 0.6, GROUND - 6.5, 4, 0.6); } c.restore(); }
   c.setTransform(sc, 0, 0, sc, ox, oy);
-  if (cutT > 0) {
-    cutT -= dt; if (cutT <= 0) cutLbl = false; const k = cutT > 0.45 ? 1 : clamp(cutT / 0.45, 0, 1);
-    c.fillStyle = `rgba(10,20,32,${(k * 0.92).toFixed(3)})`; c.fillRect(-PAD, -400, W + 2 * PAD, H + 600);
-    if (cutLbl && S.last) { c.save(); c.globalAlpha = k; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 22px "Zen Kaku Gothic New","Hiragino Sans",sans-serif'; c.fillText(S.last.label + '　' + (S.last.tag || ''), W / 2, 118); c.font = '500 14px "Zen Kaku Gothic New","Hiragino Sans",sans-serif'; c.fillStyle = '#c8d6e0'; c.fillText((WXN[curWeather()] || '') + (S.last.open ? '' : '　休業'), W / 2, 146); c.restore(); }
-  }
+  if (cutT > 0) cutT -= dt;
   if (pinsOn) drawPins(c, sc);
 }
 

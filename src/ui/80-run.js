@@ -16,13 +16,13 @@ function setPlaying(v) { let nd = false; if (v && V65.hold && S && S.phase === '
 
 function newGame() {
   const nm = $('inName').value.trim() || 'ましろ高原スキー場';
-  S = pickMode.startsWith('scn:') ? newScenario(pickMode.slice(4), nm, pickDiff) : newState(pickLoc, nm, pickMode, pickDiff); skiers = []; playing = false; tab = 'ops'; syncTabs();
+  S = pickMode.startsWith('scn:') ? newScenario(pickMode.slice(4), nm, pickDiff) : newState(pickLoc, nm, pickMode, pickDiff); if (STT[S.loc]) S.terr = STT[S.loc]; Object.keys(STT).forEach(k => delete STT[k]); skiers = []; playing = false; tab = 'ops'; syncTabs();
   ensureMgmt(S); if (!S.scn) { const g = loadG(); g.res = {}; g.fund = 0; g.cur = null; saveG(g); gApplyGen(S); }
-  $('start').hidden = true; closeModal(); renderAll(); save();
+  $('start').hidden = true; closeModal(); renderAll(); save(); nxTick(); nxStartOut();
   ftBegin(); introPlay(); if (!FT.on) toast('設備を整えて「開幕する」を押そう');
 }
 const TGROUP = { fin: 'log' };  // v77 索道・コース・レンタル・夏の事業はそれぞれ道具に（二段の切り替えをやめた）
-function syncTabs() { const gt = TGROUP[tab] || tab; $('app').dataset.tab = gt; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
+function syncTabs() { const gt = TGROUP[tab] || tab, g0 = $('app').dataset.tab; $('app').dataset.tab = gt; if (g0 && g0 !== gt && typeof nxSwitch === 'function') setTimeout(() => nxSwitch(g0, gt), 0); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
 
 /* --- スマホのボトムシート（無段階ドラッグ＋3 か所に吸着） --- */
 const COURSE_N = CRS_N;

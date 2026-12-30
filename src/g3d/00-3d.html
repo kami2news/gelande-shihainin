@@ -51,7 +51,7 @@ function applyQual() {
   const b = R.viewBar && R.viewBar.querySelector('[data-q]'); if (b) b.textContent = '画質：' + Q.n;
   resize();
 }
-function reveal() { if (!ON) return; R.cv.hidden = false; if (R.viewBar) R.viewBar.hidden = false; if (R.lens) { R.lens.hidden = false; R.whiteout.hidden = false; } G.set3D(true); resize(); syncBtn(); autoQual(); }
+function reveal() { if (!ON) return; R.cv.hidden = false; if (R.cv.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) R.cv.animate([{ opacity: 0 }, { opacity: 1 }], 700); if (R.viewBar) R.viewBar.hidden = false; if (R.lens) { R.lens.hidden = false; R.whiteout.hidden = false; } G.set3D(true); resize(); syncBtn(); autoQual(); }
 function stop() { if (!ON) return; setBig(false); ON = false; if (R.cv) R.cv.hidden = true; if (R.viewBar) R.viewBar.hidden = true; if (R.lens) { R.lens.hidden = true; R.whiteout.hidden = true; } G.set3D(false); syncBtn(); }
 function syncBtn() { const b = document.getElementById('g3Btn'); if (!b) return; b.textContent = ON ? (R.ready ? '2Dで表示' : '3D 読み込み中…') : '3Dで表示'; b.setAttribute('aria-pressed', String(ON)); }
 
@@ -1184,7 +1184,7 @@ function tick(now) {
   if (R.steam) R.steam.children.forEach((s, i) => { const b = s.userData.b, u = ((now * 0.00003 + s.userData.k) % 1); s.position.set(b.x + u * 420 * (1 + (R.windK || 0)) + Math.sin(i * 2.3) * 30 * u, b.y + u * 380, b.z + Math.cos(i * 1.7) * 40 * u); s.scale.setScalar(70 + u * 260); s.material.opacity = 0.75 * (1 - u) * smooth(0, 0.08, u); });
   if (R.clouds) R.clouds.forEach(s => { s.position.x += s.userData.v * (R.windK ? 1 + R.windK * 3 : 1) * dt; if (s.position.x > 5200) s.position.x -= 10400; });
   R.bloom.enabled = QUALS[QUAL].bloom && R.bloom.strength > 0.03; R.grade.uniforms.toneMappingExposure.value = R.renderer.toneMappingExposure; if (R.grade) R.grade.uniforms.t.value = (now * 0.001) % 100; R.dome.material.uniforms.t.value = (now * 0.001) % 4000; R.dome.position.copy(R.camera.position);
-  trackDay(); if (R.intro) introStep(rawDt, now); else if (R.ride) rideStep(rawDt, now); else if (R.photo) photoStep(rawDt, now); else { stepCam(rawDt); stepNav(rawDt, now); padNav(rawDt); R.controls.update(); keepAbove(); } updForest(now); adaptRes(rawDt, now); R.composer.render();
+  trackDay(); if (R.intro) introStep(rawDt, now); else if (R.ride) rideStep(rawDt, now); else if (R.photo) photoStep(rawDt, now); else { stepCam(rawDt); stepNav(rawDt, now); padNav(rawDt); R.controls.update(); keepAbove(); } { const t = R.intro || R.ride || R.photo || R.draw ? 0 : (window.YKW || 0) / 2; R.vx = (R.vx || 0) + (t - (R.vx || 0)) * (1 - Math.exp(-rawDt * 8)); const w = R.cv.clientWidth, h = R.cv.clientHeight; if (Math.abs(R.vx) > 0.6) { R.camera.setViewOffset(w, h, R.vx, 0, w, h); R.vo = true; } else if (R.vo) { R.vo = false; R.camera.clearViewOffset(); } } updForest(now); adaptRes(rawDt, now); R.composer.render();
 }
 /* 画質の切り替えと、重なりの陰（最高のときだけ読み込む） */
 function setQual(k) { if (!QUALS[k]) return; QUAL = k; try { localStorage.setItem('gelande-3dq', k); } catch (e) { } if (BUILT) applyQual(); }
