@@ -18,7 +18,7 @@ class Kit {
   into(grp, sh = true) { const mk = (L, m) => { if (!L.length) return; const o = new THREE.Mesh(mergeGeometries(L.map(([g, c]) => paint(g, c))), m); o.castShadow = sh; o.receiveShadow = true; grp.add(o); }; mk(this.a, kitMat()); mk(this.s, capMat()); return this; }
 }
 const kitMat = () => R.kitMat || (R.kitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.12 }));
-const capMat = () => R.capMat || (R.capMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));   // 雪。夏は見せない
+const capMat = () => R.capMat || (R.capMat = snowLook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), 'cap'));   // 雪。夏は見せない
 const hexOf = s => typeof s === 'number' ? s : parseInt(String(s).replace('#', ''), 16);
 const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 
@@ -153,8 +153,8 @@ function chairParts(B, SEG, HANG, n, det, V, fr, ac) {
 const liteQ = () => QUAL === 'xs' || QUAL === 'lo';
 /* 画質を変えたとき、人の形の細かさも入れ替える */
 function swapPeople() { if (!R.ppl || R.pplLite === liteQ()) return; R.pplLite = liteQ(); for (const kind in R.ppl) { const g = poseGeos(kind); for (const k in g) { const o = R.ppl[kind][k]; o.geometry.dispose(); o.geometry = g[k]; } } }
-function poseGeos(kind) {
-  const Lt = liteQ(), n = (a, b) => Lt ? b : a, Q = { J: [], P: [], H: [], S: [], G: [], LL: [] }, WH = 0xffffff;
+function poseGeos(kind, lite) {
+  const Lt = lite || liteQ(), n = (a, b) => Lt ? b : a, Q = { J: [], P: [], H: [], S: [], G: [], LL: [] }, WH = 0xffffff;
   const add = (k, g, c = WH, f) => { g = g.index ? g.toNonIndexed() : g; if (f) f(g); Q[k].push([g, c]); };
   const limb = (k, a, b, r0, r1, c, seg = n(7, 4)) => { const va = new THREE.Vector3(...a), dv = new THREE.Vector3(...b).sub(va), L = dv.length(), g = new THREE.CapsuleGeometry(1, 1, n(2, 1), seg), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = clamp(y + 0.5, 0, 1), r = lerp(r0, r1, t), cy = y > 0.5 ? L + (y - 0.5) * r : y < -0.5 ? (y + 0.5) * r : t * L; p.setXYZ(i, p.getX(i) * r, cy, p.getZ(i) * r); } g.computeVertexNormals(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize())); g.translate(...a); add(k, g, c); };
   const body = (hx, hy, hz, lean, skirt = 1) => { const M = new THREE.Matrix4().makeRotationX(lean).setPosition(hx, hy, hz), at = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(M).toArray(), prof = [[0.0, -0.1], [0.2, -0.1], [0.215 * skirt, -0.06], [0.2, 0.08], [0.205, 0.24], [0.225, 0.38], [0.205, 0.5], [0.13, 0.575], [0.085, 0.6], [0.09, 0.66], [0, 0.66]].map(v => new THREE.Vector2(...v));
@@ -165,7 +165,7 @@ function poseGeos(kind) {
   const boot = (k, x, y, z) => { add(k, new THREE.BoxGeometry(0.13, 0.27, 0.17), 0x3b434a, g => { g.rotateX(0.18); g.translate(x, y + 0.17, z - 0.02); }); add(k, new THREE.BoxGeometry(0.125, 0.11, 0.33), 0x2a3137, g => g.translate(x, y + 0.075, z + 0.05)); };
   const ski = (x, y, z, L = 1.72, up = 0) => { const g = new THREE.BoxGeometry(0.095, 0.028, L, 1, 1, n(9, 3)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getZ(i) / (L / 2); if (t > 0.78) { p.setY(i, p.getY(i) + Math.pow((t - 0.78) / 0.22, 1.7) * 0.13); p.setX(i, p.getX(i) * (1 - (t - 0.78) * 1.6)); } else p.setX(i, p.getX(i) * (0.82 + 0.18 * t * t)); } g.computeVertexNormals(); add('G', g, WH, q => { if (up) q.rotateX(up); q.translate(x, y, z); }); if (!up) add('G', new THREE.BoxGeometry(0.075, 0.05, 0.34), 0x4a5259, q => q.translate(x, y + 0.035, z - 0.05)); };
   const glove = 0x2b3238;
-  if (kind === 'ski') { const at = body(0, 0.84, -0.04, 0.42);
+  if (kind === 'ski') { const at = body(0, 0.84, -0.04, 0.42, 1.2);
     [-1, 1].forEach(s => { const sh = at(s * 0.225, 0.47, 0), el = [s * 0.37, 1.02, 0.3], ha = [s * 0.36, 0.98, 0.54]; limb('J', sh, el, 0.082, 0.066); limb('J', el, ha, 0.066, 0.055); add('J', new THREE.SphereGeometry(0.062, n(7, 4), n(5, 3)), glove, g => g.translate(ha[0], ha[1], ha[2] + 0.04)); limb('G', [ha[0], ha[1] + 0.1, ha[2] + 0.04], [s * 0.44, 0.03, -0.12], 0.011, 0.009, 0xb9c2c8, 4); add('G', new THREE.CylinderGeometry(0.042, 0.042, 0.012, 7), 0x39434b, g => g.translate(s * 0.436, 0.12, -0.06));
       limb('P', [s * 0.1, 0.84, -0.06], [s * 0.145, 0.5, 0.24], 0.118, 0.092); limb('P', [s * 0.145, 0.5, 0.24], [s * 0.145, 0.27, 0.05], 0.092, 0.088); boot('G', s * 0.145, 0.03, 0.04); ski(s * 0.145, 0.018, 0.12); });
   } else if (kind === 'stand') { const at = body(0, 0.93, 0, 0.03); [-1, 1].forEach(s => { const sh = at(s * 0.22, 0.47, 0), el = [s * 0.31, 1.13, -0.02], ha = s > 0 ? [0.33, 1.12, 0.2] : [-0.31, 0.9, 0.07]; limb('J', sh, el, 0.08, 0.064); limb('J', el, ha, 0.064, 0.054); add('J', new THREE.SphereGeometry(0.06, n(7, 4), n(5, 3)), glove, g => g.translate(...ha)); });
