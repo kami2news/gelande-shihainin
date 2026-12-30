@@ -53,11 +53,11 @@ let terrSeen = null;
 function syncTerrain() { const sd = S ? (S.terr | 0) : 0; if (sd === terrSeen) return; terrSeen = sd; applyTerrain(sd); buildTerrainUI(sd); }
 syncTerrain();
 const GUNS = [60, 150, 255, 345, 465, 520, 610, 690];
-const SKY = { clear: ['#4f9fe8', '#cfe8fa'], fine: ['#7fb5e6', '#dcebf6'], cloudy: ['#a3b2bf', '#d6dde3'], snow: ['#b2bdc7', '#dfe5ea'], blizzard: ['#8794a0', '#bcc5cc'], rain: ['#7b8b98', '#a9b6c0'] };
+const SKY = { clear: ['#4a9ce6', '#def0fd'], fine: ['#5ba7e8', '#e2f1fc'], cloudy: ['#8fb0ca', '#e2ecf4'], snow: ['#8bb0ce', '#e6f0f8'], blizzard: ['#8ea9c2', '#d3e0ec'], rain: ['#7f9bb4', '#c6d6e4'] };
 const CLOUD_N = { clear: 0, fine: 2, cloudy: 6, snow: 6, blizzard: 6, rain: 6 };
-const CLOUDS = Array.from({ length: 6 }, (_, i) => ({ x: i * 140 + 30, y: 22 + (i % 3) * 20, s: 0.8 + (i % 4) * 0.25, sp: 3 + i }));
+const CLOUDS = Array.from({ length: 6 }, (_, i) => ({ x: [440, 575, 205, 310, 505, 640][i], y: [22, 34, 30, 14, 12, 58][i], s: 0.8 + (i % 4) * 0.25, sp: 1.5 + i * 0.5 }));
 const FLAKES = Array.from({ length: 260 }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() }));
-const JACKETS = ['#ff7a33', '#e63946', '#2b82c6', '#ffd23f', '#2ec4b6', '#c44dff', '#ffffff', '#7bd86a'];
+const JACKETS = ['#ef6a3a', '#d63c46', '#2d73bd', '#f4c13d', '#27a39b', '#5f5bb0', '#ffffff', '#1f3f66'];
 let skiers = [];
 const SPRAY = [];
 const MAXCAR = 54;
@@ -142,7 +142,7 @@ function drawPins(c, sc) {
     const ls = S.lifts[i], l = liftSlot(i), age = ls.age | 0, st = ls.cons ? 'c' : ls.down > 0 ? 'd' : !ls.on ? 'o' : age >= 25 ? 'a' : 'g';
     const col = { c: '#e8591a', d: '#c8382e', o: '#6b7c85', a: '#c98a00', g: '#1f7a5a' }[st], x = l.x0, y = l.y0 - 26 * u, r = 7 * u;
     c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 1.4 * u; c.strokeStyle = '#fff'; c.stroke();
-    c.fillStyle = '#fff'; c.font = `700 ${9.5 * u}px "Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif`; c.fillText(String(i + 1), x, y + 0.4 * u);
+    c.fillStyle = '#fff'; c.font = `700 ${9.5 * u}px "Zen Kaku Gothic New",sans-serif`; c.fillText(String(i + 1), x, y + 0.4 * u);
     c.beginPath(); c.moveTo(x, y + r); c.lineTo(x, l.y0 - 12 * u); c.lineWidth = 1 * u; c.strokeStyle = col; c.stroke();
   }
   c.restore();

@@ -4,7 +4,7 @@ S.log = [];
 window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION,
   decideItems, showNippo, closeModal, renderAll, startSeason, advanceDay, resolveEvent, setTab: t => { tab = t; syncTabs(); renderTab(); }, stop: () => setPlaying(false) };  // v95 画面確認用
 V2F.hands = true;
-buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); dkInit(); showStart();
+buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); nxInit(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
 function frame(now) {
@@ -22,7 +22,7 @@ function frame(now) {
   if (S && ciOn() && now - (V65.ct || 0) > 500) { V65.ct = now; ciHud(); if (ITEM && $('app').classList.contains('item')) ciVis(); }
   if (S && tab === 'ops' && now - V65.wt > 2000) { V65.wt = now; renderBoard(); renderDecide(); if (ITEM && DASH_MQ.matches) renderItemBox(); }
   if (S && now - (V65.ht || 0) > 300) { V65.ht = now; liveHUD(); }
-  if (S && bxOn() && now - (V65.bt || 0) > 1000) { V65.bt = now; bxNews(); if (ITEM) renderItemBox(); }
+  if (S && (bxOn() || ciOn()) && now - (V65.bt || 0) > 1000) { V65.bt = now; bxNews(); if (ITEM) renderItemBox(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

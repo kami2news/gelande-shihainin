@@ -4,7 +4,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
   if (ciOn() && same && app.classList.contains('open') && !app.classList.contains('item')) { ciClose(); return; }
   tab = b.dataset.tab; syncTabs(); renderTab(); if (bxOn()) bxWin(true);
   if (ciOn()) { if (!app.classList.contains('open') || app.classList.contains('item')) ciOpen('menu'); ciHead(); const pn = $('panel'); if (pn) pn.scrollTop = 0; } else if (sheetState() === 'peek') setSheet('half'); }));
-document.addEventListener('click', e => { const b = e.target.closest('button, .tabs button'); if (b) sfx(b.id === 'playBtn' ? 'relay' : b.dataset.speed ? 'knob' : b.id === 'nextBtn' || b.id === 'startBtn' ? 'push' : b.closest('.tabs, #pcMenuW') || b.id === 'wX' || b.id === 'ciX' ? 'file' : b.closest('.subtabs') || b.closest('.sheet') ? 'paper' : 'tap'); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('button, .tabs button'); if (b && !b.closest('.x-tools, .x-grp, .x-sky')) sfx(b.id === 'playBtn' ? 'relay' : b.dataset.speed ? 'knob' : b.id === 'nextBtn' || b.id === 'startBtn' ? 'push' : b.closest('.tabs, #pcMenuW') || b.id === 'wX' || b.id === 'ciX' ? 'file' : b.closest('.subtabs') || b.closest('.sheet') ? 'paper' : 'tap'); }, true);
 $('menuBtn').addEventListener('click', () => { if (S) showMenu(false); });
 $('startBtn').addEventListener('click', () => { sfx('start'); startSeason(S); renderAll(); save(); slotAuto(); setPlaying(true); });
 $('playBtn').addEventListener('click', () => setPlaying(!playing));
@@ -210,10 +210,10 @@ function ciOpen(mode, h) {
 function ciClose() { const app = $('app'); app.classList.remove('open', 'item'); ITEM = null; renderItemBox(); }
 function ciHud() {
   if (!S) return; const q = id => { const e = $(id); return e ? e.textContent : ''; };
-  setHTML($('ciName'), esc(S.name)); setHTML($('ciMoney'), typeof DK !== 'undefined' && DK.on ? ((S.money < 0 ? '-' : '') + String(Math.abs(Math.round(S.money))).replace(/\B(?=(\d{3})+(?!\d))/g, ',')) : esc(q('mMoney'))); setHTML($('ciDate'), esc(q('hdDate'))); setHTML($('ciClock'), esc(q('hdClock')));
+  setHTML($('ciName'), esc(S.name)); setHTML($('ciMoney'), esc(q('mMoney'))); setHTML($('ciDate'), esc(q('hdDate'))); setHTML($('ciClock'), esc(q('hdClock')));
   { const wi = $('hdWxI'), sv = wi && wi.querySelector('svg'); setHTML($('ciWx'), sv ? sv.outerHTML : ''); }
   const it = S.phase === 'season' || S.phase === 'green' || S.phase === 'pre' ? decideItems() : [], n = it.length, bd = $('ciBdg'); bd.hidden = !n; bd.textContent = n;
-  const top = it.find(x => /急ぎ|設備|資金|あすの予報|コース/.test(x.tag)), nw = $('ciNews'); nw.hidden = !top || $('app').classList.contains('open'); if (top) setHTML(nw, `<i>${esc(top.tag)}</i><span>${esc(top.title)}</span>`);
+  const top = it.find(x => /急ぎ|設備|資金|あすの予報|コース/.test(x.tag)), nw = $('ciNews'); nw.hidden = true; if (top) setHTML(nw, `<i>${esc(top.tag)}</i><span>${esc(top.title)}</span>`);
 }
 // v68 情景で押したもの（リフト・建物・コース）の詳細。PC は右の「現場」の先頭に、スマホは下から出るシートに出す
 let ITEM = null;

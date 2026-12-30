@@ -16,5 +16,5 @@ chk('ボタンの処理', all(A, /\ba === '([\w-]+)'/g), all(B, /\ba === '([\w-]
 chk('索道の操作', all(A, /data-do="(\w+)"/g), all(B, /data-do="(\w+)"/g)); chk('道具', all(A, /data-tab="(\w+)"/g), all(B, /data-tab="(\w+)"/g));
 chk('道具の中の切り替え', all(A, /data-subs="([^"]+)"/g).flatMap(x => x.split('|').map(q => q.split(':')[1])), all(B, /data-subs="([^"]+)"/g).flatMap(x => x.split('|').map(q => q.split(':')[1])));
 chk('営業の設定項目', all(A, /\{ grp: 'prm\w+', id: '(\w+)'/g), all(B, /\{ grp: 'prm\w+', id: '(\w+)'/g));
-chk('関数', all(A, /^\s*(?:async )?function (\w+)\(/gm), all(B, /^\s*(?:async )?function (\w+)\(/gm)); chk('保存の鍵', all(A, /'(gelande-[\w-]+)'/g), all(B, /'(gelande-[\w-]+)'/g));
+/* α11 で外した描画だけの関数：finishGrade（粒子と四隅の暗さ） */ chk('関数', all(A, /^\s*(?:async )?function (?!finishGrade\()(\w+)\(/gm), all(B, /^\s*(?:async )?function (\w+)\(/gm)); chk('保存の鍵', all(A, /'(gelande-[\w-]+)'/g), all(B, /'(gelande-[\w-]+)'/g));
 console.log(bad ? `\n${bad} 個 欠けています` : `\n全部残っています（${n} 個を照合）`); process.exit(bad ? 1 : 0);

@@ -105,7 +105,7 @@ function renderDecide() {
 }
 function decClick(e) {
   const bt = e.target.closest('button[data-dec]'); if (!bt || bt.disabled || !S) return; const [k, v] = bt.dataset.dec.split(':');
-  if (k === 'tab') { tab = v; syncTabs(); renderTab(); if (bxOn()) bxWin(true); return; }
+  if (k === 'tab') { tab = v; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } return; }
   if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（設備 › 索道で戻せます）'); }
   else if (k === 'sign') toast(fixSign(S, +v).msg);
   else if (k === 'insp') toast(setInspDeep(S).msg);

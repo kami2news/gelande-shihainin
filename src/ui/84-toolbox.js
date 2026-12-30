@@ -13,19 +13,18 @@ function bxApply() {
 }
 // 選んだものの窓を、その物の横（右に入らなければ左）へ。3D の眺めのときは右上に寄せる
 function bxPlace() {
-  const ib = $('itemBox'); if (!bxOn() || !ITEM || ib.hidden) return; const sw = ib.parentNode, W0 = sw.clientWidth, H0 = sw.clientHeight, bw = ib.offsetWidth, bh = ib.offsetHeight;
-  let x = W0 - bw - 14, y = 14; const tf = cv._tf, xy = !$('app').classList.contains('g3d') && tf ? ciItemXY(ITEM) : null;
+  const ib = $('itemBox'); if (!bxOn() || !ITEM || ib.hidden) return; const sw = ib.parentNode, W0 = winClosed ? sw.clientWidth : Math.round($('wHead').getBoundingClientRect().left), H0 = sw.clientHeight - 44, bw = ib.offsetWidth, bh = ib.offsetHeight;
+  let x = W0 - bw - 14, y = 84; const tf = cv._tf, xy = !$('app').classList.contains('g3d') && tf ? ciItemXY(ITEM) : null;
   if (xy) { const k = cv.clientWidth / cv.width, px = (xy[0] * tf.sc + tf.ox) * k, py = (xy[1] * tf.sc + tf.oy) * k; x = px + 40 + bw < W0 - 8 ? px + 40 : px - 40 - bw; y = py - 70; }
   x = Math.max(8, Math.min(W0 - bw - 8, x)); y = Math.max(8, Math.min(H0 - bh - 8, y)); ib.style.left = Math.round(x) + 'px'; ib.style.top = Math.round(y) + 'px';
 }
 // いま決めることを情景の右下に札で。押せるものはその場で
 function bxNews() {
-  const el = $('bxNews'); if (!el) return; const ok = bxOn() && S && (S.phase === 'season' || S.phase === 'green' || S.phase === 'pre'), it = ok ? decideItems() : [];
-  if (!it.length) { el.hidden = true; el.innerHTML = ''; return; } el.hidden = false;
-  setHTML(el, it.slice(0, 3).map(x => `<article class="bxs ${x.tc || ''}"><button type="button" class="bxs-t" data-bxo="1"><small>${esc(x.tag)}</small><b>${esc(x.title)}</b></button>${x.b ? `<button class="btn small${x.pri ? ' primary' : ''}" type="button" data-dec="${x.a}" ${x.dis ? 'disabled' : ''}>${esc(x.b)}</button>` : ''}</article>`).join('')
-    + (it.length > 3 ? `<button type="button" class="bxs-more" data-bxo="1">ほか ${it.length - 3} 件を見る</button>` : ''));
+  const el = $('bxNews'); if (!el) return; const ok = S && (bxOn() || ciOn()) && (S.phase === 'season' || S.phase === 'green' || S.phase === 'pre') && !FUN.cur, it = ok ? decideItems() : [], o = ok ? nxAskOf(it) : null;
+  if (!o) { el.hidden = true; setHTML(el, ''); return; } el.hidden = false; const x = o.x, n = it.length - 1;
+  setHTML(el, `<button type="button" class="x-at" data-bxo="1">${x.tag === '急ぎ' ? '<span class="x-ag">急ぎ</span>　' : ''}${esc(x.title)}</button>${x.body ? `<p class="x-ab">${esc(x.body)}</p>` : '<p class="x-ab"></p>'}<div class="x-aa">${x.b ? `<button class="btn primary" type="button" data-dec="${x.a}" ${x.dis ? 'disabled' : ''}>${esc(x.b)}</button>` : ''}<button type="button" class="tx" data-lt="${esc(o.k)}">あとで</button>${n > 0 ? `<button type="button" class="tx mo" data-bxo="1">ほか ${n} 件</button>` : ''}</div>`);
 }
-$('bxNews').addEventListener('click', e => { if (!S) return; if (e.target.closest('[data-bxo]')) { tab = 'ops'; syncTabs(); renderTab(); bxWin(true); return; } decClick(e); });
+$('bxNews').addEventListener('click', e => { if (!S) return; const lt = e.target.closest('[data-lt]'); if (lt) { NX.later[lt.dataset.lt] = 1; bxNews(); return; } if (e.target.closest('[data-bxo]')) { tab = 'ops'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } nxTick(); return; } decClick(e); });
 $('wX').addEventListener('click', () => bxWin(false));
 $('itemBox').addEventListener('pointerdown', e => { if (bxOn()) e.stopPropagation(); });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !bxOn() || !S || modalOpen() || !$('start').hidden) return; if (ITEM) { ITEM = null; renderItemBox(); } else if (!winClosed) bxWin(false); });

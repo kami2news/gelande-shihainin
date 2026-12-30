@@ -49,7 +49,7 @@ function showCredits() {
     <p class="muted">スキー場の経営をモデルにしたフィクションです。登場するスキー場名・人物・できごとは架空で、実在の事業者や施設とは関係ありません。数値は実際の経営データを参考に、ゲーム用に簡略化しています。</p>
     <div class="card"><b>意見・ふぐあい報告</b><p class="hint" style="margin:6px 0">遊んでみての感想、わかりにくかった点、バグを教えてください。GitHub のアカウントが必要です。</p><a class="btn wide" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${FEEDBACK_URL}" target="_blank" rel="noopener noreferrer">意見を書く（新しいタブで開きます）</a></div>
     <div class="card"><b>参考にした資料</b><ul class="how">${[...new Map(Object.values(LOCGEO).flatMap(g => g.src).map(x => [x[1], x])).values()].map(x => `<li><a href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a></li>`).join('')}<li>SMTRI スキー場レポート（2025 年 3 月）</li><li>Deloitte スノーリゾート分析</li><li>大山観光開発 経営健全化方針（富山市）</li><li>日本駐車場開発 決算説明資料</li><li>国立国会図書館 レファレンス（リフト・圧雪車・造雪機の費用）</li></ul></div>
-    <div class="card"><b>書体</b><p class="hint" style="margin:6px 0">Barlow Semi Condensed、Zen Kaku Gothic New（Google Fonts、SIL Open Font License）</p></div>
+    <div class="card"><b>書体</b><p class="hint" style="margin:6px 0">Zen Kaku Gothic New、Klee One（Google Fonts、SIL Open Font License）</p></div>
     <button class="btn wide" type="button" data-act="tutAgain">はじめての案内をもう一度出す</button>
     <button class="btn wide" type="button" data-act="close" style="margin-top:8px">閉じる</button>`;
   openModal();

@@ -6,7 +6,7 @@ function regAssign(active, hv) {   // きょう来ている常連を、滑って
 }
 function regTags(c, active, hv) {
   regAssign(active, hv).forEach(([z, q]) => { const nm = regShort(q.id); c.save(); c.font = '700 6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); const w = c.measureText(nm).width + 5, X = z.x, Y = z.y - 11;
-    c.fillStyle = q.beat ? 'rgba(192,68,15,.94)' : 'rgba(12,26,34,.86)'; c.beginPath(); c.moveTo(X - w / 2, Y - 5); c.lineTo(X + w / 2, Y - 5); c.lineTo(X + w / 2, Y + 3.2); c.lineTo(X + 1.6, Y + 3.2); c.lineTo(X, Y + 5.2); c.lineTo(X - 1.6, Y + 3.2); c.lineTo(X - w / 2, Y + 3.2); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, X, Y - 0.7); c.restore(); });
+    c.fillStyle = q.beat ? '#c23a2e' : '#ffffff'; c.beginPath(); c.roundRect(X - w / 2 - 1, Y - 5.4, w + 2, 9, 4.5); c.moveTo(X + 1.8, Y + 3.4); c.lineTo(X, Y + 5.8); c.lineTo(X - 1.8, Y + 3.4); c.fill(); c.fillStyle = q.beat ? '#fff' : '#10304a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, X, Y - 0.7); c.restore(); });
 }
 /* ===== 細部の演出（冬・夏） ===== */
 const DR = (function () {
@@ -24,8 +24,6 @@ const DR = (function () {
 function drawDetail(c, dt, T, X) {
   const { summer, autumn, active, w, nC, sA, dark, nightT } = X, still = reduceMotion ? 0 : 1, wet = w === 'rain', calm = w === 'clear' || w === 'fine';
   if (!summer) {
-    // 雪煙：稜線から流れる
-    if (sA > 0.3 && w !== 'blizzard') for (let k = 0; k < 14; k++) { const ph = (T * 0.06 * still + k / 14) % 1, x = 330 + ph * 330, y = ridgeY(x) - 2 - Math.sin(ph * 3.1) * 7, a = Math.sin(ph * 3.14) * 0.32; c.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; c.beginPath(); c.ellipse(x, y, 9 + k % 4 * 3, 1.6 + k % 3 * 0.5, -0.08, 0, 7); c.fill(); }
     // 雪面のきらめき
     if (calm && sA > 0.4 && !dark && nightT < 0.2) DR.glint.forEach((g, i) => { const p = pathOf(i % nC), q = posOn(p, 0.04 + g[0] * 0.9), a = Math.pow(Math.max(0, Math.sin(T * 1.8 * still + g[2])), 10); if (a < 0.05) return; const sz = g[3] * 1.6; c.fillStyle = `rgba(255,255,255,${(a * 0.95).toFixed(2)})`; c.fillRect(q[0] + (g[1] - 0.5) * 12 - sz, q[1] - 0.3, sz * 2, 0.7); c.fillRect(q[0] + (g[1] - 0.5) * 12 - 0.35, q[1] - sz, 0.7, sz * 2); });
     // 雪しぶき
@@ -33,7 +31,7 @@ function drawDetail(c, dt, T, X) {
     // 雪だるま
     if (S.depth > 30) { const sx = 452, sy = GROUND + 28; c.fillStyle = 'rgba(70,90,110,.2)'; c.fillRect(sx - 4, sy, 9, 1); c.fillStyle = '#fff'; c.beginPath(); c.arc(sx, sy - 2.4, 2.8, 0, 7); c.arc(sx, sy - 6.2, 2.1, 0, 7); c.fill(); c.fillStyle = '#e63946'; c.fillRect(sx - 2, sy - 4.6, 4, 0.9); c.fillStyle = '#222'; c.fillRect(sx - 0.9, sy - 6.9, 0.5, 0.5); c.fillRect(sx + 0.5, sy - 6.9, 0.5, 0.5); c.fillStyle = '#ff7a33'; c.fillRect(sx, sy - 6.2, 1.8, 0.5); c.fillStyle = '#26323d'; c.fillRect(sx - 1.6, sy - 8.8, 3.2, 1.1); c.fillRect(sx - 1, sy - 9.8, 2, 1.1); }
     // 夜空：星と月
-    const ns = dark ? 1 : nightT; if (ns > 0.05) { const m = ns * (w === 'blizzard' || w === 'snow' || w === 'cloudy' ? 0.2 : 1); DR.stars.forEach(t => { const a = m * (0.45 + 0.55 * Math.sin(T * 2 * still + t[3])); if (a < 0.05) return; c.fillStyle = `rgba(255,255,240,${a.toFixed(2)})`; c.fillRect(t[0], t[1], t[2], t[2]); }); c.fillStyle = `rgba(255,246,214,${(0.9 * m).toFixed(2)})`; c.beginPath(); c.arc(92, 34, 8, 0.72, 4.75, false); c.quadraticCurveTo(86.5, 35, 98, 39.3); c.closePath(); c.fill(); }
+    const ns = dark ? 1 : nightT; if (ns > 0.05) { const m = ns * (w === 'blizzard' || w === 'snow' || w === 'cloudy' ? 0.2 : 1); DR.stars.forEach(t => { const a = m * (0.45 + 0.55 * Math.sin(T * 2 * still + t[3])); if (a < 0.05) return; c.fillStyle = `rgba(255,255,240,${a.toFixed(2)})`; c.fillRect(t[0], t[1], t[2], t[2]); }); }
     // 吐く息
     if (active && S.lv.school > 0) for (let k = 0; k < 3; k++) { const ph = (T * 0.7 * still + k / 3) % 1, q = posOn(pathOf(0), 0.74); c.fillStyle = `rgba(255,255,255,${((1 - ph) * 0.5).toFixed(2)})`; c.beginPath(); c.arc(q[0] + 2 + ph * 4, q[1] - 5 - ph * 3, 0.8 + ph * 1.4, 0, 7); c.fill(); }
     return;
@@ -42,8 +40,6 @@ function drawDetail(c, dt, T, X) {
   const wind = wet ? 2.6 : w === 'cloudy' ? 1.3 : 1;
   // 雲の影
   if (!wet && w !== 'cloudy') for (let k = 0; k < 3; k++) { const x = ((T * 9 * still + k * 300) % 1100) - 150; c.fillStyle = 'rgba(20,50,30,.10)'; c.beginPath(); c.ellipse(x, 150 + k * 30, 90, 13, -0.15, 0, 7); c.fill(); }
-  // 日差しの帯
-  if (calm && !dark) { c.save(); c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 5; k++) { const a = 0.045 + 0.02 * Math.sin(T * 0.5 * still + k * 1.7); c.fillStyle = `rgba(255,240,190,${a.toFixed(3)})`; c.beginPath(); c.moveTo(760, -10); c.lineTo(760 - 80 - k * 90, 232); c.lineTo(760 - 40 - k * 90 - 26, 232); c.closePath(); c.fill(); } c.restore(); }
   // 揺れる草花
   DR.flw.forEach(f => { const sw = Math.sin(T * 1.7 * still * wind + f[2]) * 1.2 * wind, hx = f[0] + sw, hy = f[1] - 4; c.strokeStyle = autumn > 0.6 ? '#9a8a3a' : '#3f8a3c'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(f[0], f[1]); c.quadraticCurveTo(f[0] + sw * 0.3, f[1] - 2, hx, hy); c.stroke(); const col = autumn > 0.6 ? ['#e0a030', '#c8552b', '#e8c860', '#b04a2a'][f[3]] : ['#ffffff', '#ffd23f', '#ff7aa8', '#c44dff'][f[3]]; c.fillStyle = col; for (let p = 0; p < 5; p++) { const an = p * 1.2566 + f[2]; c.beginPath(); c.arc(hx + Math.cos(an) * 1.1, hy + Math.sin(an) * 1.1, 0.7, 0, 7); c.fill(); } c.fillStyle = '#e8a020'; c.fillRect(hx - 0.4, hy - 0.4, 0.8, 0.8); });
   // 手前の草

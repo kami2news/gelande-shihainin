@@ -43,7 +43,6 @@ function plateRun() {
   const el = $('plate'); if (!el || !S) return; const c = $('app').classList, off = modalOpen() || (ciOn() && c.contains('open')) || !$('start').hidden || ['riding', 'photo', 'drawing', 'intro'].some(k => c.contains(k));
   if (FUN.cur) { if (performance.now() > FUN.cur.t && !el.matches(':hover,:focus-within') || off) { FUN.cur = null; el.hidden = true; } return; } if (off || !FUN.q.length) return;
   const o = FUN.q.shift(), look = o.look && window.G3PC && G3PC.on && bxOn(); el.innerHTML = `<div class="pl">${o.ink ? `<span class="pl-i">${o.ink}</span>` : ''}<div class="pl-t"><small>${o.k}</small><b>${esc(o.t)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</div>${look ? `<button type="button" class="btn small" data-look="${o.look}">見に行く</button>` : o.act ? `<button type="button" class="btn small" data-pl="${o.act[0]}">${o.act[1]}</button>` : ''}<i></i><i></i><i></i><i></i></div>`;
-  { const w = $('panel').getBoundingClientRect(), x = bxOn() ? (winClosed ? 72 : Math.min(w.right, innerWidth - 480)) : 0; el.style.left = Math.round(x) + 'px'; }
   el.hidden = false; FUN.cur = { t: performance.now() + (look ? 9000 : playing && speed <= 5 ? 2200 : 5200) }; sfx(o.snd || 'done');
 }
 function funDiff() {   // 前に描いたときと見比べて、できあがった物を知らせる
@@ -70,7 +69,7 @@ function goalsDraw() {
 }
 function badges() {
   const L = S.last, lt = L && L.open && !isSummer() ? lostTop(L.lost, Math.max(40, (L.V || 0) * .08))[0] : '', B = {}; let nd = 0; try { nd = decideItems().length; } catch (e) { } if (nd) B.ops = nd; if (S.lifts.some(l => l.down > 0 && !l.cons) || lt === 'lift') B.lift = 1; if (lt === 'park') B.fac = 1; if (lt === 'price') B.biz = 1; if (S.phase === 'season' && FUN.sky !== S.season + ':' + S.day && S.forecast[0] && /snow|blizzard/.test(S.forecast[0].w)) B.sky = 1;
-  document.querySelectorAll('.tabs button[data-tab]').forEach(b => { let e = b.querySelector('.tdot'); if (!e) { e = document.createElement('span'); e.className = 'tdot'; b.appendChild(e); } const v = B[b.dataset.tab]; e.hidden = !v || ciOn(); e.textContent = b.dataset.tab === 'ops' && v ? v : ''; e.classList.toggle('n', b.dataset.tab === 'ops'); });
+  FUN.B = B; document.querySelectorAll('.tabs button[data-tab]').forEach(b => { let e = b.querySelector('.tdot'); if (!e) { e = document.createElement('span'); e.className = 'tdot'; b.appendChild(e); } const v = B[b.dataset.tab]; e.hidden = !v || ciOn(); e.textContent = b.dataset.tab === 'ops' && v ? v : ''; e.classList.toggle('n', b.dataset.tab === 'ops'); });
 }
 /* ---------- 日報の評価 ---------- */
 function funGrade() {
