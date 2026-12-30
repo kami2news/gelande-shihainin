@@ -2168,7 +2168,7 @@ html.yk .g3t button.bt { background: #c23a2e; color: #fff; }
 @media (max-width: 380px) { #nx .x-aa .btn { padding: 0 10px !important; font-size: 13px; } #nx .x-aa .tx { padding: 0 6px !important; font-size: 13.5px; } .x-nums b { font-size: 20px; } .x-tools button { width: 58px; } .x-goal { max-width: 146px; } }
 
 /* ---------- タブレット：配置は前のまま、色と形だけそろえる ---------- */
-html.yk-tb #app header { background: #fff !important; box-shadow: 0 1px 0 var(--line); } html.yk-tb .controls #playBtn { background: var(--sun) !important; color: #10304a !important; border: 0 !important; border-radius: 22px !important; } html.yk-tb .controls .seg { border: 0 !important; background: #e6f0f9 !important; border-radius: 10px !important; } html.yk-tb .controls .seg button { background: none !important; color: #3c5870 !important; } html.yk-tb .controls .seg button[aria-pressed="true"] { background: #fff !important; color: #10304a !important; font-weight: 700; } html.yk-tb .controls #nextBtn { background: #fff !important; color: #10304a !important; border: 1.5px solid #bccfdf !important; border-radius: 8px !important; } html.yk-tb #startBtn { background: var(--sun) !important; color: #10304a !important; border: 0 !important; border-radius: 24px !important; } html.yk-tb .panel { background: #fff !important; } html.yk-tb #app header .tile .d.up { color: var(--good) !important; } html.yk-tb #app header .tile .d.dn { color: var(--bad) !important; } html.yk-tb #app .badge, html.yk-tb #app .scene-msg { background: rgba(255, 255, 255, .9) !important; color: #10304a !important; border-radius: 8px !important; } html.yk-tb #app .badge .tg { color: #8a5200; } html.yk-tb #app .badge .bsub { color: #4a657c; } html.yk-tb .controls .seg button { border: 0 !important; border-radius: 8px !important; }
+html.yk-tb #app header { background: #fff !important; box-shadow: 0 1px 0 var(--line); } html.yk-tb .controls #playBtn { background: var(--sun) !important; color: #10304a !important; border: 0 !important; border-radius: 22px !important; } html.yk-tb .controls .seg { border: 0 !important; background: #e6f0f9 !important; border-radius: 10px !important; } html.yk-tb .controls .seg button { background: none !important; color: #3c5870 !important; } html.yk-tb .controls .seg button[aria-pressed="true"] { background: #fff !important; color: #10304a !important; font-weight: 700; } html.yk-tb .controls #nextBtn { background: #fff !important; color: #10304a !important; border: 1.5px solid #bccfdf !important; border-radius: 8px !important; } html.yk-tb #startBtn { background: var(--sun) !important; color: #10304a !important; border: 0 !important; border-radius: 24px !important; } html.yk-tb .panel { background: #fff !important; } html.yk-tb #app .tabs button { background: none !important; color: #4a657c !important; } html.yk-tb #app .tabs button[aria-selected="true"] { background: #e6f0f9 !important; color: #10304a !important; font-weight: 700; } html.yk-tb .toast { top: 12px; bottom: auto !important; } html.yk-tb #app header .tile .d.up { color: var(--good) !important; } html.yk-tb #app header .tile .d.dn { color: var(--bad) !important; } html.yk-tb #app .badge, html.yk-tb #app .scene-msg { background: rgba(255, 255, 255, .9) !important; color: #10304a !important; border-radius: 8px !important; } html.yk-tb #app .badge .tg { color: #8a5200; } html.yk-tb #app .badge .bsub { color: #4a657c; } html.yk-tb .controls .seg button { border: 0 !important; border-radius: 8px !important; }
 
 @keyframes nxUp { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } } @media (prefers-reduced-motion: no-preference) { html.yk-pc #app.bx:not(.wclosed) .panel, html.yk-pc #app.bx:not(.wclosed) .whead, html.yk-on #app #bxNews:not([hidden]) { animation: nxUp .18s cubic-bezier(.2, .8, .3, 1); } }
 </style>
@@ -6796,11 +6796,11 @@ function todoItems() {
   const out = [], sm = S.phase === 'green' || S.phase === 'gend', ses = S.phase === 'season' || S.phase === 'pre';
   const f0 = S.forecast[0], f1 = S.forecast[1];
   if (S.season === 1 && S.phase === 'season' && S.day < 7 && !tutDone() && !FT.on) {
-    const g = [['開幕しました。1 日ずつ自動で進みます。止めたいときは「一時停止」を押してください。'], ['夕方になったら天気図を。あすの雪を読んで圧雪の時刻を決めると、翌朝の雪質が変わります。', '空へ', 'tab:sky'], ['きのうの段取りの答え合わせが届いています。良かった時刻と、その理由が残ります。', '空へ', 'tab:sky'], ['行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '索道へ', 'tab:lift'], ['赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。', '記録へ', 'tab:log'], ['打った手の効き目が出始めています。「打った手」で、しなかった場合との差を見られます。', '記録へ', 'tab:log'], ['顔なじみの客が来ています。好みに合う山にすると、年をまたいで通ってくれます。', '記録へ', 'tab:log']][S.day];
+    const g = [['開幕しました。1 日ずつ自動で進みます。止めたいときは黄色い丸いボタンを押してください。'], ['夕方になったら天気図を。あすの雪を読んで圧雪の時刻を決めると、翌朝の雪質が変わります。', '空へ', 'tab:sky'], ['きのうの段取りの答え合わせが届いています。良かった時刻と、その理由が残ります。', '空へ', 'tab:sky'], ['行列が長いときは「索道」でリフトの運転を増やし、空いているときは入場料の見直しを。', '索道へ', 'tab:lift'], ['赤字が続くなら営業時間や広告費を調整。お客様の声は「記録」タブで読めます。', '記録へ', 'tab:log'], ['打った手の効き目が出始めています。「打った手」で、しなかった場合との差を見られます。', '記録へ', 'tab:log'], ['顔なじみの客が来ています。好みに合う山にすると、年をまたいで通ってくれます。', '記録へ', 'tab:log']][S.day];
     if (g) out.push({ t: 'ガイド：' + g[0], b: g[1] || '', a: g[2] || '' });
   }
   if (S.season === 1 && S.phase === 'season' && S.day >= 7 && !S.demo) { try { localStorage.setItem('gelande-tutdone', '1'); } catch (e) { } }
-  if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録タブで士気を確認できます）。', b: '記録へ', a: 'tab:log' });
+  if (S.morale != null && S.morale < 40 && ses) out.push({ t: '現場に疲れが見えます。手当や休憩の確保を考えましょう（記録 › 声と出来事で士気を確認できます）。', b: '記録へ', a: 'tab:log' });
   if (!sm && f0) {
     const hasGun = S.lv.snowgun > 0, d0 = dateOf(S, S.day), tag = dayInfo(d0).tag;
     if (hasGun && f0.t <= -2 && S.cfg.gun === 0) out.push({ t: `明日は${tf(f0.t)} ℃の冷え込み。造雪機を動かせば雪を積み増せます。`, b: '動かす', a: 'gun:1' });
@@ -7686,7 +7686,7 @@ function renderDecide() {
 function decClick(e) {
   const bt = e.target.closest('button[data-dec]'); if (!bt || bt.disabled || !S) return; const [k, v] = bt.dataset.dec.split(':');
   if (k === 'tab') { tab = v; syncTabs(); renderTab(); if (bxOn()) bxWin(true); if (ciOn()) { ciOpen('menu'); ciHead(); } return; }
-  if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（設備 › 索道で戻せます）'); }
+  if (k === 'fast') { setLift(S, +v, { spd: 2 }); V65.waits = {}; toast('運転を速めました（山 › 索道で戻せます）'); }
   else if (k === 'sign') toast(fixSign(S, +v).msg);
   else if (k === 'insp') toast(setInspDeep(S).msg);
   else if (k === 'deco') toast(setDeco(S).msg);
@@ -7819,11 +7819,11 @@ function showOver() {
 }
 function showMenu(confirm) {
   sheet.innerHTML = `<div class="eyebrow">メニュー</div><h2>あそびかた</h2>
-    <ul class="how"><li>12/1から 3/31までの 121 日が 1 シーズン。1 日ずつ自動で進み、「一時停止」でいつでも止められます。</li>
-    <li>「現場」は情景と「いま決めること」と運行状況。「営業」で料金・営業時間・広告や施策を、「設備」で施設・索道・レンタルを、「経営」で目標・研究・契約・資金を扱います。「記録」には朝の日報・収支・グラフ・お客様の声があります。</li>
+    <ul class="how"><li>12/1から 3/31までの 121 日が 1 シーズン。1 日ずつ自動で進み、黄色い丸いボタンでいつでも止められます。</li>
+    <li>「山」で運行状況・索道・コース、「店」で施設・レンタル・夏の事業を扱います。左上の空を押すと天気図が開きます。「営業」で料金・営業時間・広告や施策を、「経営」で目標・研究・契約・資金を扱います。「記録」には朝の日報・収支・グラフ・お客様の声があります。</li>
     <li>リフトが足りないと行列ができて満足度が落ち、評判が下がります。空いている日は入場料を下げて集客を。</li>
     <li>積雪が 20 cm未満になると休業。造雪機は氷点下の日だけ働きます。暖気や雨には要注意。</li>
-    <li>コースは「設備」→「コース」で育てます。切り開いただけのコースは積雪 60 cm まで開けられません。雪のない時期に整地（30 cm で開く）、造雪配管（造雪機と合わせて 20 cm）と進めましょう。特色を付けると好む客層が増えます。</li>
+    <li>コースは「山」→「コース」で育てます。切り開いただけのコースは積雪 60 cm まで開けられません。雪のない時期に整地（30 cm で開く）、造雪配管（造雪機と合わせて 20 cm）と進めましょう。特色を付けると好む客層が増えます。</li>
     <li>資金が破産ライン（ふつう：−1,500 万円）を下回ると閉鎖。苦しいときは借入も手です。難易度は開始時に選びます。</li>
     <li>冬のあとは、通年事業があれば「グリーンシーズン」（7/1〜10/31）を営業できます。</li>
     <li>研究は基本・経営の路線（どちらか 1つ）・上級の 3段。余った開発ポイントは研修やキャンペーンに使えます。3 シーズン目からは暖冬続き・近くのスキー場の開業などの市況が数年続き、最適な設定が変わります。</li>
@@ -8831,9 +8831,9 @@ function nxPlace() {   // PC とスマホでは部品を雪の上へ移し、中
   if (NX.on === on) return; NX.on = on; document.querySelector('.tabs').setAttribute('aria-hidden', String(on)); Object.values(NX.home).forEach(([e, m, to]) => { if (on) $(to).appendChild(e); else m.parentNode.insertBefore(e, m.nextSibling); }); fit();
 }
 const nxT = (el, t) => { if (el._t === t) return; el._t = t; el.textContent = t; }, nxC = (el, c, on) => { if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); };
-/* 知らせ：いま決めることの先頭から、急ぎの順に 1 件だけ。「あとで」はその日のあいだ出さない */
+/* 知らせ：いま決めることの先頭から、急ぎの順に 1 件だけ。「あとで」は、急ぎと今夜の用はその日のあいだ、ほかはその季節のあいだ出さない（山の印には残る） */
 const NXP = { sig: 0, bad: 1, warn: 2, acc: 3 };
-function nxAskOf(L) { const k = x => S.season + ':' + S.phase + ':' + S.day + ':' + x.title.replace(/[\d,.]+/g, ''), it = L.map((x, i) => ({ x, i, p: NXP[x.tc] == null ? (x.pri ? 3 : 9) : NXP[x.tc], k: k(x) })).filter(o => o.p < 9 && !NX.later[o.k]).sort((a, b) => a.p - b.p || (b.x.pri | 0) - (a.x.pri | 0) || a.i - b.i)[0]; return it || null; }
+function nxAskOf(L) { const k = x => S.season + ':' + S.phase + ':' + (x.tc === 'acc' && x.tag !== '今夜' ? '' : S.day) + ':' + x.title.replace(/[\d,.]+/g, ''), it = L.map((x, i) => ({ x, i, p: NXP[x.tc] == null ? (x.pri ? 3 : 9) : NXP[x.tc], k: k(x) })).filter(o => o.p < 9 && !NX.later[o.k]).sort((a, b) => a.p - b.p || (b.x.pri | 0) - (a.x.pri | 0) || a.i - b.i)[0]; return it || null; }
 function nxTick() {
   if (!NX.on || !S) return; const app = $('app'), c = app.classList, H = document.documentElement.classList, off = !$('start').hidden; if (NX.el.hidden !== off) NX.el.hidden = off; if (off) return;
   { const g = nxCur(); if (app.dataset.tab !== g) app.dataset.tab = g; }
@@ -8844,7 +8844,7 @@ function nxTick() {
   { const n = (S.works || []).length, e = $('xCu'); if (e.hidden !== !n) e.hidden = !n; if (n) nxT(e, `工事 ${n} 件`); }
   { const to = Math.round(S.money); if (NX.m == null || NX.ms !== S) { NX.m = to; NX.ms = S; } const df = to - NX.m; if (df) NX.m = Math.abs(df) < 3 || reduceMotion ? to : NX.m + Math.trunc(df * .42) + Math.sign(df); nxT($('xMv'), nf(NX.m)); nxC($('xMoney'), 'neg', to < 0); const dm = $('mMoneyD').textContent.replace(/^前日\s*/, '').replace(/\s*万円$/, ''); nxT($('xMd'), /\d/.test(dm) ? dm : ''); nxC($('xMd'), 'dn', /^[−-]/.test(dm)); }
   nxT($('xVk'), sm ? '夏の来場' : 'きょうの来場'); nxT($('xVv'), $('mVis').textContent.replace(/[^\d,]/g, '') || '0'); nxT($('xRv'), String(Math.round(S.rep)));
-  { const ok = !$('goalC').hidden, G = ok ? funGoals(S).slice().sort((p, q) => q.f - p.f)[0] : null, e = $('xGoal'), v = G ? 'visible' : 'hidden'; if (e.style.visibility !== v) e.style.visibility = v; if (G) { nxT($('xGoalT'), G.t); $('xGoalU').style.width = (G.f * 100).toFixed(0) + '%'; } if (!G && NX.go) nxGoal(false); }
+  { const ok = !$('goalC').hidden, G = ok ? funGoals(S).slice().sort((p, q) => q.f - p.f)[0] : null, e = $('xGoal'), v = G && !FT.on ? '' : 'hidden'; if (e.style.visibility !== v) e.style.visibility = v; if (G) { nxT($('xGoalT'), G.t); $('xGoalU').style.width = (G.f * 100).toFixed(0) + '%'; } if (!G && NX.go) nxGoal(false); }
   const cur = nxCur(), op = nxOpen(), n = S.phase === 'season' || S.phase === 'green' || S.phase === 'pre' ? +($('ciBdg').textContent || 0) : 0;
   NXG.forEach(([k, , T]) => { const b = $('xTools').querySelector(`[data-xg="${k}"]`), on = op && T.includes(cur); if (T.includes(cur) && op) NX.last[k] = cur; nxC(b, 'on', on); b.setAttribute('aria-pressed', String(on)); nxC(b, 'ftu', T.some(t => { const r = nxTab(t); return r && r.classList.contains('ftu'); })); const e = b.lastElementChild, B = FUN.B || {}, v = k === 'yama' ? (n ? String(n) : null) : T.some(t => B[t]) ? '' : null; if (e.hidden !== (v == null)) e.hidden = v == null; if (v != null) nxT(e, v); });
   { const G = NXG.find(x => x[2].includes(cur)), L = G ? G[2].filter(t => { const r = nxTab(t); return r && !r.hidden && (!FT.on || r.classList.contains('ftu')); }) : [], h = L.length > 1 ? L.map(t => `<button type="button" data-xt="${t}" aria-pressed="${t === cur}" title="${esc(nxTab(t).title || '')}">${{ ops: '運行' }[t] || nxTab(t).querySelector('.tl').textContent}</button>`).join('') : ''; setHTML(NX.grp, h); if (NX.grp.hidden !== !h) NX.grp.hidden = !h; const k = cur !== 'log' || !S.fun; if (NX.lk.hidden !== k) NX.lk.hidden = k; }
