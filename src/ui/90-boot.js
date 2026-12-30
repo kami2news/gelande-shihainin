@@ -28,7 +28,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* ===== PC版 3D描画への橋渡し（ゲームの状態を読み取るだけ） ===== */
-window.G3 = {
+window.G3 = { toast: x => toast(x),
   rideHud: rideHudUp, sfxOn: () => SND.st.sfx,
   regs: () => regAssign(S && S.last && S.last.open !== false, SCN.hv).map(([z, q]) => ({ z, id: q.id, name: regShort(q.id), full: regOf(q.id).n, beat: q.beat ? 1 : 0, tx: q.tx || '' })), openRegs() { tab = 'log'; subSel.log = 'f'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); },
   get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
