@@ -89,9 +89,9 @@ function renderMgmt() {
   h += researchHTML();
 
   h += `</div><div data-sub="e">`;
-  h += `<h3 class="h">スポンサー契約 <span class="muted small">${S.spons.length} / ${MAX_SPONS}社（1 シーズン契約）</span></h3><div class="stack">` + SPONSORS.map((p, pi) => {
+  h += `<h3 class="h">スポンサー契約 <span class="muted small">${S.spons.length} / ${MAX_SPONS}社（1 シーズン契約）</span></h3><div class="stack">` + SPONSORS.map(p => {
     const on = S.spons.includes(p.id), miss = sponsorMiss(S, p);
-    return `<div class="card mg"><div class="mg-h wm">${markTile(p.name, pi)}<b>${p.name}</b><span class="muted small">${p.kind}</span></div>
+    return `<div class="card mg"><div class="mg-h"><b>${p.name}</b><span class="muted small">${p.kind}</span></div>
       <div class="spec">契約金 ${nf(p.up)} 万円 ＋ 営業日ごとに ${p.daily} 万円${p.perV ? ` ＋ 来場者×${(p.perV * 10000).toFixed(0)} 円` : ''}</div>
       <div class="spec muted">${p.note}</div>
       ${on ? `<button class="btn small" type="button" data-mg="cancel:${p.id}">契約を終える（評判−2）</button>` : `<button class="btn small primary" type="button" data-mg="sign:${p.id}" ${miss.length || S.spons.length >= MAX_SPONS ? 'disabled' : ''}>${miss.length ? '条件：' + miss.map(esc).join('・') : S.spons.length >= MAX_SPONS ? '枠がいっぱい' : '契約する'}</button>`}</div>`;
@@ -137,7 +137,7 @@ function staffHTML() {
   const wage = staffWage(S);
   return `<h3 class="h">スタッフ <span class="muted small">日給の合計 ${wage} 万円/日</span></h3><div class="stack">` + ROLES.map(r => {
     const lv = staffLv(S, r.id), miss = r.need && !r.need(S), c = STAFF_COST[lv + 1], full = lv >= 3;
-    return `<div class="card mg wf"><div class="mg-f">${staffFace(r.id)}</div><div class="mg-h"><b>${r.name}</b><span class="num muted">${lv ? 'Lv' + lv + ' ／ 日給 ' + STAFF_WAGE[lv] + ' 万円' : '未配置'}</span></div>
+    return `<div class="card mg"><div class="mg-h"><b>${r.name}</b><span class="num muted">${lv ? 'Lv' + lv + ' ／ 日給 ' + STAFF_WAGE[lv] + ' 万円' : '未配置'}</span></div>
       <div class="spec">${r.desc}${lv ? `<span class="vs"></span><b>${r.eff[lv]}</b>` : ''}</div>
       ${full ? '<div class="spec muted">最高のレベルです</div>' : `<div class="spec muted">次：${r.eff[lv + 1]}（日給 ${STAFF_WAGE[lv + 1]} 万円）</div>`}
       <div class="mg-b">${full ? '' : `<button class="btn small primary" type="button" data-mg="hire:${r.id}" ${miss || S.money < c ? 'disabled' : ''}>${miss ? '要：' + r.needTxt : S.money < c ? '資金不足' : (lv ? '育成する' : '採用する') + ' ' + nf(c) + ' 万円'}</button>`}${lv ? `<button class="btn small" type="button" data-mg="fire:${r.id}">体制を縮小</button>` : ''}</div></div>`;

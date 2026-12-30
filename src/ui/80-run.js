@@ -22,7 +22,7 @@ function newGame() {
   ftBegin(); introPlay(); if (!FT.on) toast('設備を整えて「開幕する」を押そう');
 }
 const TGROUP = { fin: 'log' };  // v77 索道・コース・レンタル・夏の事業はそれぞれ道具に（二段の切り替えをやめた）
-function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; if (FUN.ready) funTab(); }
+function syncTabs() { const gt = TGROUP[tab] || tab; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === gt))); document.querySelectorAll('.fnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab)); $('panel').scrollTop = 0; }
 
 /* --- スマホのボトムシート（無段階ドラッグ＋3 か所に吸着） --- */
 const COURSE_N = CRS_N;

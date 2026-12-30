@@ -1,11 +1,12 @@
 <!doctype html>
-<!-- ゲレンデ支配人 Ver2 α8（2026-12-30）
-  Ver2 α8 遊ぶ画面（基盤の UI の作り直し）
-       ・帯と列の「業務の枠」をやめ、情景を全面に敷いて、色と厚みのある札を浮かべた。道具ごとに 1 色と塗りの印。厚みのあるものは押せる
-       ・施設 11 種と索道 11 種に絵。段が上がると絵が変わる。規模ランクは 7 段の紋章
-       ・つぎの目標とスタンプ帳、完成と昇格のお祝い、数字の弾み、空の移り変わる時計、案内役のオコジョ「ユキマル」、降った翌朝に札へ積もる雪
-       ・日報は評価の判子と自己ベストのある結果発表に、できごとは報せに来た人のいる場面に
-       ・書体に Zen Maru Gothic を追加。営業の計算と、これまでの操作・情報はすべて残している
+<!-- ゲレンデ支配人 Ver2 α9（2026-12-30）
+  Ver2 α9 α8 の見た目（浮いた角丸の札・道具ごとの色・丸ゴシック・案内役・紙吹雪）は AI らしさが強かったので取りやめ、
+       v65 からの「リフト運行状況板」（縁に付けた平らな面・罫線・印）へ戻した。楽しさは飾りでなく、現物の手応えで出す
+       ・資金・来場・評判・時計は、駅の案内板のようにめくれる数字。1 日の進みは帯の下の線
+       ・できあがると銘板が出て、押すとその場所へカメラが飛ぶ。施設と索道の札からも「場所を見る」で飛べる
+       ・できごとは無線で入る。中央で画面をふさがず、情景を残して脇に出す
+       ・日報は白い紙に刷り、その日の評価を朱肉の判子で押す。自己ベストは数字の下に朱で書く
+       ・目標を 3 つ常に出し、越えると記念印帳に日付印が残る（S.fun）。営業の計算には触らない
   Ver2 α7 細部のグラフィック
        - 建物を作り直し：どの向きから見ても窓と出入口があり、屋根には丸みのある雪、足もとには吹きだまり。レストランは表と山側にテラス。ホテルと A フレームも作り直し。
        - 広場を歩く人が、来場者数に関係なく数人しか出ていなかった不具合を直す（存在しない項目を読んでいた）。山頂から一列に連なって滑る不自然さも直す。
@@ -150,7 +151,7 @@
        文字の大きさ・操作の高さ・情景の上のバッジを KG1 の土台の基準（accessibility.md）に合わせた。
   v62 要対応・注意の色と部品の枠を KG1 に合わせた。 -->
 
-<html lang="ja" data-kg1="gelande" data-kg1-shape="round" data-kg1-surface="ledger" data-kg1-select="accent" data-kg1-heading="rule" data-kg1-display="maru" data-kg1-hud="solid" data-kg1-density="cozy" data-kg1-motion="lively">
+<html lang="ja" data-kg1="gelande" data-kg1-shape="sharp" data-kg1-surface="ledger" data-kg1-select="ink" data-kg1-heading="rule" data-kg1-display="gothic" data-kg1-hud="glass" data-kg1-density="cozy" data-kg1-motion="calm">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -165,4 +166,4 @@
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">

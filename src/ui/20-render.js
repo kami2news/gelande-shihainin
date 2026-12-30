@@ -57,7 +57,7 @@ function renderControls() {
   const pre = S.phase === 'pre', ses = S.phase === 'season' || S.phase === 'green';
   $('startBtn').hidden = !pre; $('playGroup').hidden = !ses;
   if (pre) $('startBtn').textContent = `第 ${S.season} シーズンを開幕する（12/1）`;
-  { const pb = $('playBtn'); setHTML(pb, `<svg viewBox="0 0 24 24" aria-hidden="true">${playing ? '<path d="M6 4.500h4.200v15H6zM13.800 4.500H18v15h-4.200z"/>' : '<path d="M7 3.800v16.400a1 1 0 0 0 1.500.850l13.200-8.200a1 1 0 0 0 0-1.700L8.500 2.950A1 1 0 0 0 7 3.800z"/>'}</svg><span>${playing ? '一時停止' : '再生'}</span>`); pb.classList.toggle('on', playing); }
+  $('playBtn').textContent = playing ? '一時停止' : '再生';
   document.querySelectorAll('.play .seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.speed === speed)));
 }
 
@@ -182,7 +182,7 @@ function renderGr() {
 /* --- 運営タブ --- */
 const MODNAME = { demand: '集客', liftcap: '輸送力', ticket: '入場料収入', temp: '気温', power: '電気代', rental: 'レンタル', school: 'スクール', sat: '満足度', night: 'ナイター需要', lodge: '宿泊' };
 function buildOps() {
-  $('camps').innerHTML = CAMPS.map(c => `<div class="card camp wp"><div class="cp-a">${facArt(CAMPART[c.id] || 'course', 5)}</div><div class="nm">${c.name}</div><div class="ds">${c.desc}</div><button class="btn" type="button" data-camp="${c.id}" id="camp-${c.id}"></button></div>`).join('');
+  $('camps').innerHTML = CAMPS.map(c => `<div class="card camp"><div class="nm">${c.name}</div><div class="ds">${c.desc}</div><button class="btn" type="button" data-camp="${c.id}" id="camp-${c.id}"></button></div>`).join('');
 }
 const SEEN = {};   // はじめてガイドで開いた画面
 function guideCard() {

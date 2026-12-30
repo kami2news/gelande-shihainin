@@ -10,10 +10,9 @@
     "mobile": "node build.mjs mobile"
   },
   "devDependencies": {
-    "@fontsource/barlow-semi-condensed": "^5.1.0",
-    "@fontsource/zen-kaku-gothic-new": "^5.1.0",
-    "@fontsource/zen-maru-gothic": "^6.0.1",
     "html-minifier-terser": "^7.2.0",
-    "three": "0.160.0"
+    "three": "0.160.0",
+    "@fontsource/zen-kaku-gothic-new": "^5.1.0",
+    "@fontsource/barlow-semi-condensed": "^5.1.0"
   }
 }

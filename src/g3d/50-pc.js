@@ -41,7 +41,16 @@ function introStart(sec, cb) {
 function introStep(dt, now) { const I = R.intro; I.t = Math.min(1, I.t + Math.min(dt, 0.1) / I.d); const u = I.t, e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, k = lerp(u, e, 0.6); I.P.getPoint(k, R.camera.position); R.camera.position.y = Math.max(R.camera.position.y, gH(R.camera.position.x, R.camera.position.z) + 7); I.T.getPoint(k, R.controls.target); R.camera.lookAt(R.controls.target); I.hv = 6.75 + Math.pow(u, 1.25) * 2.9; if (now - (I.e || 0) > 90) { I.e = now; sigs.env = 0; } if (u >= 1) { const cb = I.cb; introStop(); if (cb) cb(); } }
 function introStop() { if (!R.intro) return; const end = R.intro.t >= 1; R.intro = null; setBig(false); R.controls.enabled = true; sigs.env = 0; if (end) { R.controls.target.set(0, 84, -230); markView(1); } else goView(1); }
 let fpsCap = 0; try { fpsCap = +localStorage.getItem('gelande-fps') || 0; } catch (e) { }
+// α9 ある物の前へカメラを寄せる（施設・索道・コース）。窓が開いているときは、その物が右の空いた所に来るようにずらす
+function lookGo(it, win) {
+  if (!ON || !R.ready || R.ride || R.photo || R.draw) return false; let c = null, d = 90, a = 0.5; const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  if (it.t === 'fac' && R.village) { const bb = new THREE.Box3(); R.village.traverse(x => { if (x.userData && x.userData.fac === it.id) bb.expandByObject(x); }); if (!bb.isEmpty()) { c = bb.getCenter(V(0, 0, 0)); const z = bb.getSize(V(0, 0, 0)); d = clamp(Math.max(z.x, z.z, z.y * 1.6) * 1.9 + 16, 46, 230); } }
+  else if (it.t === 'lift') { const q = (R.liftDefs || []).find(x => x.ls.id === it.id); if (q) { c = V(q.A[0], gH(q.A[0], q.A[1]) + 7, q.A[1]); d = 92; } } else if (it.t === 'course' && R.polys) { const q = R.polys.find(x => x.i === it.id); if (q) { const m = q.q[Math.floor(q.q.length * 0.5)]; c = V(m[0], gH(m[0], m[1]) + 4, m[1]); d = 250; a = 0.62; } }
+  if (!c) return false; follow = null; tour = null; const p = V(c.x + d * 0.42, 0, c.z + d * 0.86); p.y = Math.max(c.y + d * a * 0.62, gH(p.x, p.z) + 6); if (win) { const r = V(p.z - c.z, 0, c.x - p.x).normalize().multiplyScalar(-d * 0.3); c.add(r); p.add(r); p.y = Math.max(p.y, gH(p.x, p.z) + 6); }
+  camAnim = { t: 0, p0: R.camera.position.clone(), t0: R.controls.target.clone(), p1: p, t1: c, d: 1.7 }; markView(-1); return true;
+}
 window.G3PC = {
+  look: lookGo,
   get on() { return ON && !!R.ready; }, get riding() { return !!R.ride; }, get photo() { return R.photo; }, get qual() { return QUAL; }, quals: () => QKEYS.map(k => [k, QUALS[k].n]), setQual, bench, start() { if (!ON) { setPref(true); start(); } },
   ride: (i, s, cb) => rideStart(i, s, cb), rideStop, rideKey(k, on) { on ? rideKeys.add(k) : rideKeys.delete(k); }, ridePad, rideCam() { const r = R.ride; if (r) { r.cam = R.rideCam = r.cam ? 0 : 1; r.cinit = 0; } }, rideReset() { const r = R.ride; if (r && !r.done) { const q = r.pl.q, a = q[r.ni], b = q[Math.min(q.length - 1, r.ni + 3)]; r.x = a[0]; r.z = a[1]; r.y = gH(r.x, r.z); r.vx = r.vz = 0; r.h = Math.atan2(b[0] - a[0], b[1] - a[1]); r.air = r.crash = 0; r.vyG = null; R.trkL = null; } },
   introStart, introStop, get settled() { return !!R.ready && !R.needForest && !R.busy; },

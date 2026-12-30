@@ -11,12 +11,12 @@ const SND = (() => {
     os.connect(g); g.connect(c.destination); os.start(c.currentTime + t0); os.stop(c.currentTime + t0 + d + 0.05);
   }
   const SET = {
-    tap: () => tone(520, 0, 0.07, { type: 'sine', v: 0.05, to: 860 }),
-    pop: () => { tone(440, 0, 0.09, { type: 'sine', v: 0.07, to: 980 }); tone(1320, 0.06, 0.07, { type: 'sine', v: 0.03 }); },
-    tick: () => tone(1180, 0, 0.03, { type: 'triangle', v: 0.02 }),
-    stamp: () => { tone(150, 0, 0.16, { type: 'sine', v: 0.22, to: 62 }); tone(420, 0, 0.05, { type: 'square', v: 0.03, to: 180 }); tone(1568, 0.12, 0.3, { type: 'sine', v: 0.04 }); tone(2093, 0.2, 0.36, { type: 'sine', v: 0.03 }); },
-    done: () => { tone(196, 0, 0.09, { type: 'square', v: 0.03, to: 120 }); tone(196, 0.13, 0.09, { type: 'square', v: 0.03, to: 120 }); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28 + i * 0.07, 0.24, { type: 'triangle', v: 0.06 })); },
-    fan: () => { [[523, 0, 0.14], [523, 0.15, 0.08], [523, 0.24, 0.08], [698, 0.33, 0.2], [659, 0.5, 0.12], [698, 0.62, 0.12], [784, 0.75, 0.6]].forEach(([f, t, d]) => { tone(f, t, d, { type: 'triangle', v: 0.07 }); tone(f * 1.26, t, d, { type: 'triangle', v: 0.035 }); }); tone(1568, 0.8, 0.7, { type: 'sine', v: 0.03 }); },
+    tap: () => tone(660, 0, 0.05, { type: 'triangle', v: 0.03 }),
+    flap: () => { for (let i = 0; i < 5; i++) tone(1500 - i * 90, i * 0.034, 0.014, { type: 'square', v: 0.016, to: 600 }); },
+    stamp: () => { tone(130, 0, 0.13, { type: 'sine', v: 0.26, to: 58 }); tone(340, 0, 0.03, { type: 'square', v: 0.03, to: 120 }); },
+    done: () => { tone(310, 0, 0.05, { type: 'square', v: 0.035, to: 190 }); tone(1900, 0, 0.12, { type: 'triangle', v: 0.03 }); tone(310, 0.24, 0.05, { type: 'square', v: 0.035, to: 190 }); tone(1900, 0.24, 0.16, { type: 'triangle', v: 0.03 }); },
+    radio: () => { for (let i = 0; i < 9; i++) tone(900 + (i * 733) % 2100, i * 0.011, 0.014, { type: 'sawtooth', v: 0.018 }); tone(1040, 0.13, 0.09, { type: 'sine', v: 0.05 }); },
+    chime: () => { [[659, 0], [523, 0.42], [587, 0.84], [392, 1.26]].forEach(([f, t]) => { tone(f, t, 0.75, { type: 'sine', v: 0.07 }); tone(f * 2, t, 0.4, { type: 'sine', v: 0.018 }); }); },
     build: () => { tone(392, 0, 0.1, { type: 'triangle' }); tone(523, 0.09, 0.16, { type: 'triangle' }); },
     coin: () => { tone(880, 0, 0.08, { type: 'square', v: 0.03 }); tone(1175, 0.07, 0.16, { type: 'square', v: 0.03 }); },
     bad: () => tone(220, 0, 0.22, { type: 'sawtooth', v: 0.04, to: 150 }),
