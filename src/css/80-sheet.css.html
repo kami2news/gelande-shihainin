@@ -4,7 +4,7 @@
 :root { --f-print: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; --f-mark: var(--f-print); --f-pen: var(--f-print); --f-body: var(--f-print); }
 html.yk .overlay { background: rgba(16, 48, 74, .2); } html.yk .overlay .sheet { border: 0 !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 16px 40px rgba(16, 48, 74, .24) !important; font-family: var(--f-print); color: var(--ink); } html.yk .sheet:has(> .paper) { --surface: #fff; --surface2: #eaf2fa; --ink: #10304a; --muted: #4a657c; --line: #dce7f1; --rule: #bccfdf; --control-line: #8ba4b8; --track: #dce7f1; --good: #1c7350; --bad: #c23a2e; --warn: #8a5200; --accent: #1767b0; --sig: #c23a2e; --sig-ink: #fff; }
 html.yk-pc .overlay { justify-content: flex-end; align-items: flex-start; padding: 16px 24px; } html.yk-pc .overlay .sheet { width: 520px; max-width: calc(100vw - 300px); max-height: calc(100vh - var(--bh) - 8px); margin: 0; padding: 22px 26px 24px; } html.yk-pc .overlay .sheet.wide { width: 760px; }
-html.yk-pc #modal.side { align-items: flex-end; justify-content: flex-end; background: transparent; padding: 0; } html.yk-pc #modal.side .sheet:has(.rad) { width: 440px; margin: 0 32px calc(var(--bh) + 8px) 0; }
+html.yk-pc #modal.side { align-items: flex-end; justify-content: flex-end; background: transparent; padding: 0; } html.yk-pc #modal.side .sheet:has(.rad) { width: 440px; margin: 0 32px calc(var(--bh) + 8px) 0; } html.yk-pc.yk-w #modal.side .sheet:has(.rad) { margin: 0 min(calc(var(--ykw, 0px) + 16px), calc(100vw - 464px)) calc(var(--bh) + 62px) 0; }
 .overlay.gst { z-index: 40; background: none !important; pointer-events: none; }
 
 /* 日報 */
