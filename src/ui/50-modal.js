@@ -8,8 +8,8 @@ const modalOpen = () => !$('modal').hidden;
 function showEvent() {
   const ev = EVENTS.find(e => e.id === S.pendingEvent); if (!ev) { S.pendingEvent = null; return; }
   sfx('event');
-  sheet.innerHTML = `<div class="eyebrow">できごと ・ ${esc(dlabel(dateOf(S, Math.max(0, S.day - 1))))}</div><h2>${evT(ev, 'title', S)}</h2><p>${evT(ev, 'text', S)}</p>
-    <div class="choices">${ev.choices.map((c, i) => `<button class="choice" type="button" data-act="choice" data-i="${i}" ${c.ok && !c.ok(S) ? 'disabled' : ''}><b>${c.label}</b><span>${c.note}${c.ok && !c.ok(S) ? '（資金不足）' : ''}</span></button>`).join('')}</div>`;
+  sheet.innerHTML = `<div class="evx">${evScene(ev)}<div class="ev-b"><div class="eyebrow">できごと ・ ${esc(dlabel(dateOf(S, Math.max(0, S.day - 1))))}</div><h2>${evT(ev, 'title', S)}</h2><p>${evT(ev, 'text', S)}</p></div>
+    <div class="choices">${ev.choices.map((c, i) => `<button class="choice" type="button" data-act="choice" data-i="${i}" ${c.ok && !c.ok(S) ? 'disabled' : ''}><em class="num" aria-hidden="true">${i + 1}</em><b>${c.label}</b><span>${evNote(c.note)}${c.ok && !c.ok(S) ? '（資金不足）' : ''}</span></button>`).join('')}</div></div>`;
   openModal();
 }
 /* ---------- 実績と記録（ブラウザに保存） ---------- */
@@ -38,9 +38,10 @@ function showSeasonEnd() {
   if (S.history.length >= 10 && !(S.tenShown)) { S.tenShown = true; ten = true; addRecord('ten'); endExtra += `<div class="card"><b>10 シーズンを走り切りました</b><div class="rankrow"><div class="rank" style="font-size:22px">${esc(careerTitle(S))}</div></div><p class="hint">累計の来場 ${nf(S.history.reduce((a, h) => a + (h.visitors || 0), 0))} 人、資金 ${fmtM(S.money)}。このまま経営を続けることもできます。</p></div>`; }
   if (trialOver(S)) endExtra = `<div class="card"><b>体験版の最後のシーズンでした</b><p class="hint" style="margin-top:6px">体験版は ${TRIAL_SEASONS} シーズン目の冬までです。次へ進むと、製品版への引き継ぎ方をご案内します。</p></div>` + endExtra;
   bgmSeasonEnd(S.result, ten);
+  if (/[SA]/.test(S.result.rank)) setTimeout(() => funConfetti(160), 350);
   const r = S.result, msg = { S: '文句なしの大成功です。', A: '目標をすべて達成しました。', B: 'あと一歩。次のシーズンに期待。', C: '苦しいシーズンでした。', D: '立て直しが必要です。' }[r.rank];
   sheet.innerHTML = `<div class="eyebrow">第 ${r.season} シーズン 終了</div><h2>${esc(S.name)}の成績</h2>
-    <div class="rankrow"><div class="rank" aria-label="評価 ${r.rank}">${r.rank}</div><div><b>${msg}</b><div class="hint">目標 ${r.met} / 3 を達成 ・ 開発ポイント +${r.rpGain || 0}</div></div></div>
+    <div class="rankrow"><div class="rank rk-${r.rank}" aria-label="評価 ${r.rank}">${r.rank}</div><div><b>${msg}</b><div class="hint">目標 ${r.met} / 3 を達成 ・ 開発ポイント +${r.rpGain || 0}</div></div></div>
     ${S.chron.length ? chronPage(S.chron[S.chron.length - 1], true) + '<button class="btn small" type="button" data-act="postcard">この冬を絵はがきにする</button>' : ''}
     <div>${r.goals.map(g => `<div class="chk"><span>${g.label}</span><span class="${g.ok ? 'ok' : 'ng'}">${g.id === 'profit' ? fmtM(g.now) + ' / ' + fmtM(g.target) : g.id === 'rep' ? Math.round(g.now) + ' / ' + g.target : nf(g.now) + ' / ' + nf(g.target)} ${g.ok ? '達成' : '未達'}</span></div>`).join('')}</div>
     <table class="tbl"><tbody>
