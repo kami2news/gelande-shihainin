@@ -143,7 +143,7 @@ html.dk .start { background: #43695b var(--top) 50% 50% / cover no-repeat fixed;
 html.dk .jmap { background: #e3e8e6; } html.dk .st-cont { border-radius: 0 !important; }
 @media (min-width: 1100px) {
   html.dk #start .st-hero { position: static; height: 0; } html.dk #start .st-hero canvas, html.dk #start .st-hero::after { display: none; }
-  html.dk #start .stw { position: relative; max-width: 1240px; grid-template-columns: 420px minmax(0, 1fr); column-gap: 84px; padding: 40px 34px 32px; } html.dk #start .stw::before, html.dk #start .stw::after { content: ""; position: absolute; z-index: 0; top: 22px; bottom: 14px; background: #f8f8f5 var(--tx); box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 14px 30px rgba(6, 22, 16, .42); filter: brightness(calc(.35 + .65 * var(--dim))); } html.dk #start .stw::before { left: 0; width: 488px; } html.dk #start .stw::after { left: 504px; right: 0; transform: rotate(.35deg); }
+  html.dk #start .stw { position: relative; max-width: 1240px; grid-template-columns: 420px minmax(0, 1fr); column-gap: 84px; padding: 40px 34px 32px; } html.dk #start .stw::before, html.dk #start .stw::after { content: ""; position: absolute; z-index: 0; top: 22px; bottom: 14px; background: #f8f8f5 var(--tx); box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 14px 30px rgba(6, 22, 16, .42); } html.dk #start .stw::before { left: 0; width: 488px; } html.dk #start .stw::after { left: 504px; right: 0; transform: rotate(.35deg); }
   html.dk #start .stw > * { position: relative; z-index: 1; } html.dk #start .st-head { padding-top: 104px; } html.dk #start .st-ttl { position: absolute; z-index: 2; left: calc(50% - 620px + 34px); top: 42px; bottom: auto; width: 420px; max-width: none; padding: 0 0 12px; border-bottom: 1.5px solid var(--ink); display: block; } html.dk #start .st-ttl .ttl { font: 400 36px/1.2 var(--f-mark); color: var(--ink); } html.dk #start .st-ttl p { color: var(--muted); font-size: 12.5px; }
 }
 @media (min-width: 1100px) and (max-width: 1239px) { html.dk #start .st-ttl { left: 34px; } }
@@ -209,7 +209,7 @@ html.dk .zoomwrap .btn, html.dk #drp .btn { border-radius: 0 !important; backgro
 html.dk-pc #bDate, html.dk-pc #bClock { display: none !important; }
 @media (min-width: 1100px) and (max-width: 1239px) { #desk .tabs button, #desk #pcMenu { width: 39px; } #desk .tabs button::before, #desk #pcMenu::before { width: 42px; } #desk .tabs .tl, #desk #pcMenu span { left: 6px; right: 6px; } }
 .dk-cnt .tp { font-size: 11.5px !important; padding: 0 5px; } .dk-cnt .t2 { left: 66px; }
-@media (min-width: 1100px) and (min-height: 921px) { html.dk #start .stw { height: 860px !important; min-height: 0 !important; flex: none !important; margin: auto !important; } html.dk #start .st-ttl { top: calc(50% - 430px + 42px); } }
+@media (min-width: 1100px) and (min-height: 921px) { html.dk #start .stw { height: min(940px, 100% - 40px) !important; min-height: 0 !important; flex: none !important; margin: auto !important; } html.dk #start .st-ttl { top: calc(50% - min(470px, 50% - 20px) + 42px); } }
 @media (max-width: 380px) { html.dk #start #goBtn { font-size: 13.5px !important; padding: 0 46px 0 8px !important; } html.dk #start #goBtn::after { width: 40px; } }
 /* 中くらいの幅（タブレット）：上は操作盤の鋼板、下は開いたファイル */
 html.dk-tb { --f-num: "BIZ UDGothic", "BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", sans-serif; } html.dk-tb body { background: #43695b var(--top) 50% 50% / cover no-repeat fixed; }
@@ -227,4 +227,5 @@ html.dk-pc #coach { bottom: calc(var(--dkh) + 66px) !important; } #desk.ftg .tab
 
 html.dk #liftList > *, html.dk #liftNew > * { min-width: 0; } html.dk .lift-h { flex-wrap: wrap; } html.dk .lift-h > * { min-width: 0; } html.dk .lift-h .nm1 { flex-wrap: wrap; white-space: normal; } @media (max-width: 380px) { html.dk #tab-ops .bn { font-size: 15px; } html.dk #tab-ops .bst { padding: 1px 6px; font-size: 13px; } html.dk #tab-ops .fc { font-size: 13px; } }
 html.dk .paper .np-top { display: flex; align-items: baseline; gap: 12px; } html.dk .bxs { flex-wrap: wrap; } html.dk .bxs-t { flex: 1 1 190px !important; } html.dk .bxs > .btn { margin-left: auto; }
+html.dk .start { filter: brightness(calc(.3 + .7 * var(--dim))); } html.dk #start .st-head { scrollbar-width: thin; scrollbar-color: #98a29f transparent; } html.dk-pc #start .st-ttl p { font-size: 12px; letter-spacing: -.03em; }
 </style>
