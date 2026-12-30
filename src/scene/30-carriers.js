@@ -260,7 +260,7 @@ function drawScene(dt, T) {
       c.fillStyle = 'rgba(40,62,86,.22)'; c.beginPath(); c.ellipse(x + 1.5, y + 1.4, 3.2, 0.7, 0, 0, 7); c.fill();
       c.fillStyle = '#8b939a'; c.fillRect(x - hw * 0.8 - 0.6, y + 0.4, hw * 1.6 + 1.2, 1.1);
       c.fillStyle = '#2f3b45'; c.fillRect(x - 3.6, top - 0.6, 7.2, 1.2);
-      if (!tow) [-2.4, 2.4].forEach(o => wheel(x + o, top + 0.1, 0.9, spin * (o > 0 ? 1 : -1) + k)); else wheel(x, top + 0.1, 0.9, spin + k);
+      { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); (tow ? [0] : [-2.4, 2.4]).forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 3.6, top - 1.3, 7.2, 0.9); }
     }
     // v68 運行状況の色：ケーブルの間に半透明の帯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄の破線=工事中）。選んだリフトは白く縁取る
@@ -274,22 +274,12 @@ function drawScene(dt, T) {
       const big = rope || gond, LVs = livery(ls), hw = rope ? 8 : big ? 6 : (ty === 'quad' || ty === 'six') ? 7.4 : 4.6, hh = rope ? 12 : big ? 9 : 8;
       c.fillStyle = '#2a3640'; c.fillRect(bx - hw, by - 1.2, hw * 2, 1.2);
       if (big) { c.fillStyle = '#35444f'; c.fillRect(bx - hw, by - hh, hw * 2, hh - 1.2); c.fillStyle = nite ? '#ffe9a0' : 'rgba(180,220,242,.85)'; c.fillRect(bx - hw + 1.2, by - hh + 2.2, hw * 2 - 2.4, 2.6); c.fillStyle = '#2a3640'; c.fillRect(bx - 0.6, by - hh + 2.2, 1.2, 2.6); }
-      else {
-        // 乗り場：コンクリートの台、鋼の脚、滑車の覆い、係員小屋
-        const sgn = l.x1 >= l.x0 ? 1 : -1, wy = by - CH;
-        c.fillStyle = '#9aa1a8'; c.fillRect(bx - hw - 2, by - 1.4, hw * 2 + 4, 1.4); c.fillStyle = '#c5cbd0'; c.fillRect(bx - hw - 2, by - 1.4, hw * 2 + 4, 0.35);
-        c.strokeStyle = '#46525c'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx - hw * 0.7, by - 1.4); c.lineTo(bx - 0.8, wy + 1); c.moveTo(bx + hw * 0.7, by - 1.4); c.lineTo(bx + 0.8, wy + 1); c.stroke();
-        c.lineWidth = 0.3; c.beginPath(); c.moveTo(bx - hw * 0.45, by - 2.6); c.lineTo(bx + hw * 0.45, by - 2.6); c.stroke();
-        if (!top) { const hx2 = bx - sgn * (hw + 4.5), hy2 = by - 1.4; c.fillStyle = 'rgba(40,62,86,.2)'; c.fillRect(hx2 - 2.6, hy2, 6, 0.8);
-          c.fillStyle = '#e6e2d8'; c.fillRect(hx2 - 2.4, hy2 - 4.6, 4.8, 4.6); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(hx2 + 1.2, hy2 - 4.6, 1.2, 4.6);
-          c.fillStyle = '#3a342f'; c.fillRect(hx2 - 1.9, hy2 - 3.9, 3.6, 2.1); c.fillStyle = nite ? '#ffe39a' : 'rgba(175,215,238,.95)'; c.fillRect(hx2 - 1.6, hy2 - 3.6, 3.0, 1.5);
-          c.fillStyle = '#5a6670'; c.fillRect(hx2 - 3, hy2 - 5.3, 6, 0.8); if (snowy) { c.fillStyle = '#fbfdff'; c.beginPath(); c.roundRect ? c.roundRect(hx2 - 3.2, hy2 - 6.1, 6.4, 1.1, 0.5) : c.rect(hx2 - 3.2, hy2 - 6.1, 6.4, 1.1); c.fill(); } }
-      }
+      else { const sgn = l.x1 >= l.x0 ? 1 : -1; if (tow) { c.fillStyle = '#7f8d99'; c.fillRect(bx - 0.6, by - CH, 1.2, CH); drawBull(c, bx, by - CH, 2.4, spin); if (!top) { c.fillStyle = '#2f62a0'; rr2(c, bx - 1.4, by - CH - 2.4, 2.8, 1.6, 0.4); } c.fillStyle = LVs.acc; c.fillRect(bx - 2, by - CH - 0.9, 4, 0.5); }
+        else drawTerminal(c, { x: bx, y: by, wy: by - CH + 0.2, hw, sg: sgn, top, det: ty === 'quad' || ty === 'six', acc: LVs.acc, nite, snowy, an: spin * (top ? -1 : 1) * 0.6, down: ls.down > 0 });
+        drawOpHut(c, bx + (top ? sgn : -sgn) * (hw + (top ? 14 : 7.6)), by + (top ? 1.2 : 0), top, nite, snowy); }
       if (big) { c.fillStyle = LVs.acc; c.beginPath(); c.moveTo(bx - hw - 1.6, by - hh + 0.6); c.lineTo(bx, by - hh - 2.2); c.lineTo(bx + hw + 1.6, by - hh + 0.6); c.closePath(); c.fill();
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.moveTo(bx - hw - 1.6, by - hh + 0.6); c.lineTo(bx, by - hh - 2.2); c.lineTo(bx + hw + 1.6, by - hh + 0.6); c.lineTo(bx + hw + 0.4, by - hh - 0.2); c.lineTo(bx, by - hh - 3.2); c.lineTo(bx - hw - 0.4, by - hh - 0.2); c.fill(); } }
-      if (!big || rope) { const wy = by - CH + (rope ? 0 : 0.2); wheel(bx, wy, rope ? 3.2 : 2.5, spin * (top ? -1 : 1));
-        if (!big) { const hg = c.createLinearGradient(0, wy - 2.6, 0, wy + 0.6); hg.addColorStop(0, '#eef1f4'); hg.addColorStop(1, '#9aa4ad'); c.fillStyle = hg; c.beginPath(); c.moveTo(bx - hw - 1.4, wy + 0.4); c.lineTo(bx - hw - 0.6, wy - 2.2); c.quadraticCurveTo(bx, wy - 3.6, bx + hw + 0.6, wy - 2.2); c.lineTo(bx + hw + 1.4, wy + 0.4); c.closePath(); c.fill();
-          c.fillStyle = LVs.acc; c.fillRect(bx - hw - 1.1, wy - 0.5, hw * 2 + 2.2, 0.55); if (snowy) { c.fillStyle = '#fbfdff'; c.beginPath(); c.moveTo(bx - hw - 0.7, wy - 2.1); c.quadraticCurveTo(bx, wy - 4.2, bx + hw + 0.7, wy - 2.1); c.quadraticCurveTo(bx, wy - 3.1, bx - hw - 0.7, wy - 2.1); c.fill(); } } }
+      if (big) { c.fillStyle = nite ? '#e9c98a' : '#8fa3b2'; c.fillRect(bx - hw + 1.2, by - hh + 5, hw * 2 - 2.4, hh - 6.4); drawBull(c, bx, by - CH + (rope ? 1 : 1.6), rope ? 3.6 : 3.2, spin * (top ? -1 : 1) * 0.6); if (rope && !top) drawDrive(c, bx, by - 1.3, 0.9, spin); c.fillStyle = '#26323b'; [-1, -0.34, 0.34, 1].forEach(q => c.fillRect(bx + q * (hw - 0.7) - 0.3, by - hh + 2, 0.6, hh - 3.2)); }
       if (nite) glow(c, bx, by - 5, 12, 0.4);
     });
     // マジックカーペット：ベルトと乗客
@@ -328,6 +318,7 @@ function drawScene(dt, T) {
         }
       });
     }
+    if (!summer && !carpet && S.phase === 'season') { const stk = liftStatOf(ls); drawLiftStaff(c, l, i, { T, sg: l.x1 >= l.x0 ? 1 : -1, hw: rope ? 8 : gond ? 6 : ty === 'quad' || ty === 'six' ? 7.4 : 4.6, st: stk, big: gond || rope, act: active, CH, tow }); }
 
   }
 
@@ -381,7 +372,7 @@ function drawScene(dt, T) {
   // スクール（先生と子どもの列）
   if (S.lv.school > 0 && active && !summer) {
     const n = Math.min(8, 2 + S.lv.school);
-    for (let k = 0; k <= n; k++) { const q = posOn(pathOf(0), clamp(0.74 + (T * 0.012) % 0.2 - k * 0.012, 0, 0.99)); c.fillStyle = k === 0 ? '#d33a3a' : JACKETS[(k + 2) % 8]; c.fillRect(q[0] - 1, q[1] - 3 * (k ? 0.78 : 1), 2, 2.6); c.fillStyle = '#ffe0c2'; c.fillRect(q[0] - 0.7, q[1] - 4.3 * (k ? 0.78 : 1), 1.4, 1.4); }
+    for (let k = 0; k <= n; k++) { const q = posOn(pathOf(0), clamp(0.74 + (T * 0.012) % 0.2 - k * 0.012, 0, 0.99)); const o = SCH2[k] || (SCH2[k] = { col: k ? JACKETS[(k + 2) % 8] : '#d33a3a', ph: (k * 0.29 + 0.2) % 1, bd: false, kid: k > 0, sp: 0.07 }); drawSkiFig(c, o, q[0], q[1], 0, Math.sin(T * 1.2 - k * 0.5) * 0.4, -1, T); }
   }
   // MTB（夏）
   if (summer && S.green && S.green.mtb && active) { for (let k = 0; k < 5; k++) { const q = posOn(pathOf(Math.min(2, nC - 1)), (T * 0.08 + k * 0.2) % 1); c.fillStyle = JACKETS[k + 1]; c.fillRect(q[0] - 1, q[1] - 4, 2, 2.6); c.strokeStyle = '#222'; c.lineWidth = 0.7; c.beginPath(); c.arc(q[0] - 2, q[1], 1.2, 0, 7); c.arc(q[0] + 2, q[1], 1.2, 0, 7); c.stroke(); } }
@@ -448,6 +439,7 @@ function drawScene(dt, T) {
   const bld = (x, w2, h2, body, roof, win, floors) => paintHouse(c, x, fy, w2, h2, body, win, floors, { summer, sA, lit });
   const smoke = (x, y) => { if (reduceMotion || summer) return; c.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 4; k++) { const p = (T * 0.25 + k / 4) % 1; c.beginPath(); c.arc(x + Math.sin(p * 6 + k) * 2 + p * 5, y - p * 16, 1.4 + p * 2.4, 0, 7); c.fill(); } };
   const lvL = S.lv.lodge;
+  if (active && !summer) { const n = clamp(Math.round(S.last.V / 90), 1, 10); for (let k = 0; k < n; k++) { const px = 270 + ((k * 53.7 + T * (3 + (k % 5))) % 420), py = GROUND + 8 + (k % 4) * 5 + Math.sin(T * 3 + k) * 0.6; const o = PLZ2[k] || (PLZ2[k] = { col: JACKETS[(k * 3) % 8], ph: (k * 0.37 + 0.11) % 1, bd: k % 4 === 1, kid: k % 5 === 3 }); drawWalkFig(c, o, px, py + 0.4, 1, T, !reduceMotion); } if (n > 2) { drawStaffFig(c, 432, GROUND + 9, -1, T, 'guide', 2, 'line'); if (n > 5) drawStaffFig(c, 560, GROUND + 14, 1, T, 'guide', 6, 'line'); } }
   if (lvL > 0) { const fl = 1 + Math.ceil(lvL / 2), hh = 10 + fl * 9; bld(400, 34 + lvL * 8, hh, '#a06c45', '#43342b', true, fl); c.fillStyle = '#5a4030'; c.fillRect(400 + (34 + lvL * 8) / 2 - 8, fy - hh - 12, 3, 8); smoke(400 + (34 + lvL * 8) / 2 - 6.5, fy - hh - 12); }
   if (S.lv.restaurant > 0) { bld(310, 32 + S.lv.restaurant * 4, 17 + S.lv.restaurant * 1.6, '#c0553f', '#4a2a24', true, 2); c.fillStyle = '#ffd23f'; c.fillRect(310 - 2, fy - 6, 4, 5); c.fillStyle = lit ? '#fff0a8' : '#fff'; { const sy = fy - 17 - S.lv.restaurant * 1.6 - Math.max(5, (32 + S.lv.restaurant * 4) * 0.28) - 7; c.fillRect(310 - 6, sy, 12, 5); c.fillStyle = '#6b7078'; c.fillRect(310 - 0.4, sy + 5, 0.8, 3); c.fillStyle = '#b0332a'; c.fillRect(310 - 4.6, sy + 1, 9, 3); } }
   if (S.lv.rental > 0) { const rw = 24 + S.lv.rental * 3.5; bld(500, rw, 15 + S.lv.rental * 1.2, '#3b7ea8', '#223b4c', true); for (let k = 0; k < 4 + S.lv.rental; k++) { c.fillStyle = JACKETS[(k * 5) % 8]; c.fillRect(500 + rw / 2 + 4 + k * 2.6, fy - 9, 1.2, 9); } }
@@ -481,7 +473,6 @@ function drawScene(dt, T) {
   if (S.mods.some(m => TOURNS.some(t => t.name === m.label))) { const ax = 320; c.fillStyle = '#33414d'; c.fillRect(ax - 22, GROUND - 20, 2, 20); c.fillRect(ax + 20, GROUND - 20, 2, 20); c.fillStyle = '#d63a3a'; c.fillRect(ax - 22, GROUND - 22, 46, 4); for (let k = 0; k < 8; k++) { c.fillStyle = JACKETS[k]; c.beginPath(); c.moveTo(ax - 22 + k * 6, GROUND - 18); c.lineTo(ax - 19 + k * 6, GROUND - 14); c.lineTo(ax - 16 + k * 6, GROUND - 18); c.fill(); } }
   LATE.forEach(f => f());
   // 歩く人（ベース）
-  if (active && !summer) { const n = clamp(Math.round(S.last.V / 90), 1, 10); for (let k = 0; k < n; k++) { const px = 270 + ((k * 53.7 + T * (3 + (k % 5))) % 420), py = GROUND + 8 + (k % 4) * 5 + Math.sin(T * 3 + k) * 0.6; c.fillStyle = JACKETS[(k * 3) % 8]; c.fillRect(px - 0.9, py - 3, 1.8, 3); c.fillStyle = '#ffe0c2'; c.fillRect(px - 0.7, py - 4.4, 1.4, 1.4); } }
   // 照明ポール
   if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); c.fillStyle = '#39454f'; c.fillRect(lx, GROUND - 6, 1.2, 12); c.fillStyle = lit ? '#fff2b0' : '#9aa6b0'; c.fillRect(lx - 2, GROUND - 7, 5.2, 1.6); if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,240,190,.10)'; c.beginPath(); c.moveTo(lx - 1.5, GROUND - 6); c.lineTo(lx - 9, GROUND + 7); c.lineTo(lx + 11, GROUND + 7); c.lineTo(lx + 3.5, GROUND - 6); c.fill(); glow(c, lx + 1, GROUND + 7, 16, 0.45, 0.28); glow(c, lx + 0.6, GROUND - 6.5, 5, 0.7); } }
 
