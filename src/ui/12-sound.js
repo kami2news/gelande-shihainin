@@ -10,7 +10,15 @@ const SND = (() => {
     g.gain.setValueAtTime(0.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(v, c.currentTime + t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + d);
     os.connect(g); g.connect(c.destination); os.start(c.currentTime + t0); os.stop(c.currentTime + t0 + d + 0.05);
   }
+  // 物の音：雑音を帯で絞って、鋼板・つまみ・背表紙・紙の音にする
+  let NB = null; function hiss(t0, d, f, q, v, to) { const c = ctx; if (!NB) { NB = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = NB.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + t0; s.buffer = NB; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(.02, d * .2)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b); b.connect(g); g.connect(c.destination); s.start(t, Math.random() * .5, d + .05); }
   const SET = {
+    relay: () => { hiss(0, .03, 2400, 1.2, .16); tone(170, 0, .06, { type: 'square', v: .05, to: 90 }); hiss(.07, .05, 900, 2, .2); tone(95, .07, .1, { type: 'sine', v: .16, to: 60 }); },
+    knob: () => { hiss(0, .016, 3200, 2, .15); tone(240, 0, .02, { type: 'square', v: .04, to: 140 }); hiss(.045, .02, 1700, 2, .1); },
+    push: () => { hiss(0, .02, 1500, 1.5, .14); hiss(.09, .025, 2300, 1.5, .1); },
+    file: () => { hiss(0, .16, 700, .8, .1, 1900); hiss(.13, .04, 420, 1.2, .16); },
+    paper: () => { hiss(0, .2, 3800, .6, .05, 2200); },
+    tear: () => { hiss(0, .22, 2600, .7, .08, 5200); },
     tap: () => tone(660, 0, 0.05, { type: 'triangle', v: 0.03 }),
     flap: () => { for (let i = 0; i < 5; i++) tone(1500 - i * 90, i * 0.034, 0.014, { type: 'square', v: 0.016, to: 600 }); },
     stamp: () => { tone(130, 0, 0.13, { type: 'sine', v: 0.26, to: 58 }); tone(340, 0, 0.03, { type: 'square', v: 0.03, to: 120 }); },

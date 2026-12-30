@@ -143,7 +143,7 @@ function nippoHTML(dlg) {
   const mix = tot > 0 ? `<div class="mix" role="img" aria-label="売上の内訳">${Object.keys(REVC).filter(k => l.rev[k] > 0).map(k => `<i style="flex:${l.rev[k]};background:${REVC[k][0]}" title="${REVC[k][1]}"></i>`).join('')}</div><div class="mixl">${Object.keys(REVC).filter(k => l.rev[k] > 0).sort((a, b) => l.rev[b] - l.rev[a]).slice(0, 5).map(k => `<span><i style="background:${REVC[k][0]}"></i>${REVC[k][1]} ${Math.round(l.rev[k] / tot * 100)} %</span>`).join('')}</div>` : '';
   const f = S.forecast[0], p = S.phase === 'season' ? peekDay(S) : null;
   const tmsg = !p ? '' : !p.open ? '積雪が足りず、休業になりそうです。' : p.D > p.lc * 1.05 ? '輸送力を上回る客足の見込みです。リフトの運転を速めるか、値上げで需要を絞りましょう。' : p.D < p.lc * 0.5 ? '輸送力に余裕があります。広告や値下げで客足を取りにいけます。' : '客足と輸送力はおおむね釣り合いそうです。';
-  return `<div class="np-top"><span class="np-k">日報</span><span class="np-d">${esc(l.label)}の営業　${esc(S.name)}</span></div>
+  return `<div class="np-top"><span class="np-k">日報</span><span class="np-d">${esc(l.label)}の営業　${esc(S.name)}</span>${dlg ? dkAp() : ''}</div>
     ${funHanko(dlg)}<h2 class="np-h">${kind}。${res}</h2>
     <div class="np-big">${big('来場', nf(l.V), '人', ex != null && l.open ? '見込みより ' + (l.V >= ex ? '+' : '−') + nf(Math.abs(Math.round(l.V - ex))) : esc(l.tag), ex != null && l.V >= ex ? 'up' : '')}${big('売上', nf(Math.round(l.revenue)), '万円', tot > 0 ? 'リフト券 ' + tk + ' %' : '—')}${big('利益', (pf >= 0 ? '+' : '−') + nf(Math.abs(pf)), '万円', '今季 ' + (sp >= 0 ? '' : '−') + nf(Math.abs(Math.round(sp))) + ' 万円', sp >= 0 ? 'up' : 'dn')}${big('評判', Math.round(S.rep), '', S.rep >= g.rep ? '目標に届いています' : '目標 ' + g.rep, S.rep >= g.rep ? 'up' : '')}</div>
     ${nippoV2()}

@@ -19,7 +19,7 @@ const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const FONT_LINKS = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\s*<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\s*<link href="https:\/\/fonts\.googleapis\.com\/css2[^"]*" rel="stylesheet">/;
 // ゲームが使う three.js のアドオン（index.html の import から）と、それらが読むもの
 const THREE_DIRS = ['examples/jsm/controls', 'examples/jsm/math', 'examples/jsm/objects', 'examples/jsm/postprocessing', 'examples/jsm/shaders', 'examples/jsm/utils'];
-const FONTS = [['zen-kaku-gothic-new', [400, 500, 700, 900]], ['barlow-semi-condensed', [500, 600, 700]]];
+const FONTS = [['zen-kaku-gothic-new', [400, 500, 700, 900]], ['barlow-semi-condensed', [500, 600, 700]], ['biz-udpgothic', [400, 700]], ['biz-udgothic', [400, 700]], ['klee-one', [600]], ['yusei-magic', [400]], ['dotgothic16', [400]]];
 
 const TARGETS = {
   web: { edition: 'trial', offline: false },
@@ -66,7 +66,7 @@ function copyThree(out) {
 function copyFonts(out) {
   const dst = path.join(out, 'fonts');
   fs.mkdirSync(path.join(dst, 'files'), { recursive: true });
-  let css = '/* Zen Kaku Gothic New・Barlow Semi Condensed（SIL Open Font License 1.1、@fontsource より） */\n';
+  let css = '/* Zen Kaku Gothic New・Barlow Semi Condensed・BIZ UDP/UD ゴシック・クレー One・油性マジック・DotGothic16（SIL Open Font License 1.1、@fontsource より） */\n';
   for (const [name, weights] of FONTS) {
     const base = path.join(NM, '@fontsource', name);
     for (const w of weights) {

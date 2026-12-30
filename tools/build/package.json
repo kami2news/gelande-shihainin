@@ -10,9 +10,14 @@
     "mobile": "node build.mjs mobile"
   },
   "devDependencies": {
-    "html-minifier-terser": "^7.2.0",
-    "three": "0.160.0",
+    "@fontsource/barlow-semi-condensed": "^5.1.0",
+    "@fontsource/biz-udgothic": "^6.0.1",
+    "@fontsource/biz-udpgothic": "^6.0.1",
+    "@fontsource/dotgothic16": "^6.0.1",
+    "@fontsource/klee-one": "^6.0.1",
+    "@fontsource/yusei-magic": "^6.0.1",
     "@fontsource/zen-kaku-gothic-new": "^5.1.0",
-    "@fontsource/barlow-semi-condensed": "^5.1.0"
+    "html-minifier-terser": "^7.2.0",
+    "three": "0.160.0"
   }
 }

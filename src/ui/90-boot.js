@@ -4,7 +4,7 @@ S.log = [];
 window.__dbgUI = { showOver, showAch, showSeasonEnd, showTrialEnd, bundleText, parseSave, state: () => S, edition: () => EDITION,
   decideItems, showNippo, closeModal, renderAll, startSeason, advanceDay, resolveEvent, setTab: t => { tab = t; syncTabs(); renderTab(); }, stop: () => setPlaying(false) };  // v95 画面確認用
 V2F.hands = true;
-buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); showStart();
+buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); dkInit(); showStart();
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
 function frame(now) {
