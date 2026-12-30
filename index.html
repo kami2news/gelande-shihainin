@@ -8680,6 +8680,7 @@ function ftAdv() { advanceDay(S); if (S.pendingEvent) S.pendingEvent = null; day
 function ftStep(what) { if (FT.on && FT.k === 'draw' && what === 'draw') { FT.dr = 0; ftGo('free'); } }
 setInterval(() => {   // 夕方で止める・滑り終わりや引き終わりを見張る
   if (!S) return; if (FT.on && S.ft !== FT.k && $('start').hidden) { FT.on = false; $('app').classList.remove('ft'); if ($('coach')) $('coach').hidden = true; renderAll(); }   // 別のセーブに切り替わった
+  if (!FT.on && S.ft && S.phase !== 'pre' && S.day > 10 && FTK.indexOf(S.ft) < 4) delete S.ft;   // 日付と案内がずれたセーブでは、最初の案内を出さない
   if (!FT.on) { if (S.ft && $('start').hidden && FTK.includes(S.ft) && S.season === 1) { try { FT.log = JSON.parse(localStorage.getItem('gelande-ftlog') || '[]'); } catch (e) { FT.log = []; } FT.t0 = Date.now() - (FT.log.length ? FT.log[FT.log.length - 1][1] : 0) * 1000; ftGo(S.ft === 'day' && S.day > 1 ? 'price' : S.ft); } return; } if (!$('start').hidden) { ftDraw(); return; }
   if (FT.k === 'day' && FT.run && playing) { const h = slowHour(); if (h != null && h >= 17 && h < 24) { FT.run = 0; setPlaying(false); speed = 15; keepHour(17.1); ftNight(); ftGo('sky'); } }
   if (FT.k === 'morn' && FT.rd && !RIDE.on && !modalOpen()) { if (FT.rd === 1) FT.rt = (FT.rt || 0) + 1; if (FT.rt > 14) { FT.rd = 0; FT.rt = 0; ftGo('price'); } } else if (RIDE.on || modalOpen()) FT.rt = 0;
