@@ -2,7 +2,7 @@
    コースの頂上から、自分の足で降りる。重力・雪の抵抗・エッジの効きで動くので、前の晩の仕込み（圧雪の時刻・残した新雪）と
    きょうの気温が、そのまま手応えになる。営業の数字は変えない（雪の状態を自分で確かめるための道具）。 */
 const RIDE_G = 9.8, EYE = 2.2;
-function rideGround(x, z) { let y = gH(x, z); const r = R.ride; if (r && r.bump) { const k = rideAt(x, z); if (k.off < 1.05 && k.t > 0.31 && k.t < 0.69) { const s = k.t * r.len, o = k.o; y += Math.max(0, Math.sin(s * 1.9 + (Math.round(o / 3.8) % 2 ? Math.PI : 0)) * Math.cos(o * 1.65)) * 0.7 * smooth(0.31, 0.36, k.t) * (1 - smooth(0.64, 0.69, k.t)); } } return y; }
+function rideGround(x, z) { let y = gH(x, z); const r = R.ride; if (r && (r.bump || r.pl.F)) { const k = rideAt(x, z); if (k.off < 1.05) y += featH(r.pl, k.t, k.o); } return y; }
 function rideAt(x, z) {   // コースの上のどこか：t は 0（頂上）〜1（ふもと）、o は中心からのずれ、off は端までの割合
   const r = R.ride, q = r.pl.q, n = q.length; let b = 1e18, bi = r.ni | 0, bu = 0, bo = 0; const a0 = Math.max(0, bi - 10), a1 = Math.min(n - 2, bi + 14);
   for (let i = a0; i <= a1; i++) { const ax = q[i][0], az = q[i][1], dx = q[i + 1][0] - ax, dz = q[i + 1][1] - az, L2 = dx * dx + dz * dz || 1, u = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), ex = x - ax - dx * u, ez = z - az - dz * u, d = ex * ex + ez * ez; if (d < b) { b = d; bi = i; bu = u; bo = (ex * -dz + ez * dx) / Math.sqrt(L2); } }
@@ -51,7 +51,7 @@ function rideStep(raw, now) {
     if (r.air > 0) { r.y += r.vy * dt; if (r.y <= gy) { const imp = -r.vy - (r.vx * gx + r.vz * gz) * -1; r.y = gy; r.air = 0; r.sq = clamp(Math.abs(imp) * 0.05, 0.05, 0.5); r.bestAir = Math.max(r.bestAir, r.airT); if (r.airT > 0.5) r.jumps++; r.airT = 0; } }
     else { const drop = r.y - gy, sl = (gy - r.y) / dt; if (r.vyG != null && sl < r.vyG - 3.2 && v > 6 && drop > 0.02) { r.vy = r.vyG * 0.75; r.air = 0.001; r.airT = 0; r.y += r.vy * dt; } else { r.y = gy; r.vyG = r.vyG == null ? sl : r.vyG + (sl - r.vyG) * 0.2; } }
     r.dist += v * dt; r.T += dt; if (r.off > 0.5) r.offT = (r.offT || 0) + dt;
-    if (r.pl.f === 'park' && r.air <= 0 && v > 5) [0.42, 0.5, 0.58].forEach((tk, n) => { if (Math.abs(k.t - tk) * r.len < 2.6 && Math.abs(k.o - (n - 1) * 9) < 3.2 && r.kick !== n) { r.kick = n; r.vy = v * 0.36 + 1.4; r.air = 0.001; r.airT = 0; } });
+    if (r.pl.f === 'park' && r.air <= 0 && v > 5) [0.42, 0.5, 0.58].forEach((tk, n) => { if (Math.abs(k.t - tk) * r.len < 2.6 && Math.abs(k.o - (n - 1) * 9) < 3.2 && k.t <= tk + 0.4 / r.len && r.kick !== n) { r.kick = n; const h1 = 0.4, gs = (gH(r.x + r.vx * h1, r.z + r.vz * h1) - gH(r.x, r.z)) / h1; r.vy = Math.max(-1, gs + v * (0.3 + n * 0.06) + 1.6); r.air = 0.001; r.airT = 0; } });
     if (!r.crash && r.trees && v > 2.5) { const cx = Math.floor(r.x / 24), cz = Math.floor(r.z / 24); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = r.trees.get((cx + i) + ',' + (cz + j)); if (a) for (let n = 0; n < a.length; n += 2) { const dx = r.x - a[n], dz = r.z - a[n + 1]; if (dx * dx + dz * dz < 1.1) { r.crash = 1.6; r.falls++; r.vx *= -0.15; r.vz *= -0.15; r.shake = 1; rideThud(); i = j = 9; break; } } } }
   }
   const v = Math.hypot(r.vx, r.vz); r.max = Math.max(r.max, v); r.stuck = r.off > 0.5 && v < 0.8 && !r.crash && r.wait <= 0 ? (r.stuck || 0) + raw : 0; if (r.stuck > 3) { r.stuck = 0; window.G3PC.rideReset(); }   // 深い雪や木の根元で止まったら、コースへ戻す
