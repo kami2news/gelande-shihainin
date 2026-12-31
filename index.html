@@ -1,5 +1,7 @@
 <!doctype html>
 <!-- ゲレンデ支配人 Ver2 α15（2026-12-31）
+  Ver2 α15.3（2027-01-01）：端の値と細部の検証。T バー・ロープトウは、斜面に板をつけて引かれて登る客と登り道を描く（2D・3D）。滑る人の板・支柱・駅の脚・動く歩道・立つ人の足もとを雪面に合わせ、索や搬器が雪をこする所を無くす。
+    中身の欠けたセーブを補って開く。4K の画面で文字と道具を大きく。小さいスマホで速さのボタンが隠れない。
   Ver2 α15.2（2026-12-31）：100 通りの検証で見つけた所を直す。スマホの横向きとタブレットを PC と同じ全面の画面に、低い窓で 2D の絵が下半分空くのを直す、開幕の日の支払い（索道の検査・大規模改修・保険）と、季の終わりの支払い（税・利息・維持費）を前もって知らせる、無線の札と知らせの札が画面の外へ出るのを直す、一言の知らせが下のボタンをふさがないように、夏の夜のコースの明るさ、雨を筋にして見ている人のまわりに降らせる、夜や見下ろす向きでも時計と目標が読めるようにする、長く遊んでも 3D の部品がたまらないようにする。
   Ver2 α15.1（2026-12-31）：こぶを 1 つずつの丸い山に。夏の森を軽くし、山頂テラスの床に地面が出ないように、夜に寄っても ☰ が見えるようにした。
   Ver2 α15 コース・夏・2D の作り込み（2026-12-31）：こぶ・ジャンプ台・レールを雪面の起伏として作り、客も自分の滑りも同じ形をなぞる。跳んでいる時間を実際に近い長さへ。コース名の看板・番号札・安全ネット。夏は山頂テラス・キャンプ場・自転車道・夏フェス・花の小道と、夏服の人・自転車を作り直し、日の長さを季節に合わせ、夜はフェスの照明・テント・電球がともる。2D の建物・車・圧雪車・降雪機・夏の施設を 3D と同じ色と持ち物に。
@@ -174,7 +176,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
 /* α15.2 スマホの横向きとタブレット：画面を幅 1100 で組んで縮め、PC と同じ「全面が雪山の画面」にする。縮んで小さくなる窓の中の文字は --lz 倍にして補う */
-function vpFit() { try { var m = document.querySelector('meta[name="viewport"]'), H = document.documentElement, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), L = matchMedia('(orientation: landscape)').matches, w = L ? b : a, on = matchMedia('(pointer: coarse)').matches && w >= 560 && w < 1100, c = on ? 'width=1100,viewport-fit=cover' : 'width=device-width,initial-scale=1,viewport-fit=cover'; if (m.content !== c) m.content = c; H.classList.toggle('yk-vp', on); H.style.setProperty('--lz', on ? Math.min(1.32, Math.max(1, 0.92 * 1100 / w)).toFixed(3) : 1); } catch (e) { } }
+function vpFit() { try { var m = document.querySelector('meta[name="viewport"]'), H = document.documentElement, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), L = matchMedia('(orientation: landscape)').matches, w = L ? b : a, on = matchMedia('(pointer: coarse)').matches && w >= 560 && w < 1100, c = on ? 'width=1100,viewport-fit=cover' : 'width=device-width,initial-scale=1,viewport-fit=cover'; if (m.content !== c) m.content = c; var bg = !on && innerWidth >= 2200 && innerHeight >= 1100, bz = Math.min(2, Math.max(1.2, Math.min(innerWidth / 1920, innerHeight / 1000))); H.classList.toggle('yk-vp', on || bg); H.classList.toggle('yk-big', bg); H.style.setProperty('--lz', on ? Math.min(1.32, Math.max(1, 0.92 * 1100 / w)).toFixed(3) : bg ? bz.toFixed(3) : 1); } catch (e) { } }   /* 4K などの大きな画面では、文字と道具を大きくする */
+addEventListener('resize', vpFit);
 vpFit(); addEventListener('orientationchange', function () { setTimeout(vpFit, 60); setTimeout(vpFit, 400); }); try { matchMedia('(orientation: landscape)').addEventListener('change', vpFit); } catch (e) { }
 </script>
 <title>ゲレンデ支配人</title>
@@ -2192,6 +2195,11 @@ html.yk-on.yk-vp #app #bxNews { width: calc(348px * var(--lz)); } html.yk-vp #bx
 html.yk-vp #panel > .pane, html.yk-vp #sheet > *, html.yk-vp #bxNews > * { zoom: var(--lz); } html.yk-vp #sheet:has(.nippo) > * { zoom: 1; } html.yk-vp #start .stw > * { zoom: min(var(--lz), 1.14); }
 @media (min-width: 1100px) and (max-width: 1399px) { html.yk #start .st-ttl .ttl { font-size: 32px !important; } html.yk #start .st-ttl p { max-width: 15.5em; font-size: 14px; } }
 @media (min-width: 1100px) and (max-height: 640px) { html.yk #sheet .nippo { --np: 6px; } html.yk #sheet:has(.nippo) { padding-top: 12px !important; padding-bottom: 12px !important; } }
+/* α15.3 大きな画面（4K など）：手前の雪・空の表示・道具も同じ倍率で大きくする */
+html.yk.yk-big { --bh: calc(128px * var(--lz)); } html.yk-big :is(.x-sky, .x-top, .x-row) { zoom: var(--lz); } html.yk-big #app #nx .x-view { zoom: var(--lz); bottom: calc((var(--bh) + 6px) / var(--lz)); } html.yk-big #app ~ .toast { font-size: calc(15px * var(--lz)) !important; border-radius: 40px !important; } html.yk-big #sheet { max-width: calc(560px * var(--lz)); } html.yk-big #plate .pl, html.yk-big #wHead > * { zoom: var(--lz); } html.yk-big #app:not(.wclosed) #bxNews { visibility: hidden; }
+/* α15.3 小さいスマホ：速さのボタンが再生ボタンの下にもぐらないようにし、一言の知らせが出ている間はカードをしりぞける */
+@media (max-width: 379px) { html.yk-on #app #nx .controls .seg button { width: 37px; font-size: 14px !important; } html.yk-on #app #nx .controls #playBtn { width: 54px !important; height: 54px; } html.yk-on #app #nx .controls #playBtn::before { left: 18px; top: 14px; } html.yk-on #app #nx .controls #nextBtn { padding: 0 4px !important; font-size: 15px; } }
+@media (max-width: 599px) and (max-height: 700px) { html.yk-sp:has(.toast:not([hidden])) #app #bxNews { opacity: 0; pointer-events: none; } }
 </style>
 <div id="app">
   <div class="col-left">
@@ -5329,11 +5337,19 @@ function groupHTML() {
     <button class="btn small ${hon.length ? 'primary' : ''}" type="button" data-mg="gnext:1" ${hon.length ? '' : 'disabled'}>${hon.length ? `${g.gen + 1}周目を始める` : 'まだ認定がありません'}</button></div>`;
   return h;
 }
+/* 中身の欠けたセーブを、遊べる形に補う。欠けていない所には触らない */
+function healSave(o) {
+  const num = v => typeof v === 'number' && Number.isFinite(v); if (LOCS[o.loc] && ['fresh', 'debt', 'anom', 'evCool'].every(k => num(o[k])) && num(o.startYear) && num(o.money) && num(o.season) && num(o.day) && num(o.rep) && num(o.depth) && Array.isArray(o.lifts) && o.lifts.length && o.cfg && o.rental && o.stats && Array.isArray(o.forecast) && o.forecast.length && Array.isArray(o.log) && Array.isArray(o.hist) && Array.isArray(o.mods) && Array.isArray(o.history) && o.cool && num(o.nextLift) && num(o.terr)) return o;
+  const f = newState(LOCS[o.loc] ? o.loc : 'nagano', String(o.name || 'スキー場'), o.mode, o.diff), bad = (v, d) => v == null || (typeof d === 'number' && !num(v)) || (d && typeof d === 'object' && (typeof v !== 'object' || Array.isArray(v) !== Array.isArray(d)));
+  if (!LOCS[o.loc]) o.loc = f.loc; if (!/^(pre|season|end|green|gend|over)$/.test(o.phase)) o.phase = 'pre';
+  Object.keys(f).forEach(k => { const d = f[k]; if (d == null) return; if (bad(o[k], d)) o[k] = d; else if (typeof d === 'object' && !Array.isArray(d)) Object.keys(d).forEach(q => { if (d[q] != null && bad(o[k][q], d[q])) o[k][q] = d[q]; }); });
+  o.lifts = o.lifts.filter(l => l && LIFT_TYPES[l.type]); if (!o.lifts.length) o.lifts = f.lifts; o.nextLift = Math.max(o.nextLift, 1 + Math.max(...o.lifts.map(l => l.id | 0))); if (!o.forecast.length || o.forecast.some(q => !q || !q.w)) o.forecast = f.forecast; if (o.phase === 'season' && !o.last && o.day > 0) o.last = null; return o;
+}
 function loadSave() {
   try {
     const raw = localStorage.getItem(KEY); if (!raw) return null;
     const o = JSON.parse(raw);
-    return o && o.v === 2 && o.lv && o.phase && o.forecast ? ensureMgmt(o) : null;
+    return o && o.v === 2 && o.lv && o.phase && o.forecast ? ensureMgmt(healSave(o)) : null;
   } catch (e) { return null; }
 }
 
@@ -5589,7 +5605,9 @@ function carProf(h, lights) { if (h == null) return 1; return h < 6 ? 0.05 : h <
 function curWeather() { return S.last ? S.last.w : (S.forecast[0] ? S.forecast[0].w : 'fine'); }
 function newSkier() { return { c: Math.floor(Math.random() * visC()), t: Math.random(), sp: 0.06 + Math.random() * 0.07, col: JACKETS[Math.floor(Math.random() * JACKETS.length)], ph: Math.random() * 6, bd: Math.random() < 0.3, kid: Math.random() < 0.2 }; }
 function liftSlotOf(s, i) {
-  const ls = s && s.lifts && s.lifts[i], g = ls && ls.geo; if (!g) return LSLOT[i % LSLOT.length];
+  const ls = s && s.lifts && s.lifts[i], g = ls && ls.geo; if (ls && ls.type === 'carpet') { const b = g || LSLOT[i % LSLOT.length], L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 1, k = Math.min(1, (LIFT_TYPES.carpet.len || 120) / 3 / L), key = 'c' + [b.x0, b.y0, b.x1, b.y1].join(); if (ls._gk === key && ls._g) return ls._g;   /* 動く歩道は緩い斜面の約 120 m だけ（画面の 1 単位 ≒ 3 m） */
+    const x1 = b.x0 + (b.x1 - b.x0) * k, y1 = b.y0 + (b.y1 - b.y0) * k, n = L * k, o = { x0: b.x0, y0: b.y0, x1, y1, len: n, nx: (y1 - b.y0) / n, ny: -(x1 - b.x0) / n, tf: 0, custom: !!g }; Object.defineProperty(ls, '_g', { value: o, writable: true, enumerable: false, configurable: true }); Object.defineProperty(ls, '_gk', { value: key, writable: true, enumerable: false, configurable: true }); return o; }
+  if (!g) return LSLOT[i % LSLOT.length];
   const key = g.x0 + ',' + g.y0 + ',' + g.x1 + ',' + g.y1; if (ls._gk === key && ls._g) return ls._g;
   const dx = g.x1 - g.x0, dy = g.y1 - g.y0, n = Math.hypot(dx, dy) || 1; const o = { x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, len: n, nx: dy / n, ny: -dx / n, tf: 0, custom: true };
   Object.defineProperty(ls, '_g', { value: o, writable: true, enumerable: false, configurable: true }); Object.defineProperty(ls, '_gk', { value: key, writable: true, enumerable: false, configurable: true }); return o;
@@ -5634,11 +5652,11 @@ function tapPin(x, y, sc) {
 /* ===== 冬の来場者の行動：駐車場→リフト待ち→乗車→降り場→滑走→（食事など）→リフト待ち ===== */
 const PLEN = new WeakMap(), LPH = [], PTK = [], RIDN = [], LBT = [];
 function plenOf(p) { let v = PLEN.get(p); if (v == null) { v = 0; for (let i = 1; i < p.length; i++) v += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); PLEN.set(p, v); } return v; }
-const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 7 : Math.max(8, Math.round(l.len / 14));
+const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7 : ty === 'carpet' ? 0 : ty === 'tbar' ? Math.max(8, Math.round(l.len / 12)) : ty === 'rope' ? Math.max(8, Math.round(l.len / 9)) : Math.max(8, Math.round(l.len / 14));
 const chairT = (ty, lph, k, N) => ty === 'ropeway' ? (lph * 0.5 + k * 0.5) % 1 : (lph + k / N) % 1;
 const SEATN = { pair: 2, triple: 3, fquad: 4, funitel: 10, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
-const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
-function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
+const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7.5 : ty === 'carpet' ? 0 : ty === 'tbar' ? 7 : ty === 'rope' ? 2.7 : 5.8;
+function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : ty === 'rope' ? 0.35 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
 // v80 乗り場の列：ロープで仕切った折り返しの列（ふもとは 1 列 18 人、中腹は 8 人）
 const QPER = 18, QDX = 2.3, QDY = 4.4, QN = [];
 function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1; if (!atBase(l)) { const row = Math.floor(k / 8), j = row % 2 ? 7 - (k % 8) : k % 8; return [l.x0 + dir * (3 + j * 2.4), l.y0 + 1.2 + row * 2.0]; } const row = Math.floor(k / QPER), j = row % 2 ? QPER - 1 - (k % QPER) : k % QPER; return [l.x0 + dir * (4 + j * QDX), GROUND + 3 + row * QDY]; }
@@ -5673,6 +5691,8 @@ function planCourse(s, top) {
   c.sort((a, b) => a[1] - b[1]); const near = c.filter(z => z[1] < 45); const pool = near.length ? near : c.slice(0, Math.min(3, c.length)); s.c = pool[Math.floor(Math.random() * pool.length)][0]; const p0 = pathOf(s.c)[0];
   s.st = 'walk'; s.nx = 'glide'; s.wp = [[p0[0], p0[1]]]; s.wi = 0; s.t = 0; s.sp = 0.07 + Math.random() * 0.05;
 }
+/* 途中で終わる乗り物から：いちばん近いコースの、いちばん近い所から滑る */
+function joinCourse(s, p) { let b = null; for (let i = 0; i < visC(); i++) { const q = pathOf(i); for (let j = 0; j < q.length - 2; j++) { const d = Math.hypot(q[j][0] - p[0], q[j][1] - p[1]) + (gradeOf(i) === 'g' ? 0 : 8); if (!b || d < b[0]) b = [d, i, j / (q.length - 1)]; } } if (!b) return planCourse(s, p); s.c = b[1]; s.st = 'walk'; s.nx = 'glide'; s.t0 = b[2]; s.t = b[2]; s.wp = [posOn(pathOf(b[1]), b[2])]; s.wi = 0; s.sp = 0.07 + Math.random() * 0.02; }
 function planExit(s, ctx) {
   const p = pathOf(s.c), e = p[p.length - 1], from = [e[0], e[1]]; s.x = e[0]; s.y = e[1]; s.fd = 1;
   if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = leaveWp(s, e[0]); s.wi = 0; return; }
@@ -5704,17 +5724,19 @@ function figHead(c, k, hx, hy, r, face) {
   c.fillStyle = '#20262c'; c.fillRect(hx - r * 1.05, hy - r * 0.05, r * 2.1, r * 0.55);
   if (face) { const g = c.createLinearGradient(0, hy - r * 0.05, 0, hy + r * 0.5); g.addColorStop(0, k.ln); g.addColorStop(1, '#3a2a5a'); c.fillStyle = g; c.fillRect(hx + r * 0.05, hy, r * 0.95, r * 0.45); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(hx + r * 0.2, hy + 0.05, r * 0.3, r * 0.12); }
 }
-function drawSkiFig(c, s, x, y, lat, sw, fd, T) {
+/* tl：板の傾き（進む向きの斜面に合わせる。＋が先下がり）、fs：板の見える長さ（こちらを向くと短く見える） */
+function drawSkiFig(c, s, x, y, lat, sw, fd, T, tl, fs) {
+  if (tl == null) { tl = lat * 0.3; fs = 1; } const tb = tl * 0.35, tr = tl - tb;
   const hs = (s.kid ? 0.78 : 1) * 0.78, k = figKit(s), Y = v => -v * hs;
-  c.fillStyle = 'rgba(40,70,100,.22)'; c.beginPath(); c.ellipse(x + 0.4, y + 0.6, 3.2, 0.55, 0, 0, 7); c.fill();
-  c.save(); c.translate(x, y); c.rotate(lat * 0.3 * fd); c.scale(fd, 1); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(40,70,100,.22)'; c.beginPath(); c.ellipse(x + 0.4, y + 0.6, 3.2 * fs, 0.55, tl * fd, 0, 7); c.fill();
+  c.save(); c.translate(x, y); c.scale(fd, 1); c.rotate(tb); c.lineCap = 'round'; c.lineJoin = 'round';
   if (s.bd) {
     const cr = 0.55 + 0.35 * Math.abs(lat) + (s.crouch || 0), bc = boardOf(s), e = lat * 0.35;
     // 板
-    c.fillStyle = bc; c.beginPath(); c.moveTo(-3.6, 0.25 + e); c.quadraticCurveTo(-3.9, 0.85 + e, -3.2, 0.95 + e); c.lineTo(3.2, 0.55 - e); c.quadraticCurveTo(3.9, 0.45 - e, 3.6, -0.15 - e); c.closePath(); c.fill();
+    c.save(); c.rotate(tr); c.scale(fs, 1); c.fillStyle = bc; c.beginPath(); c.moveTo(-3.6, 0.25 + e); c.quadraticCurveTo(-3.9, 0.85 + e, -3.2, 0.95 + e); c.lineTo(3.2, 0.55 - e); c.quadraticCurveTo(3.9, 0.45 - e, 3.6, -0.15 - e); c.closePath(); c.fill();
     c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-3.1, 0.8 + e * 0.9, 6.2, 0.22);
     // ブーツと脚（膝を曲げる）
-    c.fillStyle = '#1b2026'; c.fillRect(-1.9, -0.5, 1.3, 0.9); c.fillRect(0.6, -0.6, 1.3, 0.9);
+    c.fillStyle = '#1b2026'; c.fillRect(-1.9, -0.5, 1.3, 0.9); c.fillRect(0.6, -0.6, 1.3, 0.9); c.restore();
     const hipY = Y(1.9 + 0.2 - cr * 0.55), knY = Y(1.0);
     c.strokeStyle = k.pd; c.lineWidth = 1.05; c.beginPath(); c.moveTo(1.1, -0.3); c.lineTo(1.6, knY); c.lineTo(0.5, hipY); c.stroke();
     c.strokeStyle = k.pc; c.beginPath(); c.moveTo(-1.2, -0.3); c.lineTo(-0.5, knY); c.lineTo(-0.6, hipY); c.stroke();
@@ -5731,8 +5753,9 @@ function drawSkiFig(c, s, x, y, lat, sw, fd, T) {
   } else {
     const cr = 0.2 * Math.abs(lat) + (s.crouch || 0), kc = skiOf(s);
     // スキー板（先が反る）
+    c.save(); c.rotate(tr); c.scale(fs, 1);
     [[0.55, 1], [1.25, 0.75]].forEach(([yy, a]) => { c.strokeStyle = kc; c.globalAlpha = a; c.lineWidth = 0.55; c.beginPath(); c.moveTo(-3.3, yy + 0.05); c.lineTo(3.0, yy - 0.1); c.quadraticCurveTo(3.7, yy - 0.15, 3.8, yy - 0.7); c.stroke(); });
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; c.restore();
     c.fillStyle = '#1b2026'; c.beginPath(); c.roundRect ? c.roundRect(-0.9, -0.45, 1.9, 1.1, 0.3) : c.rect(-0.9, -0.45, 1.9, 1.1); c.fill();
     // 脚（膝を前に）
     const hipY = Y(2.0 - cr * 0.7), knY = Y(1.05);
@@ -5852,13 +5875,14 @@ function winterSkiers(c, dt, T, ctx) {
     // ---- リフト乗車中 ----
     if (s.st === 'ride') {
       const ls = S.lifts[s.li], l = liftSlot(s.li), ty = ls.type, N = liftN(l, ty);
-      let t, arrived = false;
+      let t, arrived = false; const car0 = ty === 'carpet';
       if (ty === 'carpet') { s.u += (ctx.run[s.li] || RIDN[s.li] > 0 && ls.down <= 0 ? 7 : 0) * dt / l.len; t = s.u; arrived = s.u >= 1; }
       else { t = chairT(ty, LPH[s.li] || 0, s.k, N); if (t < s.pt - 0.5) arrived = true; s.pt = t; }
-      if (arrived) { if (s.bT != null && T > s.bT) { const d = T - s.bT; RIDET[s.li] = RIDET[s.li] ? RIDET[s.li] * 0.9 + d * 0.1 : d; } s.bT = null; planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
+      if (arrived) { if (s.bT != null && T > s.bT) { const d = T - s.bT; RIDET[s.li] = RIDET[s.li] ? RIDET[s.li] * 0.9 + d * 0.1 : d; } s.bT = null; if (car0) joinCourse(s, [l.x1, l.y1]); else planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
       const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel' || ty === 'ropeway', tow = ty === 'rope' || ty === 'tbar', car = ty === 'carpet';
       if (gond) { s.x = l.x0 + (l.x1 - l.x0) * t; s.y = l.y0 + (l.y1 - l.y0) * t; return; }
-      if (tow || car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawSkiFig(c, s, x, y, 0.2, 0, l.x1 >= l.x0 ? 1 : -1, T); return; }
+      if (tow) { const f = towFoot(l, ty, t, s.z) || towAt(l, t, TOWO[ty] + 1); s.x = f[0]; s.y = f[1]; drawTowRider(c, s, f[0], f[1], (l.x1 - l.x0) / l.len, (l.y1 - l.y0) / l.len, ty, T, towHold(l, ty, t, f)); return; }
+      if (car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawTowRider(c, s, x, y, (l.x1 - l.x0) / l.len, (l.y1 - l.y0) / l.len, 'carpet', T, [[1, -1.7]]); return; }
       const q = liftPos(l, ty, t, 2.4); s.x = q[0]; s.y = q[1]; drawSeated(c, s, q[0], q[1], l.x1 >= l.x0 ? 1 : -1, SEATN[ty] || 2); return;
     }
     // ---- 滑走 ----
@@ -5883,7 +5907,9 @@ function winterSkiers(c, dt, T, ctx) {
       return;
     }
     const lat = Math.cos(s.tp), sw = Math.sin(T * 7 + s.ph * 3);
-    drawSkiFig(c, s, x, y, lat, sw, s.fd, T);
+    // 板の向き：進む方向（コースの下り＋ターンの横）に合わせる。まっすぐ下りるときは、板を手前に向けて短く見せる
+    { const ux = (b[0] - a[0]) / bl, uy = (b[1] - a[1]) / bl, m = amp * Math.cos(s.tp) / lam, vx = ux + uy * m, vy = uy - ux * m, w = clamp(Math.atan2(vy, Math.abs(vx)), -0.2, 0.78), k = 1 - Math.exp(-Math.max(dt, 0.004) * 14); s.tl = s.tl == null ? w : s.tl + (w - s.tl) * k; const f = clamp(0.52 + Math.abs(vx) * 0.75, 0.52, 1); s.fs = s.fs == null ? f : s.fs + (f - s.fs) * k; }
+    drawSkiFig(c, s, x, y, lat, sw, s.fd, T, s.tl, s.fs);
     if (sm && SPRAY.length < 150 && Math.abs(lat) > 0.75 && Math.random() < 1.6 * dt) SPRAY.push({ x: x - lat * 1.5, y: y, vx: -lat * (10 + Math.random() * 8), vy: -(6 + Math.random() * 9), l: 0.55 });
   });
   skiers = skiers.filter(s => !s.gone);
@@ -5924,12 +5950,13 @@ function courseMarks(g, p, lw, d, o, rr) {
   if (d.pipe) for (let t = 0.05; t < 0.97; t += 0.09) { const q = at(t, lw / 2 + 1.2); g.fillStyle = '#c8382e'; g.fillRect(q[0] - 0.5, q[1] - 1.6, 1, 1.6); }
 }
 function courseLayer(c, o) {
-  const s = o.sc > 4.2 ? 3.5 : o.sc > 2.6 ? 2.5 : 1.5, paths = o.paths, sig = paths.map(p => p.length + ':' + p[0][0].toFixed(1) + ',' + p[p.length - 1][1].toFixed(1) + ',' + p[(p.length >> 1)][0].toFixed(1)).join(';'), key = [BDK.key, Math.round(o.op * 20), o.summer ? 1 : 0, sig, s, (o.cd || []).map(d => d.st + '' + d.pipe + d.f).join(','), o.dep == null ? '' : Math.round(o.dep / 25)].join('|');
+  const s = o.sc > 4.2 ? 3.5 : o.sc > 2.6 ? 2.5 : 1.5, paths = o.paths, sig = paths.map(p => p.length + ':' + p[0][0].toFixed(1) + ',' + p[p.length - 1][1].toFixed(1) + ',' + p[(p.length >> 1)][0].toFixed(1)).join(';'), key = [BDK.key, Math.round(o.op * 20), o.summer ? 1 : 0, sig, s, (o.cd || []).map(d => d.st + '' + d.pipe + d.f).join(','), o.dep == null ? '' : Math.round(o.dep / 25), (o.tow || []).map(w => w[4] + w.slice(0, 4).map(v => v.toFixed(1))).join(';')].join('|');
   if (CLK.key !== key) {
     try {
       const cv = CLK.cv || (CLK.cv = document.createElement('canvas')); cv.width = Math.round((W + 2 * PAD) * s); cv.height = Math.round(300 * s); const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, PAD * s, 0);
       g.lineJoin = 'round'; g.lineCap = 'round';
       const line = (p, dx, dy) => { g.beginPath(); p.forEach((q, j) => j ? g.lineTo(q[0] + dx, q[1] + dy) : g.moveTo(q[0] + dx, q[1] + dy)); };
+      if (o.tow) towTracks(g, o.tow, o);
       paths.forEach((p, i) => { const lw = o.lws[i];
         line(p, 1.3, 0.8); g.strokeStyle = o.summer ? 'rgba(30,96,78,.20)' : 'rgba(118,164,216,.42)'; g.lineWidth = lw + 1.6; g.stroke();
         line(p, 0, 0); g.strokeStyle = o.summer ? `rgba(190,224,138,${Math.min(1, o.op * 1.5).toFixed(2)})` : `rgba(255,255,255,${o.op.toFixed(2)})`; g.lineWidth = lw; g.stroke();
@@ -5940,7 +5967,7 @@ function courseLayer(c, o) {
       const tr = rndSeed(7771), list = [];
       paths.forEach((p, i) => { const lw = o.lws[i];
         for (let j = 1; j < p.length - 1; j++) { const a = p[j - 1], b = p[j + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-          [-1, 1].forEach(sd => { if (tr() < 0.74) return; const t0 = clamp((p[j][1] - 50) / (GROUND - 50), 0, 1), ts = 2.2 + t0 * 3.6 + tr() * 1.2, off = lw / 2 + ts * 0.9 + tr() * 1.6, x = p[j][0] + nx * off * sd, y = p[j][1] + ny * off * sd + ts * 0.3; if (y > GROUND - 5) return; list.push({ x, y, s: ts, k: tr() < 0.1 ? 1 : 0, t: 0.35 + t0 * 0.6 }); }); } });
+          [-1, 1].forEach(sd => { if (tr() < 0.74) return; const t0 = clamp((p[j][1] - 50) / (GROUND - 50), 0, 1), ts = 2.2 + t0 * 3.6 + tr() * 1.2, off = lw / 2 + ts * 0.9 + tr() * 1.6, x = p[j][0] + nx * off * sd, y = p[j][1] + ny * off * sd + ts * 0.3; if (y > GROUND - 5 || (o.tow || []).some(w => towDist(w, x, y) < 5.4 + ts * 0.5)) return; list.push({ x, y, s: ts, k: tr() < 0.1 ? 1 : 0, t: 0.35 + t0 * 0.6 }); }); } });
       list.sort((a, b) => a.y - b.y); list.forEach(t => paintTree(g, t, o));
       CLK.key = key; CLK.bad = 0;
     } catch (e) { CLK.key = key; CLK.bad = 1; try { window.__clErr = String(e); } catch (_) { } return false; }
@@ -6104,18 +6131,6 @@ function drawTram(c, x, y, sway, L, pax, seed, nite, snow, k) {
   c.fillStyle = '#fff'; c.font = 'bold 1.6px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(k + 1), R0 - 2.6, top + 1.35);
   if (snow) { c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.roundRect ? c.roundRect(L0 + 0.8, top - 0.5, cw - 1.6, 0.6, 0.3) : c.rect(L0 + 0.8, top - 0.5, cw - 1.6, 0.6); c.fill(); }
 }
-// Tバー（ばね箱から引き出す）とロープトウ（つかみ）
-function drawTowCarrier(c, x, y, ty, L, dirI, snow) {
-  if (ty === 'tbar') {
-    const ext = dirI === 0 ? 4.4 : 1.6;
-    c.fillStyle = '#2a3036'; c.fillRect(x - 0.45, y - 0.3, 0.9, 0.8); c.fillStyle = L.acc; c.beginPath(); c.roundRect ? c.roundRect(x - 0.7, y + 0.4, 1.4, 1.7, 0.5) : c.rect(x - 0.7, y + 0.4, 1.4, 1.7); c.fill();
-    c.strokeStyle = '#5a646c'; c.lineWidth = 0.22; c.beginPath(); c.moveTo(x, y + 2.1); c.lineTo(x, y + ext); c.stroke();
-    c.strokeStyle = '#2a3036'; c.lineWidth = 0.55; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 1.8, y + ext + 0.2); c.quadraticCurveTo(x, y + ext - 0.5, x + 1.8, y + ext + 0.2); c.moveTo(x, y + ext - 0.3); c.lineTo(x, y + ext + 0.2); c.stroke();
-    c.strokeStyle = L.acc; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 1.6, y + ext + 0.15); c.lineTo(x - 0.7, y + ext - 0.15); c.moveTo(x + 0.7, y + ext - 0.15); c.lineTo(x + 1.6, y + ext + 0.15); c.stroke();
-  } else {
-    c.fillStyle = '#2a3036'; c.fillRect(x - 0.25, y - 0.2, 0.5, 0.5); c.strokeStyle = '#5a646c'; c.lineWidth = 0.18; c.beginPath(); c.moveTo(x, y + 0.3); c.lineTo(x, y + 1.6); c.stroke(); c.fillStyle = '#f2c230'; c.beginPath(); c.roundRect ? c.roundRect(x - 0.55, y + 1.5, 1.1, 0.55, 0.25) : c.rect(x - 0.55, y + 1.5, 1.1, 0.55); c.fill();
-  }
-}
 function glow(c, x, y, r, a, sy) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,230,150,' + a + ')'); g.addColorStop(0.45, 'rgba(255,220,130,' + (a * 0.45) + ')'); g.addColorStop(1, 'rgba(255,210,120,0)'); c.save(); c.translate(x, y); c.scale(1, sy || 1); c.translate(-x, -y); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); }
 function drawScene(dt, T) {
   if (!S) return; syncTerrain();
@@ -6176,7 +6191,7 @@ function drawScene(dt, T) {
   const wearC = ci => gN === 0 ? 1 : nightOn ? (Math.floor(ci / gN) < jp ? 0 : Math.floor(ci / gN) === jp ? 1 - gTT : 1) : dayWear;
   c.lineJoin = 'round'; c.lineCap = 'round';
   const CPs = [], CLW = []; for (let i = 0; i < nC; i++) { CPs.push(pathOf(i)); CLW.push(cdevOf(S, i).f === 'fam' ? 16 : gradeOf(i) === 'k' ? 10.5 : 13); }
-  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null });
+  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null, tow: S.lifts.slice(0, LSLOT.length).map((ls, i) => { if (!isTow(ls.type) && ls.type !== 'carpet') return null; const l = liftSlot(i); return [l.x0, l.y0, l.x1, l.y1, ls.type]; }).filter(Boolean) });
   for (let i = 0; i < nC; i++) {
     const p = CPs[i], lw = CLW[i];
     c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
@@ -6258,15 +6273,15 @@ function drawScene(dt, T) {
   const nL = Math.min(S.lifts.length, LSLOT.length);
   for (let i = 0; i < nL; i++) {
     const ls = S.lifts[i], l = liftSlot(i), run = (active || (!summer && dayOpen && RIDN[i] > 0)) && ls.on && ls.down <= 0, lspd = run ? 0.075 : 0, ty = ls.type;
-    const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd;
+    const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd; if (!i) { SCN.lrun = []; SCN.lfill = clamp(busy + 0.25, 0.25, 1); } SCN.lrun[i] = run;
     const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel', rope = ty === 'ropeway', carpet = ty === 'carpet', tow = ty === 'rope' || ty === 'tbar';
     const cable = ls.down > 0 ? 'rgba(208,56,56,.95)' : 'rgba(31,63,102,.80)';
-    const CH = rope ? 10 : gond ? 7.5 : carpet ? 0 : tow ? 6 : 5.8, SAG = rope ? 1.7 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
+    const CH = CHH(ty), OFS = tow ? TOWO[ty] : 2.4, SAG = rope ? 1.7 : ty === 'rope' ? 0.35 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
     const LP = (t, o) => { const f = t * nT; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CH - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; };
     const wheel = (wx, wy, r, an) => { c.strokeStyle = '#c8d3dc'; c.lineWidth = 0.7; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.stroke(); c.strokeStyle = '#7d8c99'; c.lineWidth = 0.5; c.beginPath(); for (let q = 0; q < 3; q++) { const aa = an + q * 1.047; c.moveTo(wx - Math.cos(aa) * r, wy - Math.sin(aa) * r); c.lineTo(wx + Math.cos(aa) * r, wy + Math.sin(aa) * r); } c.stroke(); };
     // 鉄塔（トラス＋滑車）
     if (!carpet) for (let k = 1; k < nT; k++) {
-      const t = k / nT, x = l.x0 + (l.x1 - l.x0) * t, y = l.y0 + (l.y1 - l.y0) * t, top = y - CH - 2.2, hw = rope ? 2.6 : 1.7;
+      const t = k / nT, x = l.x0 + (l.x1 - l.x0) * t, y = l.y0 + (l.y1 - l.y0) * t, top = y - CH - (ty === 'rope' ? 0.8 : 2.2), hw = rope ? 2.6 : ty === 'rope' ? 1.1 : 1.7;
       if (gond || rope) {
         c.strokeStyle = '#3a4752'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - hw, y + 1); c.lineTo(x - 0.6, top); c.moveTo(x + hw, y + 1); c.lineTo(x + 0.6, top); c.stroke();
         c.lineWidth = 0.45; c.beginPath(); for (let z = 0; z < 3; z++) { const y1 = y + 1 - (y + 1 - top) * z / 3, y2 = y + 1 - (y + 1 - top) * (z + 1) / 3; c.moveTo(x - hw + (hw - 0.6) * z / 3, y1); c.lineTo(x + hw - (hw - 0.6) * (z + 1) / 3, y2); c.moveTo(x + hw - (hw - 0.6) * z / 3, y1); c.lineTo(x - hw + (hw - 0.6) * (z + 1) / 3, y2); } c.stroke();
@@ -6280,14 +6295,14 @@ function drawScene(dt, T) {
       c.fillStyle = 'rgba(40,62,86,.22)'; c.beginPath(); c.ellipse(x + 1.5, y + 1.4, 3.2, 0.7, 0, 0, 7); c.fill();
       c.fillStyle = '#8b939a'; c.fillRect(x - hw * 0.8 - 0.6, y + 0.4, hw * 1.6 + 1.2, 1.1);
       c.fillStyle = '#2f3b45'; c.fillRect(x - 3.6, top - 0.6, 7.2, 1.2);
-      { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); (tow ? [0] : [-2.4, 2.4]).forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
+      { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); [-OFS, OFS].forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 3.6, top - 1.3, 7.2, 0.9); }
     }
     // v68 運行状況の色：ケーブルの間に半透明の帯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄の破線=工事中）。選んだリフトは白く縁取る
     if (!carpet && !(summer && !ls.cons && !(S.phase === 'green' && summerLift(ls)))) { const stk = ls.cons ? 'c' : liftState(ls, (V65.W || {})[ls.id] || 0)[0], col = LSTC[stk], sel = ITEM && ITEM.t === 'lift' && ITEM.id === ls.id;
       c.save(); if (sel) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = tow ? 3.4 : 6.6; c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
       c.strokeStyle = col; c.globalAlpha = stk === 'run' && !sel ? 0 : stk === 'stop' ? 0.28 : 0.42; c.lineWidth = tow ? 1.8 : 4.4; if (stk === 'c') c.setLineDash([2.2, 1.6]); c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.restore(); }
-    if (!carpet) { c.strokeStyle = cable; c.lineWidth = rope ? 1.1 : 0.8; (tow ? [0] : [-2.4, 2.4]).forEach(o => { c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), o); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }); }
+    if (!carpet) { c.strokeStyle = cable; c.lineWidth = rope ? 1.1 : tow ? 0.5 : 0.8; [-OFS, OFS].forEach(o => { c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), o); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }); }
     // 駅舎（ホーム・屋根・回転する大車輪）
     [[l.x0, l.y0, 0], [l.x1, l.y1, 1]].forEach(([bx, by, top]) => {
       if (carpet) { if (!top) { c.fillStyle = 'rgba(120,170,205,.35)'; c.fillRect(bx - 5, by - 7, 10, 7); c.strokeStyle = '#8ab'; c.lineWidth = 0.6; c.strokeRect(bx - 5, by - 7, 10, 7); } else { c.fillStyle = '#2a3640'; c.fillRect(bx - 4, by - 4, 8, 4); } return; }
@@ -6321,7 +6336,8 @@ function drawScene(dt, T) {
     // v80 冬も、絵の人（来場者の一部）が乗っていない上りのチェアには混み具合に応じて客を描く（絵の人は来場者の約 1/9 しかいないため）
     if (!summer && QN[i] && !ls.cons) drawQueueRopes(c, l, QN[i]);
     const occ = summer ? null : new Set(skiers.filter(z => z.st === 'ride' && z.li === i).map(z => z.k));
-    for (let k = 0; k < N; k++) {
+    if (tow) { const who = {}; if (!summer) skiers.forEach(z => { if (z.st === 'ride' && z.li === i) (who[z.k] || (who[z.k] = new Set())).add(z.z); }); const O = { l, ty, i, LP, LV, T, run: run && !summer, fill: clamp(busy + 0.45, 0.45, 1) }; for (let k = 0; k < N; k++) { const t = chairT(ty, lph, k, N); O.who = null; drawTowCarrier(c, O, k, 1 - t, false); O.who = who[k]; drawTowCarrier(c, O, k, t, true); } }
+    else for (let k = 0; k < N; k++) {
       const base = chairT(ty, lph, k, N);
       [[base, 2.4], [1 - base, -2.4]].forEach(([t, o], dirI) => {
         if (rope && dirI === 1) t = (1 - ((lph * 0.5 + k * 0.5) % 1));
@@ -6329,7 +6345,6 @@ function drawScene(dt, T) {
         const pax = dirI === 0 ? (occOn ? clamp(fill * rd, 0.15, 1) : 0) : (occOn ? 0.12 : 0), seed = (k * 7 + i * 13 + dirI * 5);
         if (rope) drawTram(c, x, y, sway, LV, pax, seed, nite, snowy, k);
         else if (gond) drawCabin(c, x, y, sway, LV, ty === 'gondola10' || ty === 'funitel', pax, seed, nite, snowy, k);
-        else if (tow) drawTowCarrier(c, x, y, ty, LV, dirI, snowy);
         else {
           const hx = x + sway * 0.6, w = SEAT * 1.9 + 0.8;
           drawChair(c, x, y, hx, SEAT, ty === 'quad' || ty === 'six', LV, snowy && dirI === 1, k);
@@ -6625,6 +6640,54 @@ function camp2(c, x, fy, o, T) { const tent = (X, y, col, k) => { c.fillStyle = 
 function fes2(c, x, fy, o, T, on) { const W2 = 34, H2 = 19; R2(c, '#20262b', x, fy - 3.4, W2, 3.4); [x - 1.6, x + W2 + 0.2].forEach(q => { R2(c, 'rgba(150,160,168,.25)', q, fy - H2, 1.4, H2); LN2(c, '#a7b0b6', 0.28, [[q, fy], [q, fy - H2]]); LN2(c, '#a7b0b6', 0.28, [[q + 1.4, fy], [q + 1.4, fy - H2]]); for (let y = 0; y < H2; y += 1.6) LN2(c, '#a7b0b6', 0.18, [[q, fy - y], [q + 1.4, fy - y - 1.6]]); }); const g = c.createLinearGradient(0, fy - H2 + 2, 0, fy - 3.4); g.addColorStop(0, '#1b3f73'); g.addColorStop(0.6, '#e0764a'); g.addColorStop(1, '#f3c25a'); c.fillStyle = g; c.fillRect(x + 1, fy - H2 + 2, W2 - 2, H2 - 5.4); CI(c, '#fbe6a8', x + W2 / 2, fy - 6, 2.6); PG(c, '#1d3350', [[x + 1, fy - 3.4], [x + 1, fy - 5.6], [x + 7, fy - 7.4], [x + 13, fy - 5.4], [x + 19, fy - 7], [x + 26, fy - 5.2], [x + 33, fy - 6.6], [x + 33, fy - 3.4]]); TX2(c, '高原 夏まつり', x + W2 / 2, fy - H2 + 5.4, 3, '#fff'); c.fillStyle = '#eef0ee'; c.beginPath(); c.moveTo(x - 3, fy - H2 + 0.6); c.quadraticCurveTo(x + W2 / 2, fy - H2 - 6.4, x + W2 + 3, fy - H2 + 0.6); c.quadraticCurveTo(x + W2 / 2, fy - H2 - 4.2, x - 3, fy - H2 + 0.6); c.fill(); LN2(c, '#a7b0b6', 0.5, [[x - 2, fy - H2 + 0.8], [x + W2 + 2, fy - H2 + 0.8]]); [x - 5.4, x + W2 + 2.6].forEach(q => { for (let i = 0; i < 5; i++) RR(c, '#1b1f23', q, fy - H2 + 2 + i * 1.9, 2.8, 1.7, 0.2); R2(c, '#1b1f23', q - 0.3, fy - 3.4, 3.4, 3.4); }); for (let i = 0; i < 7; i++) { const X = x + 3 + i * 4.7; R2(c, '#2b3238', X - 0.5, fy - H2 + 1, 1, 1.1); if (on) { c.fillStyle = ['rgba(255,220,120,.16)', 'rgba(120,200,255,.16)', 'rgba(255,130,150,.16)'][i % 3]; const w = reduceMotion ? 0 : Math.sin(T * 1.3 + i) * 3; c.beginPath(); c.moveTo(X, fy - H2 + 2); c.lineTo(X - 2.6 + w, fy - 3.4); c.lineTo(X + 2.6 + w, fy - 3.4); c.fill(); } }
   RR(c, '#b0322c', x + W2 / 2 - 2, fy - 6.2, 4, 2.8, 1); CI(c, '#f4f1ea', x + W2 / 2, fy - 4.9, 1.2); [7, 13, 21, 27].forEach((q, i) => { if (on) man2(c, x + q, fy - 3.4, SHIRT2[(i * 3) % 8], i * 0.3, T, { up: i === 2 }); LN2(c, '#9aa4ab', 0.2, [[x + q + 1.4, fy - 3.4], [x + q + 1.4, fy - 7]]); }); for (let i = 0; i < 18; i++) LN2(c, '#a7b0b6', 0.2, [[x - 2 + i * 2.2, fy + 1.6], [x - 2 + i * 2.2, fy - 0.6]]); LN2(c, '#a7b0b6', 0.3, [[x - 2, fy - 0.6], [x + 35.4, fy - 0.6]]); [['#2f8fc4', 'かき氷'], ['#c23b2a', '焼きそば'], ['#e8a92c', '生ビール']].forEach(([col, t], k) => { const X = x + W2 + 9 + k * 11; for (let i = 0; i < 6; i++) PG(c, i % 2 ? '#f6f2e8' : col, [[X + i * 1.5, fy - 6.4], [X + 1.5 + i * 1.5, fy - 6.4], [X + 1.1 + i * 1.4, fy - 9], [X + 0.4 + i * 1.4 - 0.2, fy - 9]]); [X + 0.2, X + 8.6].forEach(q => LN2(c, '#a7b0b6', 0.25, [[q, fy], [q, fy - 6.4]])); R2(c, col, X, fy - 3, 9, 3); R2(c, '#d9dee2', X - 0.2, fy - 3.4, 9.4, 0.5); TX2(c, t, X + 4.5, fy - 1.4, 1.7, '#fff'); man2(c, X + 4.5, fy - 1.2, SHIRT2[k + 2], k * 0.4, T); R2(c, col, X, fy - 3, 9, 3); TX2(c, t, X + 4.5, fy - 1.4, 1.7, '#fff'); });
   if (on) for (let k = 0; k < 30; k++) man2(c, x - 1 + (k % 15) * 2.5 + ((k * 0.37) % 1), fy + 4.4 + Math.floor(k / 15) * 3.4, SHIRT2[(k * 3) % 8], (k * 0.17) % 1, T, { up: k % 3 === 0, hat: SHIRT2[(k * 5 + 2) % 8] }); }
+/* ===== T バー・ロープトウ（雪の上を滑って登る索道） =====
+   客は座らず、板を雪につけたまま引かれて登る。登り道（圧雪した帯と板の跡）・バー・客の足もとを、同じ線の上にそろえる */
+const TOWO = { tbar: 2.4, rope: 1.5 }, TOWLAG = 4.4;
+const isTow = ty => ty === 'tbar' || ty === 'rope';
+/* 登り道の上の点。o は中心の線からの横のずれ（＋が登り側） */
+const towAt = (l, t, o) => [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o];
+/* 引かれている客の足もと。T バーは索の留め具より少し後ろ、2 人なら左右に並ぶ。ロープトウは索のすぐ外側。乗り降りの所ではバーに付いていない */
+function towFoot(l, ty, t, z) { const tr = ty === 'tbar' ? t - TOWLAG / l.len : t; if (tr < 0.004 || tr > 0.985) return null; return towAt(l, tr, ty === 'tbar' ? TOWO.tbar + (z ? 1.2 : -1.2) : TOWO.rope + 1.0); }
+const towDist = (w, x, y) => { const dx = w[2] - w[0], dy = w[3] - w[1], t = clamp(((x - w[0]) * dx + (y - w[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - w[0] - dx * t, y - w[1] - dy * t); };
+/* 登り道：木を切り開いた圧雪の帯と、2 組の板の跡。背景の板に一度だけ描く */
+function towTracks(g, list, o) {
+  for (const w of list) { const [x0, y0, x1, y1, ty] = w, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L, seg = (a, b, k) => { g.beginPath(); g.moveTo(x0 + nx * k + dx * a, y0 + ny * k + dy * a); g.lineTo(x0 + nx * k + dx * b, y0 + ny * k + dy * b); g.stroke(); }, wd = ty === 'tbar' ? 9.5 : ty === 'rope' ? 8 : 9;
+    g.lineCap = 'round'; const m = ty === 'carpet' ? 0 : 0.6;
+    g.strokeStyle = o.summer ? 'rgba(30,96,78,.16)' : 'rgba(118,164,216,.40)'; g.lineWidth = wd + 1.4; g.save(); g.translate(1.1, 0.7); seg(0, 1, m); g.restore();
+    g.strokeStyle = o.summer ? 'rgba(178,214,128,.75)' : `rgba(250,253,255,${Math.max(0.35, o.op).toFixed(2)})`; g.lineWidth = wd; seg(0, 1, m); if (o.summer || ty === 'carpet') continue;
+    g.lineCap = 'butt'; const c = ty === 'tbar' ? TOWO.tbar : TOWO.rope + 1.0; (ty === 'tbar' ? [-1.65, -0.75, 0.75, 1.65] : [-0.45, 0.45]).forEach(k => { g.strokeStyle = 'rgba(120,160,206,.50)'; g.lineWidth = 0.42; seg(0.01, 0.985, c + k); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 0.2; seg(0.01, 0.985, c + k + 0.33); }); }
+}
+/* 引かれて登る客：板は登り道の向き、体はほぼまっすぐ立って少し後ろにもたれる。hold は手でつかむ所（足もとからの位置） */
+function drawTowRider(c, s, x, y, ux, uy, ty, T, hold) {
+  const hs = (s.kid ? 0.78 : 1) * 0.78, k = figKit(s), fd = ux >= 0 ? 1 : -1, Y = v => -v * hs, an = Math.atan2(uy, Math.max(0.05, Math.abs(ux))), wb = reduceMotion ? 0 : Math.sin(T * 2.3 + (s.ph || 0) * 40) * 0.05, fs = 0.62 + 0.38 * Math.abs(ux);
+  c.save(); c.translate(x, y); c.scale(fd, 1); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.save(); c.rotate(an); c.fillStyle = 'rgba(40,70,100,.22)'; c.beginPath(); c.ellipse(0.2, 0.75, 3 * fs, 0.5, 0, 0, 7); c.fill();
+  if (s.bd) { c.strokeStyle = boardOf(s); c.lineWidth = 1.1; c.beginPath(); c.moveTo(-3.2 * fs, 0.35); c.lineTo(3.0 * fs, 0.35); c.quadraticCurveTo(3.5 * fs, 0.25, 3.7 * fs, -0.25); c.stroke(); c.fillStyle = '#1b2026'; c.fillRect(-1.6 * fs, -0.6, 1.1, 0.9); c.fillRect(0.7 * fs, -0.6, 1.1, 0.9); }
+  else { [[0.15, 0.75], [0.72, 1]].forEach(([yy, a]) => { c.strokeStyle = skiOf(s); c.globalAlpha = a; c.lineWidth = 0.5; c.beginPath(); c.moveTo(-3.1 * fs, yy); c.lineTo(2.9 * fs, yy); c.quadraticCurveTo(3.5 * fs, yy, 3.7 * fs, yy - 0.6); c.stroke(); }); c.globalAlpha = 1; }
+  c.restore();
+  if (!s.bd) { c.fillStyle = '#1b2026'; c.beginPath(); c.roundRect ? c.roundRect(-0.75, -0.75, 1.65, 1.05, 0.3) : c.rect(-0.75, -0.75, 1.65, 1.05); c.fill(); }
+  // 脚：ひざを軽くゆるめる。ボードは前後の足に開く
+  const hip = [-0.35, Y(2.05)], f1 = s.bd ? [1.15 * fs, -0.5 + Math.sin(an) * 1.1] : [0.35, -0.55], f2 = s.bd ? [-1.0 * fs, -0.4 - Math.sin(an) * 0.9] : [-0.2, -0.5]; [[k.pd, f1, 0.55], [k.pc, f2, 0.2]].forEach(([col, f, b]) => { c.strokeStyle = col; c.lineWidth = 0.95; c.beginPath(); c.moveTo(hip[0], hip[1]); c.lineTo((hip[0] + f[0]) / 2 + b, (hip[1] + f[1]) / 2); c.lineTo(f[0], f[1]); c.stroke(); });
+  c.save(); c.translate(hip[0], hip[1]); c.rotate(-0.07 + wb); const th = Y(2.05); c.fillStyle = k.jc; c.beginPath(); c.moveTo(-0.98, 0.3); c.lineTo(0.98, 0.3); c.lineTo(0.92, th + 0.25); c.quadraticCurveTo(0, th - 0.3, -0.92, th + 0.25); c.closePath(); c.fill(); c.fillStyle = k.jd; c.fillRect(0.2, th + 0.1, 0.72, -th + 0.2); c.fillStyle = k.jl; c.fillRect(-0.9, th * 0.5, 0.34, -th * 0.35); c.strokeStyle = 'rgba(15,25,35,.35)'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(-0.98, 0.3); c.lineTo(0.98, 0.3); c.lineTo(0.92, th + 0.25); c.quadraticCurveTo(0, th - 0.3, -0.92, th + 0.25); c.closePath(); c.stroke(); figHead(c, k, 0.18, th - 0.85, 0.88, true); c.restore();
+  // 腕：索や柄をつかむ手と、ストックを持つ手
+  const sh = [-0.25, hip[1] + Y(1.6)], H = hold.map(q => { const dx = q[0] * fd - sh[0], dy = q[1] - sh[1], d = Math.hypot(dx, dy) || 1, m = Math.min(1, 2.3 / d); return [sh[0] + dx * m, sh[1] + dy * m]; }); if (H.length < 2) H.unshift([0.75, Y(1.9)]);
+  H.forEach((h, i) => { c.strokeStyle = i ? k.jc : k.jd; c.lineWidth = 0.6; c.beginPath(); c.moveTo(sh[0] + i * 0.35, sh[1] + 0.05); c.lineTo(h[0], h[1]); c.stroke(); c.fillStyle = '#1b2026'; c.beginPath(); c.arc(h[0], h[1], 0.34, 0, 7); c.fill(); });
+  if (!s.bd && ty === 'tbar') { c.strokeStyle = 'rgba(60,70,80,.9)'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(H[0][0], H[0][1]); c.lineTo(H[0][0] - 2.0, H[0][1] + 1.9); c.stroke(); }
+  c.restore();
+}
+/* 1 基分のバーと、絵の人が乗っていない所をうめる客。who は絵の人（あれば客は別に描かれる） */
+const TOWP = {};
+function drawTowCarrier(c, o, k, t, up) {
+  const { l, ty, i, LP, LV, T, run, fill, who } = o, q = LP(t, up ? TOWO[ty] : -TOWO[ty]), ux = (l.x1 - l.x0) / l.len, uy = (l.y1 - l.y0) / l.len, fd = ux >= 0 ? 1 : -1, nS = ty === 'tbar' ? 2 : 1, F = up ? Array.from({ length: nS }, (_, z) => towFoot(l, ty, t, z)) : [], on = z => up && F[z] && (who ? who.has(z) : run && ((k * 7 + z * 13 + i * 5) % 10) / 10 <= fill), any = F.some((_, z) => on(z));
+  if (ty === 'tbar') {
+    c.fillStyle = '#2a3036'; c.fillRect(q[0] - 0.4, q[1] - 0.35, 0.8, 0.7); c.fillStyle = LV.acc; c.beginPath(); c.roundRect ? c.roundRect(q[0] - 0.62, q[1] + 0.3, 1.24, 1.5, 0.45) : c.rect(q[0] - 0.62, q[1] + 0.3, 1.24, 1.5); c.fill();
+    const B = any ? (() => { const g = towAt(l, t - TOWLAG / l.len, TOWO.tbar); return [g[0] - fd * 0.75, g[1] - 1.55]; })() : [q[0] - fd * 0.25, q[1] + 3.1], w = any ? [l.nx * 2.0, l.ny * 2.0] : [1.5, 0];
+    c.strokeStyle = '#4b555d'; c.lineWidth = any ? 0.34 : 0.24; c.beginPath(); c.moveTo(q[0], q[1] + 1.8); c.lineTo(B[0], B[1]); c.stroke(); c.lineCap = 'round'; c.strokeStyle = '#232a30'; c.lineWidth = 0.75; c.beginPath(); c.moveTo(B[0] - w[0], B[1] - w[1]); c.lineTo(B[0] + w[0], B[1] + w[1]); c.stroke(); c.strokeStyle = LV.acc; c.lineWidth = 0.42; c.beginPath(); c.moveTo(B[0] - w[0], B[1] - w[1]); c.lineTo(B[0] + w[0], B[1] + w[1]); c.stroke();
+  } else { c.fillStyle = '#2a3036'; c.fillRect(q[0] - 0.22, q[1] - 0.25, 0.44, 0.5); c.fillStyle = '#f2c230'; c.beginPath(); c.arc(q[0], q[1] + 0.1, 0.34, 0, 7); c.fill(); }
+  if (who) return; for (let z = nS - 1; z >= 0; z--) if (on(z)) { const id = i * 97 + k * 7 + z, s = TOWP[id] || (TOWP[id] = { col: JACKETS[(k * 3 + z * 5 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, bd: (k * 5 + z * 3 + i) % 4 === 0 }); drawTowRider(c, s, F[z][0], F[z][1], ux, uy, ty, T, towHold(l, ty, t, F[z])); }
+}
+/* 手でつかむ所。T バーは前へのびる柄、ロープトウは索そのもの */
+function towHold(l, ty, t, f) { const ux = (l.x1 - l.x0) / l.len; if (ty === 'tbar') { const q = liftPos(l, ty, t, TOWO.tbar), g = towAt(l, t - TOWLAG / l.len, TOWO.tbar), a = 0.36, bx = g[0], by = g[1] - 1.55; return [[bx + (q[0] - bx) * a - f[0], by + (q[1] + 1.8 - by) * a - f[1]]]; } return [0.7, 2.0].map(d => { const p = liftPos(l, ty, clamp(t + d / l.len, 0, 1), TOWO.rope); return [p[0] - f[0], p[1] - f[1]]; }); }
 /* ===== Ver2 常連の名札：その日に来ている常連（3 人まで）を、滑る人の中から見つけられるように ===== */
 function regShort(id) { const n = regOf(id).n.replace(/^.*[ ・]/, ''); return id === 'hana' ? 'ハナ' : id === 'emma' ? 'エマ' : id === 'ono' || id === 'couple' || id === 'kita' ? n : n.split(' ')[0]; }
 function regAssign(active, hv) {   // きょう来ている常連を、滑っている人の誰かに割り当てる（2D と 3D で共用）
@@ -8597,7 +8660,7 @@ function bxOn() { return BX_MQ.matches && !ciOn(); }
 let winClosed = false; try { winClosed = localStorage.getItem('gelande-win') === '0'; } catch (e) { }
 const IB_HOME = $('itemBox').parentNode;
 const WINW = { sky: 820, fac: 820, lift: 820, crs: 820, rent: 820, mgmt: 820, log: 680, biz: 520 };   // Ver2 道具ごとの窓の幅
-function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; $('app').style.setProperty('--ww', Math.round((WINW[gt] || 400) * (document.documentElement.classList.contains('yk-vp') && !WINW[gt] ? parseFloat(document.documentElement.style.getPropertyValue('--lz')) || 1 : 1)) + 'px'); const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
+function bxHead() { const gt = TGROUP[tab] || tab, b = document.querySelector(`.tabs button[data-tab="${gt}"]`); if (!b) return; $('app').style.setProperty('--ww', Math.round((WINW[gt] || 400) * (document.documentElement.classList.contains('yk-vp') && (!WINW[gt] || document.documentElement.classList.contains('yk-big')) ? parseFloat(document.documentElement.style.getPropertyValue('--lz')) || 1 : 1)) + 'px'); const ic = b.querySelector('.ic'); setHTML($('wIc'), ic ? ic.innerHTML : ''); $('wT').textContent = (b.querySelector('.tl') || b).textContent.trim(); }
 function bxWin(open) { const was = winClosed; if (open != null) { winClosed = !open; try { localStorage.setItem('gelande-win', open ? '1' : '0'); } catch (e) { } } if (was !== winClosed && typeof nxWin === 'function' && winClosed) nxWin(false); $('app').classList.toggle('wclosed', bxOn() && winClosed); bxHead(); if (was !== winClosed && typeof nxWin === 'function' && !winClosed) nxWin(true); }
 function bxApply() {
   const on = bxOn(), ib = $('itemBox'), sw = document.querySelector('.scene-wrap'); $('app').classList.toggle('bx', on);
@@ -8997,7 +9060,7 @@ buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); nxInit(); 
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; clock += dt;
+  const dt = Math.max(0, Math.min(0.1, (now - lastT) / 1000)); lastT = now; clock += dt;   // 開いた直後の 1 コマは、時刻の基準の違いで経過がマイナスになることがある
   if (playing && !modalOpen()) {
     acc += dt * 1000; if (RIDE.on) acc = Math.min(acc, STEP[speed] * 0.96);   // 滑っているあいだは日を送らない
     while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }
@@ -9384,6 +9447,9 @@ function gH(X, Z) {
   const ha = hy(ix, iz), hb = hy(ix, iz + 1), hc = hy(ix + 1, iz + 1), hd = hy(ix + 1, iz);
   return u + v <= 1 ? ha + (hd - ha) * u + (hb - ha) * v : hc + (hb - hc) * (1 - u) + (hd - hc) * (1 - v);
 }
+/* 見えている雪面の高さ：コースの上は圧雪の帯のぶん（0.32）高く、駅のまわりは盛った雪の台の高さ。支柱・登り道・人の足もとはこれに合わせる */
+function padTop(X, Z, y) { let m = -1e9; for (const q of R.pads || []) { const dx = X - q.p[0], dz = Z - q.p[1]; if (dx * dx + dz * dz > q.r2) continue; m = Math.max(m, padAt(q, X, Z, y)); } return m; }
+function surfY(X, Z) { const y = gH(X, Z), m = padTop(X, Z, y); if (m > y + 0.3) return m; for (const c of R.polys || []) { const q = c.q, bb = c.bb || (c.bb = q.reduce((b, p) => [Math.min(b[0], p[0]), Math.max(b[1], p[0]), Math.min(b[2], p[1]), Math.max(b[3], p[1])], [1e9, -1e9, 1e9, -1e9])), r = c.w / 2 - 0.2; if (X < bb[0] - r || X > bb[1] + r || Z < bb[2] - r || Z > bb[3] + r) continue; for (let j = 1; j < q.length; j++) if (segD(X, Z, q[j - 1][0], q[j - 1][1], q[j][0], q[j][1]) < r) return y + 0.32; } return y; }
 /* ふもとの先の平地：地域ごとの田畑・林・川・集落を上から見た絵にする（冬・夏・夜の灯り） */
 const PLAIN = { hokkaido: { f: 0.95, fo: 0.25, t: 0.25, rv: [2700, 260, 70] }, hk_furano: { f: 1, fo: 0.2, t: 0.4, rv: [2300, 200, 80] }, hk_sapporo: { f: 0.25, fo: 0.45, t: 0.2, city: 1 },
   nagano: { f: 0.75, fo: 0.35, t: 0.45, rv: [2900, 340, 120] }, ng_hakuba: { f: 0.6, fo: 0.45, t: 0.55, rv: [1800, 160, 50] }, ng_shiga: { f: 0.04, fo: 0.95, t: 0.06 },
@@ -9572,7 +9638,7 @@ function courseExtras(grp, c, st) {
     im.castShadow = true; grp.add(im); }
 }
 function buildCourses(st) {
-  disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; R.polys = coursePolys(); unsinkGround(); applyGrade(R.polys); R.polys.forEach(featInit); sinkGround(R.polys, st); R.recolor = true; // v74 整地で地形が変わったので色を塗り直す（sigs.s を消すと毎フレーム全部作り直していた）
+  disposeGroup(R.courses); const grp = new THREE.Group(); R.courses = grp; towLines(); R.polys = coursePolys(); unsinkGround(); applyGrade(R.polys); R.polys.forEach(featInit); sinkGround(R.polys, st); R.recolor = true; // v74 整地で地形が変わったので色を塗り直す（sigs.s を消すと毎フレーム全部作り直していた）
   const mat = R.courseMat = new THREE.MeshStandardMaterial({ map: st.summer ? grassTex() : (R.cord || (R.cord = corduroy())), color: st.summer ? 0xb4c08c : 0xf6f8fa, roughness: st.summer ? 0.95 : 0.7, emissive: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   if (!st.summer) pisteMat(mat, true); else grassLamp(mat); const mk = (tex, col, rough, wild) => { const m2 = new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: rough, emissive: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m2.map.repeat.set(1, 1 / 7); if (wild) m2.transparent = true; return pisteMat(m2, false, wild); };
   const roughM = st.summer ? R.roughS || (R.roughS = grassLamp(new THREE.MeshStandardMaterial({ color: 0x6f8a4e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))) : (R.roughM || (R.roughM = mk(roughTex(), 0xf4f7fa, 0.9, true)));
@@ -9582,7 +9648,7 @@ function buildCourses(st) {
   // 幅方向にも細かく分けて、帯の中ほどで地面が突き抜けないようにする
   const strip = (q, o0, o1, lift, m2, uvs, bump, cc) => { const n = q.length, C = cc || Math.max(2, Math.ceil(Math.abs(o1 - o0) / 3) + 1), posA = new Float32Array(n * C * 3), uv = new Float32Array(n * C * 2), idx = []; let along = 0;
     for (let k = 0; k < n; k++) { const a = q[Math.max(0, k - 1)], b = q[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L; if (k) along += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]);
-      for (let j = 0; j < C; j++) { const f = j / (C - 1), o = o0 + (o1 - o0) * f, X = q[k][0] + nx * o, Z = q[k][1] + nz * o; posA.set([X, gH(X, Z) + lift + (bump ? bump(o, along, k / (n - 1)) : 0) - (wilds.length && m2 !== roughM ? under(X, Z) : 0) - (st.summer || m2 !== roughM ? cc ? (crsIn(cur, X, Z, 0.4) ? 1.6 : 0) : crsIn(cur, X, Z, -1.2, true) ? 0.5 : 0 : 0), Z], (k * C + j) * 3); uv.set([f * uvs, along / 10], (k * C + j) * 2); } }
+      for (let j = 0; j < C; j++) { const f = j / (C - 1), o = o0 + (o1 - o0) * f, X = q[k][0] + nx * o, Z = q[k][1] + nz * o; posA.set([X, gH(X, Z) + lift + (bump ? cc && towNear(X, Z) ? -1.5 : bump(o, along, k / (n - 1)) : 0) - (wilds.length && m2 !== roughM ? under(X, Z) : 0) - (st.summer || m2 !== roughM ? cc ? (crsIn(cur, X, Z, 0.4) ? 1.6 : 0) : crsIn(cur, X, Z, -1.2, true) ? 0.5 : 0 : 0), Z], (k * C + j) * 3); uv.set([f * uvs, along / 10], (k * C + j) * 2); } }
     for (let k = 0; k < n - 1; k++) for (let j = 0; j < C - 1; j++) { const a = k * C + j, b2 = a + C; idx.push(a, a + 1, b2, a + 1, b2 + 1, b2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(posA, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); { const nn = g.attributes.normal; let sy = 0; for (let i = 0; i < nn.count; i++) sy += nn.getY(i); if (sy < 0) { g.setIndex(idx.map((v, i) => idx[i - (i % 3) + (2 - (i % 3))])); g.computeVertexNormals(); } } const ms = new THREE.Mesh(g, m2); ms.receiveShadow = true; return ms; };
   // 切り開いただけのコースと重なる所では、圧雪の帯を下げる（同じ高さだと、畝がまだらに顔を出す）
@@ -9597,7 +9663,7 @@ function buildCourses(st) {
     if (c.st >= 1 || st.summer) { const wr = sd => (o, al) => { const f = clamp((Math.abs(o) - c.w / 2) / 2.6, 0, 1), k = st.summer ? 0.1 : 0.34 + fbm(al * 0.11 + sd * 5, c.i * 3, 3) * 0.55; return f < 0.99 ? Math.sin(Math.min(1, f * 1.5) * Math.PI * 0.62) * k * (0.8 + fbm(al * 0.6, f * 4 + sd, 2) * 0.7) : st.summer ? -0.55 : -1.5; }, BM = st.summer ? berm : (R.bermM || (R.bermM = mk(powderTex(), 0xf2f6fa, 0.9))); grp.add(strip(q, -c.w / 2 - 2.6, -c.w / 2 + 0.02, 0.27, BM, 0.3, wr(-1), 7), strip(q, c.w / 2 - 0.02, c.w / 2 + 2.6, 0.27, BM, 0.3, wr(1), 7)); }   // 圧雪車が押し出した雪のうね。外側は地面にもぐらせる
     courseSigns(grp, c, st); if (c.f === 'mogul' && !st.summer) buildMogul(grp, c); if (c.F) buildPark(grp, c);
   });
-  R.scene.add(grp); setPick();
+  clearTow(grp, [mat, roughM, powM, berm, R.bermM]); R.scene.add(grp); setPick();
 }
 
 /* ---------- 森 ---------- */
@@ -9692,13 +9758,13 @@ function outerForest(st, RGf, items) {
 
 /* ---------- 索道（型式ごとに支柱・駅・搬器を作り分ける） ---------- */
 const LIFT_SIGN = { gondola: 'ゴンドラ のりば', gondola10: 'ゴンドラ のりば', ropeway: 'ロープウェイ のりば' };
-const TYH = { pair: 9, triple: 10, fquad: 10.5, quad: 11, six: 12, gondola: 15, gondola10: 17, ropeway: 30, tbar: 6, rope: 2.2, carpet: 0 }, TSEP = { pair: 2.3, triple: 2.6, fquad: 2.9, quad: 2.9, six: 3.4, gondola: 3.4, gondola10: 3.9, ropeway: 6, tbar: 1.6, rope: 0.9, carpet: 0 };
+const TYH = { pair: 9, triple: 10, fquad: 10.5, quad: 11, six: 12, gondola: 15, gondola10: 17, ropeway: 30, tbar: 6, rope: 1.95, carpet: 0 }, TSEP = { pair: 2.3, triple: 2.6, fquad: 2.9, quad: 2.9, six: 3.4, gondola: 3.4, gondola10: 3.9, ropeway: 6, tbar: 2.4, rope: 1.0, carpet: 0 };
 // v93 フニテルは 3D では大きなゴンドラの形で描く
 const VT = t => t === 'funitel' ? 'gondola10' : t, CHN = { pair: 2, triple: 3, fquad: 4, quad: 4, six: 6 };
 function liftDefs() { const S = G.S, out = []; for (let i = 0; i < S.lifts.length; i++) { const ls = S.lifts[i], l = G.liftSlot(i); if (!l) continue; out.push({ i, ls, l, ty: VT(ls.type), A: to3(l.x0, l.y0), B: to3(l.x1, l.y1), L: G.livery(ls) }); } return out; }
 function cableFn(d) {
   const ty = d.ty, dx = d.B[0] - d.A[0], dz = d.B[1] - d.A[1], len = Math.hypot(dx, dz) || 1, dir = [dx / len, dz / len], perp = [-dir[1], dir[0]], LV = (d.L && d.L.V) || {}, spacing = ty === 'ropeway' ? (LV.span === 'long' ? 520 : 260) : ty === 'gondola' || ty === 'gondola10' ? 110 : ty === 'rope' ? 25 : 60, NT = Math.max(LV.span === 'long' ? 1 : 2, Math.round(len / spacing)),  /* v96 大スパンは中間の支柱なしもある */ th = TYH[ty] * (LV.tall ? 1.35 : 1), term = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : ty === 'ropeway' ? 13.4 : CHN[ty] ? 4.7 : ty === 'gondola10' ? 8 : 7.4;
-  const tw = []; for (let k = 0; k <= NT; k++) { const t = k / NT, x = d.A[0] + dx * t, z = d.A[1] + dz * t, g = H(x, z); tw.push({ t, x, z, g, top: g + (k === 0 || k === NT ? term : th) }); }
+  const tw = []; for (let k = 0; k <= NT; k++) { const t = k / NT, x = d.A[0] + dx * t, z = d.A[1] + dz * t, g = k === 0 || k === NT ? gH(x, z) : surfY(x, z); tw.push({ t, x, z, g, top: g + (k === 0 || k === NT ? term : th) }); }
   // 駅の高さ：いすや客車が回る範囲でいちばん高い地面に合わせる。谷間の支柱は、索が浮かないように高くする
   if (ty !== 'rope') [0, NT].forEach(k => { const P = k ? d.B : d.A, q = k ? -1 : 1, R0 = TSEP[ty] + (CHN[ty] ? 1.6 : 0.5); let m = tw[k].g; for (const [x, z] of [[-1, 0], [1, 0], [-0.7, -0.7 * q], [0.7, -0.7 * q], [0, -q], [-1, q * 1.3], [1, q * 1.3]]) m = Math.max(m, gH(P[0] + x * R0 * dir[1] + z * R0 * dir[0], P[1] - x * R0 * dir[0] + z * R0 * dir[1])); if (CHN[ty] || ty === 'tbar') tw[k].top += Math.min(2.2, m - tw[k].g); });
   if (ty !== 'rope') for (let q = 0; q < 4; q++) for (let k = 1; k < NT; k++) { const need = (tw[k - 1].top + tw[k + 1].top) / 2 + 0.5; if (tw[k].top < need) tw[k].top = Math.min(need, tw[k].g + th * 1.7); }
@@ -9707,6 +9773,11 @@ function cableFn(d) {
   const sep = TSEP[ty], detT = ty === 'quad' || ty === 'six', cb = ty === 'gondola' || ty === 'gondola10', E0 = Math.min(len / NT * 0.4, ty === 'rope' ? 1.5 : detT ? 14.6 : cb ? 18 : ty === 'ropeway' ? 16.5 : 4.3), E1 = Math.min(len / NT * 0.4, ty === 'rope' ? 1.5 : detT ? 19.8 : cb ? 18 : ty === 'ropeway' ? 16.5 : 4.3);
   const g0 = gH(d.A[0] + dir[0] * E0, d.A[1] + dir[1] * E0), sup = [{ s: 0, y: tw[0].top }, { s: E0, y: clamp(g0 + term + 0.1, tw[0].top, tw[0].top + (detT ? 0.35 : 0.8)) }]; for (let k = 1; k < NT; k++) sup.push({ s: tw[k].t * len, y: tw[k].top, k }); sup.push({ s: len - E1, y: tw[NT].top }, { s: len, y: tw[NT].top });
   const ys = q => { q = clamp(q, 0, len); let i = 1; while (i < sup.length - 1 && q > sup[i].s) i++; const a = sup[i - 1], b = sup[i], L = b.s - a.s || 1, u = (q - a.s) / L; return lerp(a.y, b.y, u) - (i === 1 || i === sup.length - 1 ? 0 : Math.sin(u * Math.PI) * sag * Math.min(1, (L / (len / NT)) ** 2)); };
+  /* 斜面の出っ張りで搬器や索が雪をこすらないか確かめ、足りない区間の支柱を高くする（支柱の間の地形は見ていなかった） */
+  if (ty !== 'carpet' && NT > 1) { const need = (ty === 'rope' ? 1.15 : ty === 'tbar' ? 3.6 : CHN[ty] ? 5.6 : ty === 'ropeway' ? 13.4 : ty === 'gondola10' ? 7 : 6.4), smp = []; for (let q = E0 + 2; q < len - E1 - 2; q += 3) { let m = -1e9; for (const o of [-1, 0, 1]) m = Math.max(m, surfY(d.A[0] + dir[0] * q + perp[0] * o * sep, d.A[1] + dir[1] * q + perp[1] * o * sep)); smp.push([q, m]); }
+    /* 急な斜面の駅：出てすぐの所で雪に当たるときは、駅の索の高さを少し上げる */
+    if (CHN[ty]) { let w = 0; for (const [q, m] of smp) if (q < E0 + 10) w = Math.max(w, 4.95 - ys(q) + m); if (w > 0) { w = Math.min(2.5, w); tw[0].top += w; sup[0].y += w; sup[1].y += w; } }
+    for (let it = 0; it < 16; it++) { const up = {}; for (const [q, m] of smp) { const c = ys(q) - m, w = need - c; if (w <= 0.02) continue; let i = 1; while (i < sup.length - 1 && q > sup[i].s) i++; for (const e of [sup[i - 1], sup[i]]) if (e.k) { const nr = 1 - Math.abs(q - e.s) / (sup[i].s - sup[i - 1].s); up[e.k] = Math.max(up[e.k] || 0, w * Math.min(1.6, 1 / Math.max(0.35, nr)) * (sup[i - 1].k && sup[i].k ? 0.6 : 1)); } } const K = Object.keys(up); if (!K.length) break; for (const k of K) { const t = tw[k], e = sup.find(v => v.k === +k); t.top = e.y = Math.min(t.g + th * 3 + 6, t.top + Math.min(4, up[k])); } } }
   const ca = dir[1], sa = dir[0], at = (top, x, z) => { const P = top ? d.B : d.A; return new THREE.Vector3(P[0] + x * ca + z * sa, tw[top ? NT : 0].top, P[1] - x * sa + z * ca); }, lq = ty === 'ropeway' ? 0 : Math.PI / 2 * sep, tot = len + 2 * lq;
   const pos = (t, sd) => new THREE.Vector3(d.A[0] + dx * t + perp[0] * sd * sep, ys(t * len), d.A[1] + dz * t + perp[1] * sd * sep);
   /* 搬器の道すじ：上りの線・山頂の折り返し・下りの線・山麓の折り返しを、切れ目なくつなぐ。返すのは [位置, 向き, 折り返しの区間, その進み] */
@@ -9747,23 +9818,17 @@ function carrierGeo(ty, L) {
     if (rc === 'pano') for (let k = 1; k < 6; k++) B(0.12, h * 0.6, dp + 0.08, -w / 2 + k * w / 6, yc - 0.1, 0, fr);
   } else if (ty === 'tbar') { // v96 T 形（ばね箱つき）・J 形（片側だけ）・国産仕様（細いばね箱）
     const bar = V.bar || 'T', boxR = bar === 'T' ? 0.28 : 0.2, boxH = bar === 'T' ? 0.9 : 0.6;
-    B(0.3, 0.3, 0.3, 0, 0, 0, 0x2a3036); parts.push([new THREE.CylinderGeometry(boxR, boxR, boxH, 8).translate(0, -0.25 - boxH / 2, 0), ac], [new THREE.CylinderGeometry(0.02, 0.02, 3.2, 4).translate(0, -2.4, 0), 0x5a646c]);
-    if (bar === 'J') { B(0.75, 0.08, 0.08, 0.33, -4.0, 0, 0x2a3036); B(0.08, 0.35, 0.08, 0.7, -3.85, 0, 0x2a3036); } else B(1.4, 0.08, 0.08, 0, -4.0, 0, 0x2a3036);
+    B(0.3, 0.3, 0.3, 0, 0, 0, 0x2a3036); parts.push([new THREE.CylinderGeometry(boxR, boxR, boxH, 8).translate(0, -0.25 - boxH / 2, 0), ac], [new THREE.CylinderGeometry(boxR * 0.55, boxR * 0.4, 0.14, 8).translate(0, -0.3 - boxH, 0), 0x2a3036]);   // 引き綱と横木は別に動かす（31-tow.js）
   } else if (ty === 'rope') { if (V.bar !== 'none') { B(0.08, 0.5, 0.08, 0, -0.25, 0, 0x5a646c); B(0.18, 0.12, 0.12, 0, -0.55, 0, 0xf2c230); } }
   return parts.length ? mergeColored(parts) : null;
 }
 const RC = hex => { const c = new THREE.Color(hex).multiplyScalar(0.62); return c.getHex(); };
 function buildLifts() {
-  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.stations = {}; R.beacons = []; R.mech = []; R.spins = []; R.trainW = []; R.tires = []; R.posts = []; R.uTv = R.uTv || { value: new Float32Array(24) }; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
+  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.stations = {}; R.beacons = []; R.mech = []; R.spins = []; R.trainW = []; R.tires = []; R.posts = []; R.pads = []; R.belts = []; R.uTv = R.uTv || { value: new Float32Array(24) }; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
   const glass = new THREE.MeshStandardMaterial({ color: 0x5f86a3, roughness: 0.08, metalness: 0.3, emissive: 0xffd28a, emissiveIntensity: 0 }); R.glass = glass;
   R.liftDefs.forEach(d => {
     const lg = new THREE.Group(); lg.userData.lift = d.ls.id; grp.add(lg); const cf = cableFn(d); d.cf = cf; const ty = d.ty, ang = Math.atan2(cf.dir[0], cf.dir[1]), accM = new THREE.MeshStandardMaterial({ color: d.L.acc, roughness: 0.5 });
-    if (ty === 'carpet') { // 屋根付きベルト
-      // v95 ベルトは実際の長さ（約 120 m）だけ描く。前は索道の線いっぱいに伸びていた（画面の 1 単位 ≒ 3 m）
-      const fL = Math.min(1, ((G.LIFT_TYPES && G.LIFT_TYPES.carpet && G.LIFT_TYPES.carpet.len) || 120) / Math.max(1, Math.hypot(d.l.x1 - d.l.x0, d.l.y1 - d.l.y0) * 3)), BE = [d.A[0] + (d.B[0] - d.A[0]) * fL, d.A[1] + (d.B[1] - d.A[1]) * fL];
-      const len = cf.len * fL, mid = [(d.A[0] + BE[0]) / 2, (d.A[1] + BE[1]) / 2], ya = H(...d.A), yb = H(...BE), slopeA = Math.atan2(yb - ya, len);
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, len), new THREE.MeshStandardMaterial({ color: 0x2f3a44, roughness: 0.8 })); belt.position.set(mid[0], (ya + yb) / 2 + 0.2, mid[1]); belt.rotation.set(-slopeA * (cf.dir[1] < 0 ? -1 : 1) * 0, ang, 0); belt.lookAt(BE[0], yb + 0.2, BE[1]); lg.add(belt);
-      const tun = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, len, 16, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xcfe6f5, transparent: true, opacity: 0.4, roughness: 0.1, side: THREE.DoubleSide })); tun.rotation.x = Math.PI / 2; const tg = new THREE.Group(); tg.add(tun); tg.position.copy(belt.position); tg.lookAt(BE[0], yb + 0.2, BE[1]); lg.add(tg);
+    if (ty === 'carpet') { buildBelt(lg, d);
       R.scene.add(grp); return;
     }
     buildTowers(lg, d, cf, ang);   // 支柱（30-lifts.js）
@@ -9807,7 +9872,7 @@ function buildLifts() {
       const gg = cab === 'egg' ? new THREE.SphereGeometry(1.02, 18, 6, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.22).scale(1.0, 1.18, 0.95).translate(0, -3.75, 0) : cab === 'sym' ? new THREE.CylinderGeometry(1, 1, 1, 16).scale(W2 / 2 + 0.03, (big ? 2.5 : 2.1) - 0.95, D2 / 2 + 0.03).translate(0, -2.7 - ((big ? 2.5 : 2.1)) / 2, 0) : new THREE.BoxGeometry(W2, H2, D2).translate(0, y2, 0);
       if (CK) gg.scale(...CK); gl = new THREE.InstancedMesh(gg, glass, n); gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(gl); }
     let bub = null; if (ty === 'six') { const hd = V.hood || 'full', col = hd === 'half' ? 0x8f9aa4 : hd === 'split' ? 0x5aa0d8 : V.dt === 'pinin' ? 0x9cc9e6 : 0xff9640; bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, hd === 'half' ? Math.PI * 0.27 : Math.PI / 2).scale(2.9, 2.2, 1.6).translate(0, -3.9, 0.15), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: hd === 'half' ? 0.45 : 0.38, roughness: 0.05, metalness: 0.1, depthWrite: false }), n); bub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(bub); }
-    R.carriers.push({ d, im, gl, bub, N, ang, rope: ropeT });
+    buildTowTrack(lg, d); R.carriers.push({ d, im, gl, bub, N, ang, rope: ropeT, bars: buildTowBars(lg, d, n) });
   });
   R.wheels = [wheelSet(R.trainW, wheelGeo(true), wheelGeo(false), 'w'), wheelSet(R.tires, tireGeo(), null, 't')]; R.whP = null;
   // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第 3 エリア以降、第 4 エリアで反対側にも）
@@ -9850,7 +9915,7 @@ function updSel(now) {
 function updLifts(now) {
   if (R.beacons && G.liftStatOf) for (const b of R.beacons) { const k = G.liftStatOf(b.ls); if (k !== b.k) { b.k = k; const c = (G.LSTC || {})[k] || '#7b8a94'; b.m.color.set(c); b.m.emissive.set(c); b.m.emissiveIntensity = k === 'stop' ? 0.25 : 0.9; } }
   if (!_m) { _m = new THREE.Matrix4(); _q = new THREE.Quaternion(); _v = new THREE.Vector3(); _s = new THREE.Vector3(1, 1, 1); _e = new THREE.Euler(); _up = new THREE.Vector3(0, 1, 0); }
-  R.seatPos = {};
+  R.seatPos = {}; R.towOn = R.towNx || {}; R.towNx = {};
   R.carriers.forEach(cr => {
     const { d, im, gl, bub, N, ang } = cr, ty = d.ty, lph = G.LPH[d.i] || 0, cf = d.cf; R.seatPos[d.i] = [];
     for (let k = 0; k < N; k++) {
@@ -9860,8 +9925,9 @@ function updLifts(now) {
         if (sd > 0) R.seatPos[d.i][k] = [p, _q.clone(), arc, au, cr];
       });
     }
-    im.instanceMatrix.needsUpdate = true; if (gl) gl.instanceMatrix.needsUpdate = true; if (bub) bub.instanceMatrix.needsUpdate = true;
+    im.instanceMatrix.needsUpdate = true; if (gl) gl.instanceMatrix.needsUpdate = true; if (bub) bub.instanceMatrix.needsUpdate = true; if (TOWT[ty]) towUpd(cr);
   });
+  for (const b of R.belts || []) if (G.SCN.lrun && G.SCN.lrun[b.i]) b.tx.offset.y = -(now * 0.0011) % 1;
   updMech();
 }
 
@@ -9873,17 +9939,18 @@ function crowd(kind, n, near) { const g = poseGeos(kind, !!near), mats0 = near |
   const mats = near ? near : Object.assign({ LL: mats0.P, LR: mats0.P }, mats0);
   for (const k in g) { o[k] = new THREE.InstancedMesh(g[k], mats[k], n); o[k].castShadow = true; o[k].frustumCulled = false; o[k].instanceMatrix.setUsage(THREE.DynamicDrawUsage); o[k].count = 0; R.scene.add(o[k]); }
   const c = new THREE.Color(); for (let i = 0; i < n; i++) { o.J.setColorAt(i, c.setHex(0xffffff)); o.P.setColorAt(i, c.setHex(PANTS[(i * 3) % PANTS.length])); if (o.LL) { o.LL.setColorAt(i, c); o.LR.setColorAt(i, c); } o.H.setColorAt(i, c.setHex(HELM[(i * 7) % HELM.length])); o.G.setColorAt(i, c.setHex([0x1c2a36, 0xc0392b, 0x2b82c6, 0xe8eef2, 0x2a9d63][(i * 5) % 5])); } return o; }
-function buildPeople() { R.pplLite = liteQ(); R.ppl = { ski: crowd('ski', 700), stand: crowd('stand', 500), seat: crowd('seat', 400), board: crowd('board', 400) }; R.pplF = {}; for (const k in R.ppl) { const M = {}; for (const q in R.ppl[k]) M[q] = R.ppl[k][q].material; R.pplF[k] = crowd(k, { ski: 700, stand: 500, seat: 400, board: 400 }[k], M); } }   // pplF：離れた人（簡略な形）
+function buildPeople() { R.pplLite = liteQ(); R.ppl = { ski: crowd('ski', 700), stand: crowd('stand', 500), seat: crowd('seat', 800), board: crowd('board', 400) }; R.pplF = {}; for (const k in R.ppl) { const M = {}; for (const q in R.ppl[k]) M[q] = R.ppl[k][q].material; R.pplF[k] = crowd(k, { ski: 700, stand: 500, seat: 800, board: 400 }[k], M); } }   // pplF：離れた人（簡略な形）
 /* ゴンドラ・ロープウェイの駅の中では、床の高さに立つ */
 /* 夜の足もとの明かり：ふもとと町に、いまある乗り場・降り場のぶんを足す */
 function relamp() { if (!R.glow) return; const q = (R.posts || []).flatMap(o => o.fl ? [] : [[-(o.S || 2), o.top ? 1 : 0.5], [(o.hut || [4])[0] - 0.5, 2]].map(([x, z]) => [o.p[0] + x * Math.cos(o.ang) + z * Math.sin(o.ang), o.p[1] - x * Math.sin(o.ang) + z * Math.cos(o.ang), 12, 0.42, 1])); const g = R.glow.concat(q, R.sumGlow || []); LAMP.a = lampMap(g, LAMP.a); LAMP.b = lampMap(g.concat(R.glowC), LAMP.b); LAMP.u.value = LAMP.a; sigs.env = 0; }
-function floorY(x, z) { for (const k in R.stations || {}) { const q = R.stations[k], dx = x - q.p[0], dz = z - q.p[1], lx = dx * q.ca - dz * q.sa, lz = dx * q.sa + dz * q.ca; if (Math.abs(lx) < q.w / 2 + 0.6 && Math.abs(lz) < q.dd / 2 + 0.8) return q.y0 + 2.4; } return gH(x, z) + 0.3; }
+const inStn = (x, z) => { for (const k in R.stations || {}) { const q = R.stations[k], dx = x - q.p[0], dz = z - q.p[1]; if (Math.abs(dx * q.ca - dz * q.sa) < q.w / 2 + 1 && Math.abs(dx * q.sa + dz * q.ca) < q.dd / 2 + 1.5) return true; } return false; };   // 駅舎の中を滑り抜けて見えないようにする
+function floorY(x, z) { for (const k in R.stations || {}) { const q = R.stations[k], dx = x - q.p[0], dz = z - q.p[1], lx = dx * q.ca - dz * q.sa, lz = dx * q.sa + dz * q.ca; if (Math.abs(lx) < q.w / 2 + 0.6 && Math.abs(lz) < q.dd / 2 + 0.8) return q.y0 + 2.42; } return surfY(x, z) + 0.03; }
 const colHash = s => { if (!s._c3) { s._c3 = parseInt((s.col || '#ff7a33').slice(1), 16); } return s._c3; };
 function updPeople(dt, st) {
   const S = G.S, sk = G.skiers, cnt = { ski: 0, stand: 0, seat: 0, board: 0 }, cntF = { ski: 0, stand: 0, seat: 0, board: 0 }, FARP = (QUAL === 'ult' ? 120 : 85) ** 2, c = new THREE.Color();
   const PS = R.pscale || (R.pscale = new THREE.Vector3(1.45, 1.45, 1.45));
   const PSK = R.pskq || (R.pskq = new THREE.Vector3());
-  const put = (kind, s, p, yaw, pitch, roll, sy) => { if (s.reg) { (s._t3 || (s._t3 = new THREE.Vector3())).copy(p); s._ty = yaw; } if (guestTake(kind, s, p, yaw, pitch, roll, sy)) return; if (kind === 'ski' && s.bd) kind = 'board'; const fr = !R.pplLite && p.distanceToSquared(R.camera.position) > FARP, C = fr ? cntF : cnt, o = (fr ? R.pplF : R.ppl)[kind], i = C[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : sy ? PSK.set(1.45, 1.45 * sy, 1.45) : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
+  const put = (kind, s, p, yaw, pitch, roll, sy) => { if (s.reg) { (s._t3 || (s._t3 = new THREE.Vector3())).copy(p); s._ty = yaw; } if (guestTake(kind, s, p, yaw, pitch, roll, sy)) return; if (kind === 'tow') kind = 'ski'; if (kind === 'ski' && s.bd) kind = 'board'; const fr = !R.pplLite && p.distanceToSquared(R.camera.position) > FARP, C = fr ? cntF : cnt, o = (fr ? R.pplF : R.ppl)[kind], i = C[kind]++; if (i >= o.J.instanceMatrix.count) return; _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')); _m.compose(p, _q, kind === 'seat' ? _s : sy ? PSK.set(1.45, 1.45 * sy, 1.45) : PS); for (const k in o) o[k].setMatrixAt(i, _m); o.J.setColorAt(i, c.setHex(colHash(s))); const ph = Math.floor((s.ph || 0) * 997); o.P.setColorAt(i, c.setHex(PANTS[ph % PANTS.length])); o.H.setColorAt(i, c.setHex(HELM[(ph >> 3) % HELM.length])); if (o.LL) { const pc = c.setHex(PANTS[ph % PANTS.length]); o.LL.setColorAt(i, pc); o.LR.setColorAt(i, pc); const sw = Math.sin(s._wph || 0) * Math.min(0.55, (s._spd || 0) * 0.35), [a, b2, t] = _ml(); const sc = kind === 'seat' ? 1 : 1.45;
       t.makeRotationX(sw); a.makeTranslation(-0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LL.setMatrixAt(i, b2); t.makeRotationX(-sw); a.makeTranslation(0.13, 0.86, 0); b2.copy(_m).multiply(a).multiply(t); o.LR.setMatrixAt(i, b2); } };
   if (!R.bikeIM) { const P = []; [-0.62, 0.62].forEach(z => P.push(new THREE.TorusGeometry(0.36, 0.05, 6, 16).rotateY(Math.PI / 2).translate(0, 0.38, z).toNonIndexed())); P.push(new THREE.BoxGeometry(0.06, 0.06, 1.1).rotateX(-0.3).translate(0, 0.62, 0).toNonIndexed(), new THREE.BoxGeometry(0.06, 0.5, 0.06).translate(0, 0.6, -0.3).toNonIndexed(), new THREE.BoxGeometry(0.5, 0.05, 0.05).translate(0, 0.95, 0.55).toNonIndexed());
     R.bikeIM = new THREE.InstancedMesh(mergeGeometries(P), new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: 0.5, metalness: 0.5 }), 200); R.bikeIM.frustumCulled = false; R.scene.add(R.bikeIM); }
@@ -9892,31 +9959,35 @@ function updPeople(dt, st) {
   for (const s of sk) {
     if (s.hid || s.gone) continue;
     if (!st.summer && s.st === 'q' && R.stations && R.stations[s.li] && S.lifts[s.li] && BIGT[S.lifts[s.li].type]) { const stn = R.stations[s.li], k = qk[s.li] = (qk[s.li] || 0) + 1, cols = 7, lx = -stn.w / 2 + 2 + ((k - 1) % cols) * (stn.w - 4) / (cols - 1), lz = -stn.open * (stn.dd / 2 - 5) + stn.open * Math.floor((k - 1) / cols) * 1.7; if (Math.abs(lz) < stn.dd / 2 - 1) { const p = stn.g.localToWorld(new THREE.Vector3(lx + Math.sin(k * 7.3) * 0.3, 2.4, lz)); _e.setFromQuaternion(stn.g.getWorldQuaternion(new THREE.Quaternion()), 'YXZ'); s._p3 = p.clone(); s._spd = 0; put('stand', s, p, _e.y + (stn.open > 0 ? 0 : Math.PI), 0, 0); continue; } }
-    if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], gH(xz[0], xz[1]), xz[1]); trackYaw(s, p); const bike = Math.floor((s.ph || 0) * 997) % 3 === 0;
-      if (bike && guestTake('bike', s, p.clone().setY(p.y + 0.36), s._yaw || 0, 0, 0, 0)) { s._wph = (s._wph || 0) + dt * 4; continue; } if (bike && nb < 200) { _q.setFromEuler(_e.set(0, s._yaw || 0, 0, 'YXZ')); _m.compose(p, _q, PS); R.bikeIM.setMatrixAt(nb++, _m); put('stand', s, p.clone().setY(p.y + 0.75), s._yaw || 0, 0.25, 0); } else put('stand', s, p, s._yaw || 0, 0, 0); continue; }
-    if (s.st === 'ride') { const ty = S.lifts[s.li] && VT(S.lifts[s.li].type); if (CHN[ty]) { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = CHN[ty], off = (s.z - (n - 1) / 2) * 0.82; if (sp[2]) { /* 折り返しの間：山麓では線の上で待ち、山頂では降りて滑り出す */ const cr = sp[4], b = sp[2] === 1, q = cr.d.cf.at(b ? 0 : 1, -cr.d.cf.sep + off, b ? 0.5 : 0.6 + sp[3] * 5); q.y = gH(q.x, q.z) + 0.34; s._spd = 0; s.qk = b; put(b ? 'stand' : 'ski', s, q, cr.ang, 0, 0); s.qk = 0; continue; } const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
+    if (st.summer) { const p2 = G.posOn(G.pathOf(Math.min(s.c | 0, G.visC() - 1)), s.t || 0), xz = to3(p2[0], p2[1]), p = new THREE.Vector3(xz[0], surfY(xz[0], xz[1]) + 0.03, xz[1]); trackYaw(s, p); const bike = Math.floor((s.ph || 0) * 997) % 3 === 0;
+      if (bike && guestTake('bike', s, p.clone().setY(p.y + 0.02), s._yaw || 0, 0, 0, 0)) { s._wph = (s._wph || 0) + dt * 4; continue; } if (bike && nb < 200) { _q.setFromEuler(_e.set(0, s._yaw || 0, 0, 'YXZ')); _m.compose(p, _q, PS); R.bikeIM.setMatrixAt(nb++, _m); put('stand', s, p.clone().setY(p.y + 0.42), s._yaw || 0, 0.25, 0); } else put('stand', s, p, s._yaw || 0, 0, 0); continue; }
+    if (s.st === 'ride') { const ty = S.lifts[s.li] && VT(S.lifts[s.li].type); if (CHN[ty]) { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k]; if (!sp) continue; const n = CHN[ty], off = (s.z - (n - 1) / 2) * 0.82; if (sp[2]) { /* 折り返しの間：山麓では線の上で待ち、山頂では降りて滑り出す */ const cr = sp[4], b = sp[2] === 1, q = cr.d.cf.at(b ? 0 : 1, -cr.d.cf.sep + off, b ? 0.5 : 0.6 + sp[3] * 5); q.y = surfY(q.x, q.z) + (b ? 0.03 : 0.12); s._spd = 0; s.qk = b; put(b ? 'stand' : 'ski', s, q, cr.ang, 0, 0); s.qk = 0; continue; } const p = new THREE.Vector3(off, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); put('seat', s, p, _e.y, 0, 0); continue; }
+      if (TOWT[ty] && towRide(put, s, s.li, s.k | 0, s.z | 0)) continue;
+      if (ty === 'carpet') { const d = (R.liftDefs || []).find(q => q.i === s.li); if (d) { const u = clamp(s.u || 0, 0, 1), x = d.A[0] + (d.B[0] - d.A[0]) * u, z = d.A[1] + (d.B[1] - d.A[1]) * u; s._spd = 0; s.qk = 1; const p = new THREE.Vector3(x, surfY(x, z) + 0.46, z); s._p3 = p.clone(); s._yaw = d.cf ? Math.atan2(d.cf.dir[0], d.cf.dir[1]) : 0; put('stand', s, p, s._yaw, 0, 0); s.qk = 0; continue; } }
       if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k | 0]; if (!sp) continue; const rw = ty === 'ropeway', big = ty === 'gondola10', key = s.li + ':' + (s.k | 0), slot = gk[key] = (gk[key] || 0) + 1;
         if (slot > (rw ? 24 : big ? 6 : 4)) continue; const cols = rw ? 8 : 2, cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? 0.95 : 0.85), cz = (Math.floor((slot - 1) / cols) % (rw ? 3 : 2) - (rw ? 1 : 0.5)) * (rw ? 1.1 : 0.8), fy = rw ? -9.75 : big ? -5.1 : -4.65;
         const p = new THREE.Vector3(cx, fy, cz).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); s._spd = 0; put('stand', s, p, _e.y + (slot % 2 ? 0.4 : -0.4), 0, 0, 0.62); continue; } }
     if (s.x == null) continue;
-    if (s.st === 'glide' && s.c != null && R.polys && R.polys[s.c]) { const g = glide3(s, R.polys[s.c], s.t || 0, dt, s.fall > 0), p = new THREE.Vector3(g.X, g.Y, g.Z); s._p3 = p; s._yaw = g.yaw;
-      if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25), g.yaw, 0, 1.35); else put('ski', s, p, g.yaw, g.pitch, g.roll, g.sy); continue; }
+    if (s.st === 'glide' && s.c != null && R.polys && R.polys[s.c]) { const g = glide3(s, R.polys[s.c], s.t || 0, dt, s.fall > 0), p = new THREE.Vector3(g.X, g.Y, g.Z); s._p3 = p; s._yaw = g.yaw; if (inStn(g.X, g.Z)) continue;
+      if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25 - (s._lf || 0)), g.yaw, g.pitch, 1.35); else put('ski', s, p, g.yaw, g.pitch, g.roll, g.sy); continue; }
     const xz = to3(s.x, s.y), p = new THREE.Vector3(xz[0], floorY(xz[0], xz[1]), xz[1]); const mv = s._p3 ? Math.hypot(p.x - s._p3.x, p.z - s._p3.z) : 0; s._spd = (s._spd || 0) * 0.85 + (dt > 0 ? Math.min(4, mv / dt) : 0) * 0.15; s._wph = (s._wph || 0) + mv * 2.6; const turn = trackYaw(s, p);
     if (s.st === 'walk' || s.st === 'q' || s.st === 'rest' || s.st === 'ride') put('stand', s, p, s._yaw || 0, 0, 0);
-    else if (s.fall > 0) put('ski', s, p.setY(p.y + 0.25), s._yaw || 0, 0, 1.35);
-    else { s._cr = (s._cr || 0) * 0.85 + Math.abs(turn) * 0.15; const sy = 1 - clamp(s._cr * 2.2, 0, 0.17) + Math.sin((s._wph || 0) * 0.45) * 0.025; s._roll = (s._roll || 0) * 0.8 + clamp(-turn * 1.1, -0.65, 0.65) * 0.2; put('ski', s, p, s._yaw || 0, 0.14 + (1 - sy) * 0.6, s._roll, sy); }
+    else if (s.fall > 0) put('ski', s, p.setY(p.y + 0.5), s._yaw || 0, 0, 1.35);
+    else { s._cr = (s._cr || 0) * 0.85 + Math.abs(turn) * 0.15; const sy = 1 - clamp(s._cr * 2.2, 0, 0.17) + Math.sin((s._wph || 0) * 0.45) * 0.025; s._roll = (s._roll || 0) * 0.8 + clamp(-turn * 1.1, -0.65, 0.65) * 0.2; put('ski', s, p.setY(p.y + 0.09), s._yaw || 0, 0.14 + (1 - sy) * 0.6, s._roll, sy); }
   }
+  if (!st.summer) fillRiders(put);
   // 3Dは広いので、滑走中の人を少し離れた位置にもう 2 人ずつ描いて混み具合を 2Dに近づける
   if (!st.summer) { const nC = G.visC(); for (const s of sk) { if (s.st !== 'glide' || s.hid || s.gone || s.fall > 0 || s.c == null || s.c >= nC) continue; const pl = R.polys && R.polys[s.c]; if (!pl) continue;
     for (let e2 = 1; e2 <= 2; e2++) { const tt = ((s.t || 0) + e2 * 0.31 + (s.ph || 0) * 0.1) % 1, fake = R.echo || (R.echo = {}), key = s.ph + ':' + e2, h2 = (s.ph * 5.13 + e2 * 0.37) % 1;
       const ef = fake[key] || (fake[key] = { col: JACK3[(Math.floor(s.ph * 977) + e2 * 3) % JACK3.length], ph: (s.ph * 7.13 + e2 * 0.37) % 1, sp: 0.07 + ((s.ph * 3.71 + e2 * 0.29) % 1) * 0.05, bd: h2 < 0.3, kid: h2 > 0.85 });
-      const g = glide3(ef, pl, tt, dt, false); put('ski', ef, new THREE.Vector3(g.X, g.Y, g.Z), g.yaw, g.pitch, g.roll, g.sy); } } }
+      const g = glide3(ef, pl, tt, dt, false); if (!inStn(g.X, g.Z)) put('ski', ef, new THREE.Vector3(g.X, g.Y, g.Z), g.yaw, g.pitch, g.roll, g.sy); } } }
   const stx = []; plazaPeople(dt, st, put, stx); updStaff(dt, st, stx); updGuests(dt); [R.ppl, R.pplF].forEach(o => { if (o && o.stand && o.stand.G) o.stand.G.visible = !st.summer; }); R.bikeIM.count = nb; R.bikeIM.instanceMatrix.needsUpdate = true;
   for (const kind in R.ppl) for (const [set, C] of [[R.ppl, cnt], [R.pplF, cntF]]) { const o = set[kind]; for (const k in o) { o[k].visible = C[kind] > 0; o[k].count = Math.min(C[kind], o[k].instanceMatrix.count); o[k].instanceMatrix.needsUpdate = true; if (o[k].instanceColor) o[k].instanceColor.needsUpdate = true; } }
   return cnt;
 }
 // 滑走：コースの幅を使い、腕前ごとのターン弧で滑る（初心者は幅いっぱいに大きく、上級者は小回り。スノーボードは中くらい）。
 // 進む向き・体の内倒・板の前後の傾きは、弧の形と斜面から決める。2D の中心線の揺れは使わない
+const slideH = (x, z) => { const y = gH(x, z), m = padTop(x, z, y); return m > y + 0.32 ? m - 0.32 : y; };   // 駅の盛り土の上では、その面を滑る
 function glide3(o, pl, t, dt, still) {
   const q = pl.q, n = q.length, f = clamp(t, 0, 0.9999) * (n - 1), j = Math.min(n - 2, Math.floor(f)), u = f - j, a = q[j], b = q[j + 1];
   let tx = b[0] - a[0], tz = b[1] - a[1]; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
@@ -9927,12 +9998,13 @@ function glide3(o, pl, t, dt, still) {
   if (ds < 40) { if (!still) { g.gp += ds * k; g.d += ds; } if (dt > 0) g.v = g.v * 0.9 + Math.min(40, ds / dt) * 0.1; }
   const env = smooth(0, 30, g.d) * (1 - smooth(0.94, 1, t)), lim = w / 2 - 2.5, lane = g.lane + Math.sin(g.gp * 0.11 + g.h * 9) * w * 0.08;
   let off = clamp((0.35 + 0.65 * env) * lane * (1 - smooth(0.93, 1, t)) + env * g.A * Math.sin(g.gp), -lim, lim); if (pl.F && g.h > 0.4) { const f = pl.F[Math.floor(g.h * 97) % 3], z = (t - f.t) * pl.len; off = lerp(off, f.o, smooth(-34, -10, z) * (1 - smooth(16, 34, z))); }
-  const nx = -tz, nz = tx, X = cx + nx * off, Z = cz + nz * off, Y = gH(X, Z) + featRide(pl, t, off, o);
+  const nx = -tz, nz = tx, X = cx + nx * off, Z = cz + nz * off, fr = featRide(pl, t, off, o);
   const sl = env * g.A * k * Math.cos(g.gp), yaw = Math.atan2(tx, tz) - Math.atan(sl), yr = env * g.A * k * k * Math.sin(g.gp) / (1 + sl * sl);
   // 板は斜面にぴったり合わせる：前後は板の両端の高さから、左右は横の傾きから。刻んだ分だけ持ち上げて、雪に刺さらないようにする
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), v = Math.min(g.v, 14), pitch = clamp(Math.atan((gH(X - fx * 1.4, Z - fz * 1.4) - gH(X + fx * 1.4, Z + fz * 1.4)) / 2.8), -0.4, 0.9), side = clamp(Math.atan((gH(X + fz * 0.8, Z - fx * 0.8) - gH(X - fz * 0.8, Z + fx * 0.8)) / 1.6), -0.5, 0.5);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), v = Math.min(g.v, 14), yB = slideH(X - fx * 1.2, Z - fz * 1.2), yF = slideH(X + fx * 1.2, Z + fz * 1.2), Y = Math.max(slideH(X, Z), (yB + yF) / 2) + fr, pitch = clamp(Math.atan((yB - yF) / 2.4), -0.4, 0.9), side = clamp(Math.atan((gH(X + fz * 0.8, Z - fx * 0.8) - gH(X - fz * 0.8, Z + fx * 0.8)) / 1.6), -0.5, 0.5);
   const ang = Math.atan(v * v * yr / 9.8), lean = clamp(-ang * 0.8, -0.7, 0.7);
-  return { X, Y: Y + 0.42 + Math.abs(Math.sin(lean)) * 0.2, Z, yaw, pitch: pitch + 0.02, roll: clamp(side + lean, -0.95, 0.95), sy: 1 - Math.abs(Math.sin(g.gp)) * env * 0.1 };
+  o._sd = side; o._lf = Math.abs(Math.sin(lean)) * 0.2;   // 近くの人は両足の高さを変えて板を雪につけるので、持ち上げは遠くの簡略な人だけ
+  return { X, Y: Y + 0.42 + o._lf, Z, yaw, pitch: pitch, roll: clamp(side + lean, -0.95, 0.95), sy: 1 - Math.abs(Math.sin(g.gp)) * env * 0.1 };
 }
 function trackYaw(s, p) { let turn = 0; if (s._p3) { const dx = p.x - s._p3.x, dz = p.z - s._p3.z; if (dx * dx + dz * dz > 0.0004) { const y = Math.atan2(dx, dz); if (s._yaw == null) s._yaw = y; let d = y - s._yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; s._yaw += d * 0.25; turn = d; } } s._p3 = p.clone(); return turn; }
 
@@ -10022,7 +10094,7 @@ function buildVillage(st) {
       const dm = new THREE.Mesh(dgeo, new THREE.MeshStandardMaterial({ map: dt2, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); dm.position.set(lc[0], 0, lc[1]); grp.add(dm); } }
   // コース脇の安全ネット（リフト支柱のまわりと急な縁）
   if (!st.summer) { const nm = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.8, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    (R.liftDefs || []).forEach(d => (d.cf ? d.cf.tw : []).forEach((tw, k) => { if (k === 0 || k === d.cf.NT) return; const near = (R.polys || []).some(cp => cp.q.some(q2 => Math.hypot(q2[0] - tw.x, q2[1] - tw.z) < cp.w / 2 + 6)); if (!near) return; const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 2.2, 14, 1, true), nm); pad.position.set(tw.x, tw.g + 1.2, tw.z); grp.add(pad); })); }
+    (R.liftDefs || []).forEach(d => (d.cf ? d.cf.tw : []).forEach((tw, k) => { if (k === 0 || k === d.cf.NT) return; const near = (R.polys || []).some(cp => cp.q.some(q2 => Math.hypot(q2[0] - tw.x, q2[1] - tw.z) < cp.w / 2 + 6)); if (!near) return; const pr = d.ty === 'rope' ? 0.24 : d.ty === 'tbar' ? 0.5 : 1.25, ph = d.ty === 'rope' ? 1.3 : 2.2, dn = pr * 1.1 + 0.2, pad = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, ph + dn, 14, 1, true), nm); pad.position.set(tw.x, tw.g + (ph - dn) / 2, tw.z); grp.add(pad); })); }
   // 駐車場の白線と周りの雪の土手
   { lot.material.map = parkTex(!!st.summer); lot.material.color.setHex(0xffffff); lot.material.needsUpdate = true;
     if (st.summer) { const bank = new THREE.MeshStandardMaterial({ color: 0x6a8a48, roughness: 0.95 }); [[0, -72, 296, 4], [0, 72, 296, 4], [-148, 0, 4, 148]].forEach(([dx, dz, w, d]) => { const bk = new THREE.Mesh(new THREE.CapsuleGeometry(1.6, Math.max(w, d), 4, 8).rotateZ(Math.PI / 2).rotateY(w > d ? 0 : Math.PI / 2), bank); bk.scale.set(1, 0.7, 1); bk.position.set(lc[0] + dx, gH(lc[0] + dx, lc[1] + dz) + 0.6, lc[1] + dz); bk.receiveShadow = true; grp.add(bk); }); }
@@ -10088,7 +10160,7 @@ function updGroomers(st, now) {
     R.groomLights = [0, 1, 2].map(() => { const L = new THREE.SpotLight(0xfff1d0, 0, 90, 0.5, 0.6, 1.2); R.scene.add(L, L.target); return L; }); R.groomFill = new THREE.PointLight(0xffe2b0, 0, 46, 1.4); R.groomBeac = new THREE.PointLight(0xff8a1a, 0, 60, 1.6); R.scene.add(R.groomFill, R.groomBeac); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1); let n = 0;
   list.slice(0, 6).forEach(([ci, tt, k], i) => { const pl = R.polys && R.polys[ci]; if (!pl) return; const f = tt * (pl.q.length - 1), j = Math.min(pl.q.length - 2, Math.floor(f)), u = f - j, a = pl.q[j], b = pl.q[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
-    const zig = Math.sin(tt * 46 + k * 2) * pl.w * 0.28, X = a[0] + dx * u - dz / L * zig, Z = a[1] + dz * u + dx / L * zig, Y = gH(X, Z) + 0.1, yaw = Math.atan2(dx, dz) + Math.cos(tt * 46 + k * 2) * 0.35, ahead = gH(X + dx / L * 3, Z + dz / L * 3);
+    const zig = Math.sin(tt * 46 + k * 2) * pl.w * 0.28, X = a[0] + dx * u - dz / L * zig, Z = a[1] + dz * u + dx / L * zig, Y = surfY(X, Z) + 0.06, yaw = Math.atan2(dx, dz) + Math.cos(tt * 46 + k * 2) * 0.35, ahead = gH(X + dx / L * 3, Z + dz / L * 3);
     q.setFromEuler(e.set(-Math.atan2(ahead - Y, 3) * 0.9, yaw, 0, 'YXZ')); m.compose(new THREE.Vector3(X, Y, Z), q, one); R.groomIM.setMatrixAt(n, m); R.groomGl.setMatrixAt(n, m); catTracks(n, m);
     if (!i) { R.gcat = R.gcat || { p: new THREE.Vector3(), d: new THREE.Vector3() }; R.gcat.p.set(X, Y, Z); R.gcat.d.set(dx / L, 0, dz / L); R.gcat.ci = ci; }
     if (n < 3) { const Lg = R.groomLights[n]; Lg.position.set(X + dx / L * 1.5, Y + 4, Z + dz / L * 1.5); Lg.target.position.set(X + dx / L * 25, Y - 4, Z + dz / L * 25); Lg.intensity = 900; } n++; });
@@ -10152,8 +10224,8 @@ function tick(now) {
   const rawDt = clamp((now - last) / 1000, 0, 0.5), dt = Math.min(rawDt, 0.05); last = now; const st = G.SCN;
   // 状態が変わったところだけ作り直す
   const sSig = [st.summer ? 1 : 0, Math.round((st.autumn || 0) * 4), Math.round((st.sA || 0) * 6), G.terr, (G.S && G.S.loc) || '', (G.S && G.S.exp) | 0].join('|');
-  const cSig = [G.visC(), G.terr, G.PAD, ...Array.from({ length: G.visC() }, (_, i) => { const p = G.pathOf(i); return p[0][0].toFixed(0) + ',' + p[0][1].toFixed(0) + ',' + p[p.length - 1][0].toFixed(0); }), ...Array.from({ length: G.visC() }, (_, i) => { const d = G.cdevOf ? G.cdevOf(S, i) : null; return d ? d.st + '' + d.pipe + d.f : ''; }), st.summer ? 's' : 'w', (G.cdevOf && Array.from({ length: G.visC() }, (_, i) => G.cdevOf(S, i).st).some(v => v < 1)) ? Math.round((S.depth || 0) / 25) : ''].join('|');
-  const lSig = S.lifts.map((l, i) => { const g = G.liftSlot(i); return l.type + l.mk + ':' + (g ? g.x0.toFixed(0) + ',' + g.y0.toFixed(0) + ',' + g.x1.toFixed(0) + ',' + g.y1.toFixed(0) : ''); }).join('|') + G.terr + '|x' + ((S.exp) | 0) + (st.summer ? 's' : 'w');
+  const cSig = [G.visC(), G.terr, G.PAD, ...Array.from({ length: G.visC() }, (_, i) => { const p = G.pathOf(i); return p[0][0].toFixed(0) + ',' + p[0][1].toFixed(0) + ',' + p[p.length - 1][0].toFixed(0); }), ...Array.from({ length: G.visC() }, (_, i) => { const d = G.cdevOf ? G.cdevOf(S, i) : null; return d ? d.st + '' + d.pipe + d.f : ''; }), st.summer ? 's' : 'w', S.lifts.map((l, i) => { if (!TOWT[l.type] && l.type !== 'carpet') return ''; const q = G.liftSlot(i); return q ? l.type[0] + [q.x0, q.y0, q.x1, q.y1].map(v => v.toFixed(0)) : ''; }).join(''), (G.cdevOf && Array.from({ length: G.visC() }, (_, i) => G.cdevOf(S, i).st).some(v => v < 1)) ? Math.round((S.depth || 0) / 25) : ''].join('|');
+  const lSig = S.lifts.map((l, i) => { const g = G.liftSlot(i); return l.type + l.mk + ':' + (g ? g.x0.toFixed(0) + ',' + g.y0.toFixed(0) + ',' + g.x1.toFixed(0) + ',' + g.y1.toFixed(0) : ''); }).join('|') + G.terr + '|x' + ((S.exp) | 0) + (st.summer ? 's' : 'w') + (S.lifts.some(l => TOWT[l.type] || l.type === 'carpet') ? cSig : '');
   const vSig = ['restaurant', 'lodge', 'rental', 'shop', 'onsen', 'school', 'groomer', 'lights', 'snowgun'].map(id => G.lvOf(S, id)).join(',') + '|' + sSig + '|' + cSig + '|' + Math.round((S.depth || 0) / 40) + '|' + lSig;
   // v75 重い作り直しは 1 フレームに 1 つだけ（まとめて作ると数秒固まる）。残りは次のフレームへ
   let heavy = false;
@@ -10565,7 +10637,9 @@ const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHe
 /* まわりの地面の色を拾う（季節や積雪で変わるので、地形の頂点から取る） */
 function padTint(X, Z) { const g = R.ground && R.ground.geometry, P = g && g.attributes.position, C = g && g.attributes.color; if (!C) return [0.95, 0.97, 0.99]; let r = [0, 0, 0], n = 0; for (let i = 0; i < P.count; i++) { const dx = P.getX(i) - X, dz = P.getZ(i) - Z; if (dx * dx + dz * dz < 500) { r[0] += C.getX(i); r[1] += C.getY(i); r[2] += C.getZ(i); n++; } } return n ? r.map(v => v / n) : [0.95, 0.97, 0.99]; }
 /* 乗り場・降り場の雪の平場：まわりの地面になじませて盛る（板を置かない） */
+const padAt = (q, X, Z, gy) => { const dx = X - q.p[0], dz = Z - q.p[1], lx = dx * q.ca - dz * q.sa, lz = dx * q.sa + dz * q.ca - q.z0, k = (1 - smooth(0.34, 0.74, Math.abs(lx) / (q.w / 2))) * (1 - smooth(0.36, 0.74, Math.abs(lz) / (q.d / 2))); return lerp(gy - 0.12, Math.max(gy + 0.05, q.y0 + q.h), k); };
 function snowPad(lg, p, ang, w, d, z0, h) {
+  if (R.pads) R.pads.push({ p, ca: Math.cos(ang), sa: Math.sin(ang), w, d, z0, h, y0: gH(p[0], p[1]), r2: (Math.hypot(w, d) / 2 + Math.abs(z0)) ** 2 });
   const nx = 18, nz = 22, g = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-Math.PI / 2), a = g.attributes.position, ca = Math.cos(ang), sa = Math.sin(ang), y0 = gH(p[0], p[1]);
   for (let i = 0; i < a.count; i++) { const lx = a.getX(i), lz = a.getZ(i) + z0, X = p[0] + lx * ca + lz * sa, Z = p[1] - lx * sa + lz * ca, u = Math.abs(a.getX(i)) / (w / 2), v = Math.abs(a.getZ(i)) / (d / 2), k = (1 - smooth(0.34, 0.74, u)) * (1 - smooth(0.36, 0.74, v)), gy = gH(X, Z); a.setXYZ(i, X, lerp(gy - 0.12, Math.max(gy + 0.05, y0 + h), k), Z); }
   { const c = new Float32Array(a.count * 4), q = padTint(p[0], p[1]); for (let i = 0; i < a.count; i++) { const u = (i % (nx + 1)) / nx * 2 - 1, v = Math.floor(i / (nx + 1)) / nz * 2 - 1, e = Math.pow(Math.pow(Math.abs(u), 2.6) + Math.pow(Math.abs(v), 2.6), 1 / 2.6); c.set([q[0], q[1], q[2], 1 - smooth(0.72, 0.98, e)], i * 4); } g.setAttribute('color', new THREE.BufferAttribute(c, 4)); }
@@ -10587,9 +10661,9 @@ const padY = (p, ang, y0, x, z) => Math.max(0.2, gH(p[0] + x * Math.cos(ang) + z
 /* 小屋の床を、そこの地面の高さに合わせる */
 function setHutY(o, p, ang, y0) { const x = o.position.x, z = o.position.z, c = Math.cos(ang), s = Math.sin(ang), g = (a, b) => gH(p[0] + a * c + b * s, p[1] - a * s + b * c); o.position.y = Math.max(g(x, z), (g(x - 1.6, z) + g(x + 1.6, z)) / 2) - y0 - 0.05; }
 /* 乗り場の投光器：柱の先に 2 灯 */
-function flood(k, g, x, z, y, face) { k.rod([x, -0.5, z], [x, y, z], 0.07, KC.galv, 8); k.box(0.9, 0.07, 0.07, KC.galv, x, y, z); [-0.32, 0.32].forEach(o => { k.box(0.34, 0.26, 0.2, KC.dark, x + o, y + 0.05, z + face * 0.08, 0, face * 0.5); const m = new THREE.Mesh(R.floodG || (R.floodG = new THREE.BoxGeometry(0.28, 0.2, 0.03)), R.lampMat); m.position.set(x + o, y - 0.01, z + face * 0.2); m.rotation.x = face * 0.5; g.add(m); }); }
+function flood(k, g, x, z, y, face) { k.rod([x, -2.8, z], [x, y, z], 0.07, KC.galv, 8); k.box(0.9, 0.07, 0.07, KC.galv, x, y, z); [-0.32, 0.32].forEach(o => { k.box(0.34, 0.26, 0.2, KC.dark, x + o, y + 0.05, z + face * 0.08, 0, face * 0.5); const m = new THREE.Mesh(R.floodG || (R.floodG = new THREE.BoxGeometry(0.28, 0.2, 0.03)), R.lampMat); m.position.set(x + o, y - 0.01, z + face * 0.2); m.rotation.x = face * 0.5; g.add(m); }); }
 /* 看板：2 本の柱に板。雪の帽子つき */
-function postSign(k, g, x, y, z, w, text, ry) { const h = w * 112 / 512; const c = Math.cos(ry), s = Math.sin(ry); [-1, 1].forEach(sd => k.rod([x + sd * (w / 2 - 0.15) * c, -0.6, z - sd * (w / 2 - 0.15) * s], [x + sd * (w / 2 - 0.15) * c, y + h / 2, z - sd * (w / 2 - 0.15) * s], 0.06, KC.wood2, 6)); k.box(w + 0.16, h + 0.16, 0.1, KC.wood2, x, y, z, ry); k.cap(w + 0.2, 0.3, x, y + h / 2 + 0.08, z, 0.16, ry); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: signTex(text), roughness: 0.6 })); m.position.set(x + Math.sin(ry) * 0.07, y, z + Math.cos(ry) * 0.07); m.rotation.y = ry; g.add(m); }
+function postSign(k, g, x, y, z, w, text, ry) { const h = w * 112 / 512; const c = Math.cos(ry), s = Math.sin(ry); [-1, 1].forEach(sd => k.rod([x + sd * (w / 2 - 0.15) * c, -2.4, z - sd * (w / 2 - 0.15) * s], [x + sd * (w / 2 - 0.15) * c, y + h / 2, z - sd * (w / 2 - 0.15) * s], 0.06, KC.wood2, 6)); k.box(w + 0.16, h + 0.16, 0.1, KC.wood2, x, y, z, ry); k.cap(w + 0.2, 0.3, x, y + h / 2 + 0.08, z, 0.16, ry); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: signTex(text), roughness: 0.6 })); m.position.set(x + Math.sin(ry) * 0.07, y, z + Math.cos(ry) * 0.07); m.rotation.y = ry; g.add(m); }
 
 /* 機械カバーの外装：断面の形を押し出し、端を面取りする */
 function shell(k, prof, len, x, y, z, hex) { const sh = new THREE.Shape(prof.map(v => new THREE.Vector2(v[0], v[1]))), g = new THREE.ExtrudeGeometry(sh, { depth: len - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.22, bevelOffset: -0.22, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -(len - 0.5) / 2); k.put(g, hex, x, y, z); }
@@ -10613,6 +10687,7 @@ function fixedHead(lg, g, d, cf, p, ang, top, T) {
   { const M = new THREE.Matrix4().makeRotationY(ang).setPosition(p[0], y0 + T, p[1]).multiply(new THREE.Matrix4().makeTranslation(0, 0, sg * E)), X = new Kit(), e = top ? cf.len - cf.E1 : cf.E0; let c; [-1, 1].forEach(s => { c = train(X, R.trainW, d, cf, { s: e, y: y0 + T, n: tb ? 2 : 4, pt: tb ? 0.42 : 0.5, wr: tb ? 0.16 : 0.22, x: s * S, M }); }); const by = c.c[1] - c.dn * 0.1; X.box(S * 2 + 0.2, 0.26, 0.26, KC.galv, 0, by, c.c[0]); X.box(bx * 2 + 0.3, 0.12, 0.4, KC.steel, 0, by, c.c[0]); [-1, 1].forEach(s => X.rod([s * bx, by, c.c[0]], [s * bx, 0.62, 0], 0.12, KC.galv, 8)); k.sub(tr4(0, T, sg * E), q => { q.a = X.a; q.s = X.s; }); }
   if (!top) { // 山麓：原動機の機械室
     const len = tb ? 4.2 : 6.6, z = tb ? -0.3 : -0.5; const H = driveHouse(k, fx, W, len, hy, z, acc, tb); f.sub(tr4(0, hy + 0.02, tb ? 0 : 0.1, tb ? 0.6 : 0.92), q => driveUnit(q, spin, { noEng: tb, roof: (H - 0.1) / 0.92 })); addSpin(mg, d.i, spin, tb ? 0.6 : 0.92, [0, hy + 0.02, tb ? 0 : 0.1]);
+    if (tb) { const px = W / 2 + 0.55; k.box(0.95, 0.08, 4.4, KC.grate, px, hy - 0.02, -0.95); k.rail([px + 0.44, hy, -3.1], [px + 0.44, hy, 1.2]); k.rail([px - 0.4, hy, 1.2], [px + 0.44, hy, 1.2]); [-2.5, 0.6].forEach(q => k.rod([px + 0.1, hy - 0.05, q], [0.5, T - 1.1, q * 0.25], 0.06, KC.galv, 5)); k.ladder(px, -0.9, hy + 0.9, -2.95); }   // 点検の足場（修理の係員が立つ所）
     if (!tb) { const px = W / 2 + 0.55; k.box(0.95, 0.08, len - 0.4, KC.grate, px, hy - 0.02, z); k.rail([px + 0.44, hy, z - len / 2 + 0.3], [px + 0.44, hy, z + len / 2 - 0.3]); k.rail([px - 0.4, hy, z + len / 2 - 0.3], [px + 0.44, hy, z + len / 2 - 0.3]); [-0.38, 0.38].forEach(t => k.rod([px, hy - 0.05, z + t * len], [0.8, T + 0.5, z + t * len * 0.4], 0.07, KC.galv, 5)); k.ladder(px, -0.3, hy + 0.9, z - len / 2 + 0.1);
       // 索を張る油圧の筒（柱の間）
       f.rod([0, T - 0.75, 0.9], [0, T - 0.75, 2.5], 0.15, KC.steel, 12); f.rod([0, T - 0.75, 2.4], [0, T - 0.75, 3.4], 0.075, KC.pol, 10); f.box(0.5, 0.4, 0.2, KC.galv, 0, T - 0.7, 3.45); k.rod([0, T - 0.6, 3.45], [0, T + 0.5, sg * E * 0.86], 0.09, KC.galv, 6); f.hose([[0.1, T - 0.6, 1], [0.35, T - 0.2, 0.8], [0.4, T + 0.3, 0.6]], 0.025); }
@@ -10637,8 +10712,9 @@ function fixedHead(lg, g, d, cf, p, ang, top, T) {
 function detStation(lg, g, d, cf, p, ang, top, T) {
   const oz = top ? -7 : 2, g0 = g, y0g = gH(p[0], p[1]), mg0 = mechGroup(g, p, y0g + T); { const q = new THREE.Group(); q.position.z = oz; g.add(q); g = q; }   // 覆いは索の側へ延ばす（山頂の斜面にもぐらないように）
   const k = new Kit(), S = cf.sep, acc = hexOf(d.L.acc), dt = (d.L.V || {}).dt || 'uni', W = S * 2 + 4.4, len = 24, by = T + 0.75, sg = top ? -1 : 1, dark = dt === 'dline' ? 0x46515a : KC.panel;
-  // 門形の脚・横梁・基礎
-  (top ? [-7.4, 2.6, 7.0] : [-7.6, 1.4, 7.8]).forEach((z, zi) => { if (zi === 1 && top || zi === 1) { k.box(1.0, by + 0.3, 0.95, KC.galv, 0, (by + 0.3) / 2 - 0.6, -oz); k.box(1.9, 0.8, 1.9, KC.conc, 0, -0.2, -oz); return; } if (zi === (top ? 2 : 0)) { k.rod([-W / 2 + 0.5, -0.5, z], [-W / 2 + 0.9, by, z], 0.26, KC.galv, 12); k.rod([W / 2 - 0.5, -0.5, z], [W / 2 - 0.9, by, z], 0.26, KC.galv, 12); [-1, 1].forEach(s => k.cyl(0.6, 0.7, 0.8, KC.conc, s * (W / 2 - 0.5), -0.1, z, 14)); k.box(W - 1.0, 0.5, 0.6, KC.galv, 0, by - 0.02, z); return; } [-1, 1].forEach(s => { k.box(0.7, by + 0.6, 0.95, KC.galv, s * 0.95, (by + 0.6) / 2 - 0.6, z); k.box(1.3, 0.8, 1.7, KC.conc, s * 0.95, -0.25, z); }); k.box(W - 1.6, 0.55, 0.7, KC.galv, 0, by - 0.1, z); k.box(1.4, 0.45, 0.6, KC.galv, 0, by * 0.5, z); });
+  // 門形の脚・横梁・基礎。斜面では谷側の雪面まで脚をのばす
+  const lw = (x, z) => { const X = x, Zz = z + oz, c = Math.cos(ang), q = Math.sin(ang); return Math.min(0, gH(p[0] + X * c + Zz * q, p[1] - X * q + Zz * c) - y0g) - 0.5; };
+  (top ? [-7.4, 2.6, 7.0] : [-7.6, 1.4, 7.8]).forEach((z, zi) => { if (zi === 1 && top || zi === 1) { k.box(1.0, by + 0.3, 0.95, KC.galv, 0, (by + 0.3) / 2 - 0.6, -oz); k.box(1.9, 0.8, 1.9, KC.conc, 0, -0.2, -oz); return; } if (zi === (top ? 2 : 0)) { k.rod([-W / 2 + 0.5, lw(-W / 2, z), z], [-W / 2 + 0.9, by, z], 0.26, KC.galv, 12); k.rod([W / 2 - 0.5, lw(W / 2, z), z], [W / 2 - 0.9, by, z], 0.26, KC.galv, 12); [-1, 1].forEach(s => k.cyl(0.6, 0.7, 0.9, KC.conc, s * (W / 2 - 0.5), lw(s * W / 2, z) + 0.4, z, 14)); k.box(W - 1.0, 0.5, 0.6, KC.galv, 0, by - 0.02, z); return; } [-1, 1].forEach(s => { const b = lw(s * 0.95, z) - 0.1; k.box(0.7, by - b, 0.95, KC.galv, s * 0.95, (by + b) / 2, z); k.box(1.3, 0.9, 1.7, KC.conc, s * 0.95, b + 0.35, z); }); k.box(W - 1.6, 0.55, 0.7, KC.galv, 0, by - 0.1, z); k.box(1.4, 0.45, 0.6, KC.galv, 0, by * 0.5, z); });
   // 搬器を送る馬蹄形の軌道とタイヤの列
   { const q = new Kit(), f = new Kit(); transferGear(q, g0, d, p, y0g, ang, S, T, 0, oz + sg * (len / 2 - 0.3), sg); addBull(g0, d.i, S, T, 0, KC.warn); bullGearFix(f, S, T, -sg); q.cyl(0.4, 0.4, 0.9, KC.steel, 0, T + 0.6, 0, 18); f.turn([[0.3, 0], [0.78, 0], [0.78, 0.1], [0.62, 0.13], [0.62, 0.4]], KC.gear, 0, T + 0.46, 0, 30); f.bolts(16, 0.7, 0, T + 0.44, 0, 0.035, KC.pol);
     [-1, 1].forEach(s => { q.ib(len - 1.6, 0.34, 0.26, KC.galv, s * 1.5, T + 0.6, oz); f.hose([[s * 1.3, T + 0.4, oz - 9], [s * 1.25, T + 0.34, oz], [s * 1.3, T + 0.4, oz + 9]], 0.05); }); for (let i = 0; i < 9; i++) q.box(W - 1.4, 0.1, 0.16, KC.galv, 0, T + 0.72, oz - len / 2 + 1.4 + i * (len - 2.8) / 8);
@@ -10656,7 +10732,7 @@ function detStation(lg, g, d, cf, p, ang, top, T) {
   else { hTop = 2.9; shell(k, arcProf(W, hTop, 16, 0.55), len, 0, y0, 0, KC.panel); k.box(W + 0.06, 0.4, len + 0.04, acc, 0, y0 + 0.4, 0); k.cap(W * 0.7, len - 0.7, 0, y0 + hTop - 0.1, 0, 0.42); }
   if (dt !== 'pinin' && dt !== 'dline') { const n = 9; for (let i = 1; i < n; i++) { const z = -len / 2 + i * len / n; if (dt === 'poma' && (i < 2 || i > n - 2)) continue; [-1, 1].forEach(s => k.box(0.05, hTop * (dt === 'uni' ? 0.55 : 0.78), 0.035, KC.seam, s * (W / 2 + 0.02), y0 + hTop * 0.34, z)); } [-1, 1].forEach(s => { for (let i = 0; i < 6; i++) k.box(0.05, 0.07, 1.5, KC.dark, s * (W / 2 + 0.02), y0 + 0.9 + i * 0.12, -len * 0.3); }); }
   // 点検の歩廊と階段はしご
-  const px = W / 2 + 0.6; k.box(0.95, 0.08, len * 0.7, KC.steel, px, y0 - 0.08, -1.2); k.rail([px + 0.45, y0 - 0.04, -1.2 - len * 0.35], [px + 0.45, y0 - 0.04, -1.2 + len * 0.35]); k.ladder(px, -0.3, y0, -1.2 - len * 0.35 + 0.3); [-0.3, 0, 0.3].forEach(t => k.rod([px + 0.2, y0 - 0.1, -1.2 + t * len], [W / 2 - 1.4, T - 0.6, -1.2 + t * len], 0.06, KC.galv, 5));
+  const px = W / 2 + 0.6; k.box(0.95, 0.08, len * 0.7, KC.steel, px, y0 - 0.08, -1.2); k.rail([px + 0.45, y0 - 0.04, -1.2 - len * 0.35], [px + 0.45, y0 - 0.04, -1.2 + len * 0.35]); k.ladder(px, lw(px, -1.2 - len * 0.35 + 0.3) + 0.2, y0, -1.2 - len * 0.35 + 0.3); [-0.3, 0, 0.3].forEach(t => k.rod([px + 0.2, y0 - 0.1, -1.2 + t * len], [W / 2 - 1.4, T - 0.6, -1.2 + t * len], 0.06, KC.galv, 5));
   // ガラスの帯（夜は明かり）
   if (dt !== 'pinin' && dt !== 'dline') [-1, 1].forEach(s => { const gm = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.5, 1.25), mechGlassMat()); gm.rotation.y = s * Math.PI / 2; gm.position.set(s * (W / 2 + 0.05), y0 + 1.45, len * 0.14); g.add(gm); });
   const lx = -S, lane = (CHN[d.ty] || 4) * 0.82 + 1.2; snowPad(lg, p, ang, W + 15, 38, oz + (top ? 3 : 1), 0.26);
@@ -10673,14 +10749,14 @@ function numTex() { if (R.numTx) return R.numTx; const c = document.createElemen
 function buildTowers(lg, d, cf, ang) {
   const all = [], caps = [], nums = [], ty = d.ty, V = d.L.V || {}, S = cf.sep, tb = ty === 'tbar', cab = ty === 'gondola' || ty === 'gondola10', rw = ty === 'ropeway', acc = hexOf(d.L.acc);
   cf.tw.forEach((tw, n) => { if (n === 0 || n === cf.NT) return; const h = tw.top - tw.g, k = new Kit(), arm = -0.62, r0 = cab ? 0.75 : tb ? 0.28 : 0.52, r1 = cab ? 0.5 : tb ? 0.2 : 0.34;   // 原点は索の高さ
-    if (ty === 'rope') { k.rod([0, -h - 0.5, 0], [0, 0.2, 0], 0.11, V.tw === 'wood' ? KC.wood : KC.galv, 8, 0.09); k.box(S * 2 + 0.3, 0.14, 0.14, V.tw === 'wood' ? KC.wood : KC.galv, 0, 0.12, 0); [-1, 1].forEach(s => k.cyl(0.14, 0.14, 0.07, KC.rub, s * S, 0.0, 0, 10, 0, Math.PI / 2)); }
+    if (ty === 'rope') { k.rod([0, -h - 1.2, 0], [0, 0.2, 0], 0.11, V.tw === 'wood' ? KC.wood : KC.galv, 8, 0.09); k.box(S * 2 + 0.3, 0.14, 0.14, V.tw === 'wood' ? KC.wood : KC.galv, 0, 0.12, 0); [-1, 1].forEach(s => k.cyl(0.14, 0.14, 0.07, KC.rub, s * S, 0.0, 0, 10, 0, Math.PI / 2)); }
     else if (rw) { k.lattice(6.2, 2.4, h - 0.6, -h - 0.4, KC.galv, 0.2, 3.2); k.box(7.4, 0.9, 7.4, KC.conc, 0, -h - 0.1, 0); k.box(S * 2 + 3, 0.8, 1.5, KC.galv, 0, -0.9, 0); [-1, 1].forEach(s => { k.box(1.2, 0.4, 6.4, KC.steel, s * S, -0.36, 0); for (let i = 0; i < 9; i++) k.cyl(0.3, 0.3, 0.2, KC.rub, s * S, -0.18, -2.8 + i * 0.7, 10, 0, Math.PI / 2); k.rail([s * (S + 1.6), -0.5, -2.6], [s * (S + 1.6), -0.5, 2.6]); }); k.ladder(0, -h, -1, 1.9); k.cap(S * 2 + 2.6, 1.4, 0, -0.5, 0, 0.3); }
     else { const kind = V.tw || 'tube';
       if (kind === 'pyr') { k.put(new THREE.CylinderGeometry(r1 * 1.25, r0 * 1.7, h + 0.2, 4, 1).rotateY(Math.PI / 4), KC.galv, 0, -h / 2 - 0.35, 0); [0.25, 0.5, 0.75].forEach(t => k.put(new THREE.CylinderGeometry(1, 1, 0.07, 4).rotateY(Math.PI / 4).scale(lerp(r0 * 1.7, r1 * 1.25, t) + 0.03, 1, lerp(r0 * 1.7, r1 * 1.25, t) + 0.03), KC.steel, 0, -h - 0.45 + h * t, 0)); }
       else if (kind === 'truss') k.lattice(r0 * 3.2, r1 * 2.6, h - 0.5, -h - 0.2, KC.galv, 0.085, 1.4);
       else if (kind === 'wood') { [-0.5, 0.5].forEach(x => k.rod([x * 1.5, -h - 0.5, 0], [x, 0.4, 0], 0.17, KC.wood, 8, 0.13)); [-h * 0.75, -h * 0.4].forEach((y, i) => k.rod([-0.75, y - 0.9, 0], [0.72, y + 0.9, 0], 0.07, KC.wood2, 6)); }
       else { k.cyl(r1, r0, h + 0.1, KC.galv, 0, -h / 2 - 0.35, 0, 16); [0.02, 0.36, 0.7].forEach(t => { const r = lerp(r0, r1, t); k.cyl(r + 0.13, r + 0.13, 0.12, KC.steel, 0, -h - 0.3 + h * t, 0, 16); }); }
-      k.cyl(r0 * 1.9, r0 * 2.2, 1.1, KC.conc, 0, -h - 0.15, 0, 14); k.put(new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(r0 * 3.4, 0.55, r0 * 3.4), KC.snow, 0, -h + 0.02, 0);
+      k.cyl(r0 * 1.9, r0 * 2.2, 2.6, KC.conc, 0, -h - 1.05, 0, 14); { const e = r0 * 3.2, ca = Math.cos(ang), sa = Math.sin(ang), sz = (gH(tw.x + sa * e, tw.z + ca * e) - gH(tw.x - sa * e, tw.z - ca * e)) / (2 * e), sx = (gH(tw.x + ca * e, tw.z - sa * e) - gH(tw.x - ca * e, tw.z + sa * e)) / (2 * e), g3 = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(r0 * 3.4, 0.55, r0 * 3.4), q = g3.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) + q.getX(i) * sx + q.getZ(i) * sz); g3.computeVertexNormals(); k.put(g3, KC.snow, 0, -h - 0.04, 0); }   /* 根元の雪だまりは斜面の傾きに沿わせる（水平に置くと、谷側が浮いて見える） */
       // 腕：根元が太く先が細い箱桁
       const aw = S - 0.24, g2 = new THREE.BoxGeometry(aw * 2, 0.42, 0.42, 6, 1, 1), a = g2.attributes.position; for (let i = 0; i < a.count; i++) { const u = Math.abs(a.getX(i)) / aw; if (a.getY(i) < 0) a.setY(i, a.getY(i) * lerp(V.arm === 'trap' ? 3.4 : 1.7, 0.7, Math.pow(u, V.arm === 'trap' ? 0.55 : 1))); a.setZ(i, a.getZ(i) * lerp(1.25, 0.8, u)); } g2.computeVertexNormals(); k.put(g2, KC.galv, 0, arm, 0); k.cap(aw * 1.9, 0.42, 0, arm + 0.2, 0, 0.13);
       const nW = tb ? 2 : cab || ty === 'quad' || ty === 'six' ? 8 : ty === 'pair' ? 4 : 6, pt = tb ? 0.42 : 0.5, wr = tb ? 0.16 : 0.22, Mw = new THREE.Matrix4().makeRotationY(ang).setPosition(tw.x, tw.top, tw.z); [-1, 1].forEach(s => { const L = nW * pt, tr = train(k, R.trainW, d, cf, { s: tw.t * cf.len, y: tw.top, n: nW, pt, wr, x: s * S, M: Mw }); if (tr.dn > 0) { const y1 = tr.c[1] - 0.06, y2 = Math.min(y1 - 0.2, arm - 0.1); k.box(0.3, y1 - y2, 0.42, KC.galv, s * S, (y1 + y2) / 2, tr.c[0] * 0.5); k.box(0.46, 0.05, 0.56, KC.steel, s * S, y2, 0); k.box(0.36, 0.3, 0.36, KC.galv, s * (S - 0.2), arm + 0.02, 0); [-1, 1].forEach(q => k.cyl(0.03, 0.03, 0.12, KC.pol, s * (S + 0.16), y2 + 0.04, q * 0.2, 6)); } else { const y1 = tr.c[1] + 0.1, X = s * (S - 0.62); k.box(0.24, y1 - arm + 0.2, 0.34, KC.galv, X, (y1 + arm) / 2, 0); k.box(0.78, 0.24, 0.32, KC.galv, s * (S - 0.28), y1 + 0.06, tr.c[0] * 0.5); }
@@ -10970,7 +11046,7 @@ const POSE = {
 /* 誰がどこに立つか。索道の状態（運転・故障・工事）と時刻で変わる */
 function staffList(st) {
   const L = [], hv = st.hv == null ? 12 : st.hv, S = G.S; if (!S || S.phase !== 'season' || st.summer) return L; const nt = S.lv && S.lv.lights > 0 ? 21.4 : 16.9;
-  for (const q of R.posts || []) { const s = G.liftStatOf ? G.liftStatOf(q.d.ls) : 'run', ca = Math.cos(q.ang), sa = Math.sin(q.ang), P = (x, z, y) => { const X = q.p[0] + x * ca + z * sa, Z = q.p[1] - x * sa + z * ca; return [X, y == null ? (q.fl != null ? q.y0 + q.fl : Math.max(gH(X, Z) + 0.12, q.pad ? -1e9 : q.y0 + 0.18)) : q.y0 + y, Z]; }, add = (k, po, x, z, yaw, y, ph) => L.push({ k, po, p: P(x, z, y), yaw: q.ang + yaw, ph: ph + q.d.i * 1.37 }), pr = hv > 6.4 && hv < 7.6, on = hv >= 7.6 && hv <= nt && s !== 'c';
+  for (const q of R.posts || []) { const s = G.liftStatOf ? G.liftStatOf(q.d.ls) : 'run', ca = Math.cos(q.ang), sa = Math.sin(q.ang), P = (x, z, y) => { const X = q.p[0] + x * ca + z * sa, Z = q.p[1] - x * sa + z * ca; return [X, y == null ? (q.fl != null ? q.y0 + q.fl : surfY(X, Z) + 0.03) : q.y0 + y, Z]; }, add = (k, po, x, z, yaw, y, ph) => L.push({ k, po, p: P(x, z, y), yaw: q.ang + yaw, ph: ph + q.d.i * 1.37 }), pr = hv > 6.4 && hv < 7.6, on = hv >= 7.6 && hv <= nt && s !== 'c';
     if ((s === 'bad' || s === 'c' || pr) && hv > 6.4 && hv < 21 && q.cat && !q.top) { add('mech', 'fix', q.cat[0] - 0.42, q.cat[2] + 1.6, -Math.PI / 2, q.cat[1] + 0.04, 0.3); if (s !== 'run') add('mech', 'panel', q.cat[0], q.cat[2] - 1.1, -Math.PI / 2, q.cat[1] + 0.04, 2.2); }
     if (pr && !q.fl) add('line', 'shovel', q.lx, 1.6 * (q.top ? -1 : 1), Math.PI, null, 0.4); if (!on) continue; const run = s === 'run' || s === 'busy';
     if (q.fl != null) { add('op', run ? 'panel' : 'watch', q.hut[0], q.hut[1], q.hut[2], null, 1); if (!q.top) { add('line', run ? 'guide' : 'watch', q.g[0], q.g[1], q.g[2], null, 4); add('op', run ? 'load' : 'watch', q.ld[0], q.ld[1], q.ld[2], null, 6); } else add('op', 'wave', q.ld[0], q.ld[1], q.ld[2], null, 6); continue; }
@@ -11055,9 +11131,9 @@ function bone2(A, T, P, L1, L2, M1, M2, fz) {
 /* 姿勢：h=腰の位置、ln/tw/rl=上体の前後・ひねり・左右、ft=[左,右] 足首（つま先の向きつき）、hd=[左,右] 手、hx/hy=顔 */
 const GP = {
   ski(s, t, q) { const g = s._g || {}, sk = clamp(((s.sp || 0.095) - 0.07) / 0.05, 0, 1) * (s.kid ? 0.4 : 1), ph = g.gp || 0, e = clamp(q.roll * 1.5, -1, 1), ae = Math.abs(e), nov = 1 - smooth(0.12, 0.4, sk), cs = Math.cos(ph), v = clamp((g.v || 6) / 14, 0, 1), bob = Math.sin(t * 7 + (s.ph || 0) * 40) * 0.008 * v;
-    const w = lerp(0.135, 0.3, nov), hy = lerp(0.76, 0.84, nov) - ae * 0.12 - v * 0.05 * sk + (1 - ae) * 0.03 + bob, pls = Math.exp(-((Math.abs(e) - 0.1) ** 2) * 30) * sk, sd = cs > 0 ? 1 : -1;
+    const w = lerp(0.135, 0.3, nov), hy = lerp(0.76, 0.84, nov) - ae * 0.12 - v * 0.05 * sk + (1 - ae) * 0.03 + bob, pls = Math.exp(-((Math.abs(e) - 0.1) ** 2) * 30) * sk, sd = cs > 0 ? 1 : -1, lf = clamp(Math.tan(q.roll) - Math.tan(s._sd || 0), -0.9, 0.9);   /* 体が傾いても、両方の板を雪につけておく */
     if (s._air > 0.05) { const a = s._air; return { h: [0, 0.74 - a * 0.06, -0.06], ln: 0.42 + a * 0.2, tw: Math.sin((s.ph || 0) * 40) * 0.25 * a, rl: 0, hx: -0.25, hy: 0, ft: [[-0.14, 0.13 + a * 0.16, 0.02, 0.05], [0.14, 0.13 + a * 0.16, 0.02, -0.05]], hd: [[-0.62 - a * 0.1, 1.05 + a * 0.12, 0.1], [0.62 + a * 0.1, 1.05 + a * 0.12, 0.1]], pl: [0.9, 0.9], eq: 'sp' }; }
-    return { h: [-e * 0.1 * sk, hy, -0.13 + nov * 0.03], ln: lerp(0.62, 0.3, nov) + ae * 0.1, tw: -e * 0.25 * sk, rl: q.roll * lerp(0.6, 0.85, nov), hx: -0.28 + nov * 0.1, hy: e * 0.3 * sk + (nov ? Math.sin(t * 0.7 + (s.ph || 0) * 9) * 0.12 : 0), ft: [[-w, 0.13, 0.02 - e * 0.07 * sk, nov * 0.24], [w, 0.13, 0.02 + e * 0.07 * sk, -nov * 0.24]], hd: [-1, 1].map(i => [i * (0.38 + nov * 0.1), 0.98 - nov * 0.02 - ae * 0.05, 0.42 - nov * 0.06 + (i === sd ? pls * 0.16 : -pls * 0.06)]), pl: [-1, 1].map(i => i === sd ? 0.72 - pls * 0.6 : 0.8), eq: s.kid && nov > 0.5 ? 's' : 'sp' }; },
+    return { h: [-e * 0.1 * sk, hy, -0.13 + nov * 0.03], ln: lerp(0.62, 0.3, nov) + ae * 0.1, tw: -e * 0.25 * sk, rl: q.roll * lerp(0.6, 0.85, nov), hx: -0.28 + nov * 0.1, hy: e * 0.3 * sk + (nov ? Math.sin(t * 0.7 + (s.ph || 0) * 9) * 0.12 : 0), ft: [[-w, 0.13 + w * lf, 0.02 - e * 0.07 * sk, nov * 0.24, Math.atan(Math.sin(nov * 0.24) * lf) || 1e-6], [w, 0.13 - w * lf, 0.02 + e * 0.07 * sk, -nov * 0.24, -Math.atan(Math.sin(nov * 0.24) * lf) || 1e-6]], hd: [-1, 1].map(i => [i * (0.38 + nov * 0.1), 0.98 - nov * 0.02 - ae * 0.05, 0.42 - nov * 0.06 + (i === sd ? pls * 0.16 : -pls * 0.06)]), pl: [-1, 1].map(i => i === sd ? 0.72 - pls * 0.6 : 0.8), eq: s.kid && nov > 0.5 ? 's' : 'sp' }; },
   board(s, t, q) { const g = s._g || {}, e = clamp(q.roll * 1.5, -1, 1), ae = Math.abs(e), gf = ((s.ph || 0) * 100 | 0) % 4 === 0 ? -1 : 1, w = Math.sin((g.gp || 0) + 0.6), v = clamp((g.v || 6) / 14, 0, 1); return { by: gf * (Math.PI / 2 - 0.12), h: [e * 0.05, 0.71 - ae * 0.13 - v * 0.04, -0.05], ln: 0.34 + (gf * e < 0 ? ae * 0.22 : -ae * 0.1), tw: -gf * 0.42 - w * 0.16 * gf, rl: 0, hy: -gf * 1.0, hx: -0.12, ft: [[-0.29, 0.135, 0, -0.2], [0.29, 0.135, 0, 0.2]], hd: [[-0.56 - w * 0.06, 0.98 + ae * 0.1, 0.2 + w * 0.1], [0.56 - w * 0.06, 1.0 + ae * 0.06, 0.12 - w * 0.1]], eq: 'b', knee: 0.35 }; },
   sit(s, t) { const w = Math.sin(t * 1.6 + (s.ph || 0) * 20), b = s.bd; return { h: [0, 0.2, -0.32], ln: -0.18 + w * 0.05, tw: w * 0.1, rl: 0, hy: Math.sin(t * 0.8) * 0.6, hx: -0.1, ft: b ? [[-0.27, 0.16, 0.42, -0.2], [0.27, 0.16, 0.42, 0.2]] : [[-0.2, 0.2, 0.42, 0.25], [0.19, 0.2, 0.36, -0.3]], hd: [[-0.42, 0.12, -0.62], b || w < 0.2 ? [0.4, 0.12, -0.6] : [0.42, 1.12 + w * 0.1, -0.1]], eq: b ? 'b' : 's', up: 0.45, bz: 0.42 }; },
   queue(s, t) { const p = (s.ph || 0) * 17, w = Math.sin(t * 0.9 + p), l = Math.sin(t * 0.33 + p); return s.bd ? { h: [w * 0.02, 0.9, -0.02], ln: 0.05, tw: l * 0.1, rl: 0, hy: l * 0.7, hx: 0.05, ft: [[-0.1, 0.135, 0.06, -0.1], [0.2, 0.1, -0.05, 0.3]], hd: [[-0.28, 0.86, 0.12], [0.28, 0.86 + Math.max(0, l) * 0.3, 0.16]], eq: 'b1' } : { h: [w * 0.02, 0.885, -0.04], ln: 0.1, tw: l * 0.12, rl: 0, hy: l * 0.7, hx: 0.05, ft: [[-0.115, 0.13, 0.03, 0], [0.115, 0.13, -0.02, 0]], hd: [[-0.33, 0.98, 0.26], [0.33, 0.98, 0.26 + Math.max(0, w) * 0.03]], pl: [0.12, 0.12], eq: 'sp' }; },
@@ -11093,13 +11169,70 @@ function guestPut(o, C, Q, t) {
 /* 近い人を受け取る。あふれたら false を返し、今までの描き方に回す */
 function guestTake(kind, s, p, yaw, pitch, roll, sy) {
   const D = GNEAR[QUAL] || 0; if (!D) return false; const d2 = p.distanceToSquared(R.camera.position); if (d2 > D * D) return false; const L = R.gsL || (R.gsL = []); if (L.length >= (GCAP[QUAL] || 24)) return false; guestTmp();
-  let po, k = 1.45, y = 0; if (kind === 'bike') { po = 'cyc'; k = 1.45; y = 0; } else if (kind === 'seat') { po = 'seat'; k = 1.28; y = -3.74; } else if (kind === 'ski') { po = s.fall > 0 ? 'sit' : s.bd ? 'board' : 'ski'; if (po === 'sit') { roll = 0; y = -0.5; } else y = -0.06; } else if (s.st === 'q' || s.qk) po = 'queue'; else { if (R._sum) s._cy = 0; else if (s._cy == null) { const r = ((s.ph || 0) * 7.77) % 1; s._cy = s.kid ? 0 : r < 0.36 ? 1 : r < 0.58 ? 2 : 0; } po = (s._spd || 0) > 0.25 ? 'walk' : 'idle'; y = -0.3; if (sy) po = 'idle'; if (s.cheer) po = 'cheer'; }
-  const P = L.pool || (L.pool = Array.from({ length: GMAX }, () => ({ p: new THREE.Vector3() }))), q = P[L.length]; q.p.copy(p); if (kind === 'seat') q.p.add(_g.t.set(0, y, 0)); else q.p.y += y; Object.assign(q, { s, po, k: sy === 0.62 ? 1.1 : k, yaw, pitch: po === 'ski' || po === 'board' || po === 'cyc' ? pitch : 0, roll: roll || 0 }); L.push(q); return true;
+  let po, k = 1.45, y = 0; if (kind === 'bike') { po = 'cyc'; k = 1.45; y = 0; } else if (kind === 'seat') { po = 'seat'; k = 1.28; y = -3.74; } else if (kind === 'tow') { po = 'tow'; y = -0.06; } else if (kind === 'ski') { po = s.fall > 0 ? 'sit' : s.bd ? 'board' : 'ski'; if (po === 'sit') { roll = s._sd || 0; y = -0.5; } else y = -0.06 - (s._lf || 0) * (po === 'ski' ? 1 : 0.45); } else if (s.st === 'q' || s.qk) po = 'queue'; else { if (R._sum) s._cy = 0; else if (s._cy == null) { const r = ((s.ph || 0) * 7.77) % 1; s._cy = s.kid ? 0 : r < 0.36 ? 1 : r < 0.58 ? 2 : 0; } po = (s._spd || 0) > 0.25 ? 'walk' : 'idle'; y = 0; if (sy) po = 'idle'; if (s.cheer) po = 'cheer'; }
+  const P = L.pool || (L.pool = Array.from({ length: GMAX }, () => ({ p: new THREE.Vector3() }))), q = P[L.length]; q.p.copy(p); if (kind === 'seat') q.p.add(_g.t.set(0, y, 0)); else q.p.y += y; Object.assign(q, { s, po, k: sy === 0.62 ? 1.1 : k, yaw, pitch: po === 'tow' || po === 'sit' || po === 'ski' || po === 'board' || po === 'cyc' ? pitch : 0, roll: roll || 0 }); L.push(q); return true;
 }
 function updGuests(dt) {
   const L = R.gsL || (R.gsL = []); if (!L.length && !R.gst) return; const o = guestIM(), C = {}; R.gsT = (R.gsT || 0) + dt; for (let i = 0; i < L.length; i++) guestPut(o, C, L[i], R.gsT); L.length = 0;
   for (const n in o) { const im = o[n], k = Math.min(C[n] || 0, im.instanceMatrix.count); im.visible = k > 0; im.count = k; if (k) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
 }
+/* ================= α15.3：T バー・ロープトウ（雪の上を引かれて登る） =================
+   登り道（圧雪した帯と板の跡）、ばね箱から出る引き綱とバー、斜面に板をつけて登る客。
+   位置はすべて「索の上の留め具」と「そのうしろの雪面」から決めるので、斜面の傾きや支柱の高さが変わっても離れない */
+const TOWT = { tbar: 1, rope: 1 }, TLAG = 5.6, TFOOT = 0.16;
+function towTex() { if (R.towTx) return R.towTx; const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); let sd = 5; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  g.clearRect(0, 0, 256, 256); const q = g.createLinearGradient(0, 0, 256, 0); [[0, 0], [0.12, 0.85], [0.88, 0.85], [1, 0]].forEach(([p, a]) => q.addColorStop(p, `rgba(238,243,249,${a})`)); g.fillStyle = q; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${rn() < 0.5 ? '205,218,233' : '252,254,255'},${(0.15 + rn() * 0.25).toFixed(2)})`; g.fillRect(24 + rn() * 208, rn() * 256, 1 + rn() * 3, 4 + rn() * 18); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return R.towTx = t; }
+const towPt = (d, s, o) => [d.A[0] + d.cf.dir[0] * s + d.cf.perp[0] * o, d.A[1] + d.cf.dir[1] * s + d.cf.perp[1] * o];
+/* 雪面に沿う帯。地面の三角形の境目でも浮き沈みしないよう、細かく刻む */
+function towRibbon(d, s0, s1, o0, o1, up, nx, uvL) { const n = Math.max(2, Math.ceil((s1 - s0) / 1.6)), P = new Float32Array((n + 1) * (nx + 1) * 3), U = new Float32Array((n + 1) * (nx + 1) * 2), I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= nx; i++) { const s = lerp(s0, s1, j / n), o = lerp(o0, o1, i / nx), [x, z] = towPt(d, s, o), k = j * (nx + 1) + i; P[k * 3] = x; P[k * 3 + 1] = surfY(x, z) + up; P[k * 3 + 2] = z; U[k * 2] = i / nx; U[k * 2 + 1] = s / uvL; if (i && j) I.push(k - nx - 2, k - nx - 1, k - 1, k - 1, k - nx - 1, k); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
+function buildTowTrack(lg, d) { if (d.ty !== 'tbar' && d.ty !== 'rope') return; const cf = d.cf, tb = d.ty === 'tbar', w = tb ? cf.sep + 2.6 : cf.sep + 1.9; const summer = G.S && (G.S.phase === 'green' || G.S.phase === 'gend'); if (summer) return;
+  const m = R.towMat || (R.towMat = new THREE.MeshStandardMaterial({ map: towTex(), transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })), a = new THREE.Mesh(towRibbon(d, -3, cf.len + 5, -w + (tb ? 0.6 : 0.9), w, 0.12, 6, 12), m); a.receiveShadow = true; a.renderOrder = 1; lg.add(a);
+  const gm = R.towGr || (R.towGr = new THREE.MeshStandardMaterial({ color: 0xa9bdd4, transparent: true, opacity: 0.75, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })), c = tb ? cf.sep : cf.sep + 0.8; (tb ? [-0.88, -0.52, 0.52, 0.88] : [-0.19, 0.19]).forEach(k => { const q = new THREE.Mesh(towRibbon(d, 0.5, cf.len - 1, c + k - 0.09, c + k + 0.09, 0.145, 1, 12), gm); q.receiveShadow = true; q.renderOrder = 2; lg.add(q); }); }
+/* T バーの引き綱と横木（ばね箱は搬器の形のほうに入っている） */
+function buildTowBars(lg, d, n) { if (d.ty !== 'tbar') return null; const V = d.L.V || {}, J = V.bar === 'J', ac = hexOf(d.L.acc), k = new Kit(); if (J) { k.rod([0, 0.02, 0], [0.62, -0.06, 0.02], 0.05, 0x2a3036, 8); k.rod([0.62, -0.06, 0.02], [0.72, 0.3, 0.02], 0.05, 0x2a3036, 8); }
+  else { [-1, 1].forEach(s => { k.rod([0, 0, 0], [s * 0.45, -0.03, 0.02], 0.055, 0x7d5a3a, 8); k.rod([s * 0.45, -0.03, 0.02], [s * 0.86, 0.05, 0.09], 0.052, 0x7d5a3a, 8, 0.045); k.put(new THREE.SphereGeometry(0.06, 8, 6), ac, s * 0.87, 0.05, 0.09); }); }
+  k.box(0.13, 0.12, 0.12, ac, 0, 0.02, 0); k.rod([0, 0.02, 0], [0, 0.55, 0.06], 0.024, KC.steel, 7); const g = mergeGeometries(k.a.map(([q, c]) => paint(q, c))), mk = (g, m) => { const im = new THREE.InstancedMesh(g, m, n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(im); return im; };
+  return { bar: mk(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })), cord: mk(new THREE.CylinderGeometry(0.022, 0.022, 1, 5).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ color: 0x30383f, roughness: 0.6 })), box: V.bar && V.bar !== 'T' ? 0.85 : 1.15 }; }
+/* 索の上の進み（線の始まりからの長さ）と、客の足もと */
+const towS = (cf, t) => t * cf.tot - (cf.tot - cf.len) / 2;
+let _twA, _twB, _twC, _twQ, _twM, _twS, _twY;
+function towUpd(cr) { const { d, bars, N } = cr, cf = d.cf; cr.up = cr.up || []; if (!_twA) { _twA = new THREE.Vector3(); _twB = new THREE.Vector3(); _twC = new THREE.Vector3(); _twQ = new THREE.Quaternion(); _twM = new THREE.Matrix4(); _twS = new THREE.Vector3(1, 1, 1); _twY = new THREE.Vector3(0, 1, 0); }
+  const lph = G.LPH[d.i] || 0; for (let k = 0; k < N; k++) { const t = G.chairT(d.ty, lph, k, N), s = towS(cf, t), f = d.ty === 'tbar' ? s - TLAG : s, ok = f > 1.2 && f < cf.len - 8; cr.up[k] = { t, s, f, ok };
+    if (!bars) continue; const on = ok && R.towOn && R.towOn[d.i] && R.towOn[d.i][k];
+    for (let j = 0; j < 2; j++) { const [p, yw] = cf.path(j ? 1 - t : t, j ? -1 : 1), i = k * 2 + j; _twA.copy(p).setY(p.y - bars.box); if (!j && on) { const [x, z] = towPt(d, f - 0.24, cf.sep), [x1, z1] = towPt(d, f, cf.sep); _twB.set(x, surfY(x1, z1) + TFOOT - 0.06 + 1.2, z); } else _twB.set(p.x, p.y - bars.box - 1.0, p.z);
+      _twC.copy(_twA).sub(_twB); const L = _twC.length(); _twQ.setFromUnitVectors(_twY, _twC.normalize()); bars.cord.setMatrixAt(i, _twM.compose(_twA, _twQ, _twS.set(1, L, 1))); _twQ.setFromEuler(_e.set(!j && on ? 0.5 : 0, cr.ang + (j || !on ? yw : 0), 0, 'YXZ')); bars.bar.setMatrixAt(i, _twM.compose(_twB, _twQ, _twS.set(1, 1, 1))); } }
+  if (bars) { bars.bar.instanceMatrix.needsUpdate = true; bars.cord.instanceMatrix.needsUpdate = true; } }
+/* 引かれて登る客を 1 人置く。バーから離れている間（乗る前・降りた後）は、乗り場の線の上か降り場の先に立つ */
+function towRide(put, s, li, k, z) { const cr = (R.carriers || []).find(c => c.d.i === li); if (!cr || !cr.up || !cr.up[k]) return false; const { d, up } = cr, cf = d.cf, u = up[k], tb = d.ty === 'tbar', f = clamp(u.f, 1.2, cf.len - 8 + Math.max(0, u.f - cf.len + 8) * 0.4), o = tb ? cf.sep + (z ? 0.7 : -0.7) : cf.sep + 0.8, [x, y] = towPt(d, f, o), gy = surfY(x, y);
+  const [xa, za] = towPt(d, f - 1.2, o), [xb, zb] = towPt(d, f + 1.2, o), ya = surfY(xa, za), yb = surfY(xb, zb), a = Math.atan((yb - ya) / 2.4), [xl, zl] = towPt(d, f, o + 0.8), [xr, zr] = towPt(d, f, o - 0.8), side = clamp(Math.atan((gH(xl, zl) - gH(xr, zr)) / 1.6), -0.4, 0.4); const p = new THREE.Vector3(x, Math.max(gy, (ya + yb) / 2) + TFOOT, y);
+  s._tw = { a, in: tb ? (z ? 1 : -1) : 1, ry: tb ? 0 : clamp((cf.ys(f) - gy - TFOOT + 0.06) / 1.45, 0.7, 1.4), on: u.ok, tb }; s._spd = 0; s._p3 = p.clone(); s._yaw = cr.ang; if (u.ok && R.towNx) (R.towNx[li] || (R.towNx[li] = {}))[k] = 1; put('tow', s, p, cr.ang, -a, side); return true; }
+/* 絵の人が乗っていない搬器にも、混み具合に応じて客を乗せる（2D と同じ決まり）。いす・T バー・ロープトウ */
+function fillRiders(put) { if (!R.carriers) return; const run = G.SCN.lrun || [], fill = G.SCN.lfill || 0, occ = {}; for (const s of G.skiers) if (s.st === 'ride' && !s.gone) (occ[s.li] || (occ[s.li] = {}))[s.k] = 1; const F = R.fillP || (R.fillP = {});
+  for (const cr of R.carriers) { const d = cr.d, li = d.i, tw = TOWT[d.ty], n = tw ? (d.ty === 'tbar' ? 2 : 1) : CHN[d.ty]; if (!n || !run[li]) continue; const fl = tw ? Math.max(fill, 0.45 + fill * 0.4) : fill;
+    for (let k = 0; k < cr.N; k++) { if (occ[li] && occ[li][k]) continue; for (let z = 0; z < n; z++) { if (((k * 7 + z * 13 + li * 5) % 10) / 10 > fl) continue; const id = li * 1000 + k * 10 + z, s = F[id] || (F[id] = { st: 'ride', col: JACK3[(k + z * 3 + li) % JACK3.length], ph: (k * 0.37 + z * 0.61 + li * 0.13) % 1, bd: (k * 3 + z + li) % 4 === 0, kid: (k * 5 + z * 7 + li) % 9 === 0, z });
+        if (tw) { if (cr.up && cr.up[k] && cr.up[k].ok) towRide(put, s, li, k, z); } else { const sp = R.seatPos[li] && R.seatPos[li][k]; if (!sp || sp[2]) continue; const p = new THREE.Vector3((z - (n - 1) / 2) * 0.82, 0, 0).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); s._spd = 0; put('seat', s, p, _e.y, 0, 0); } } } } }
+/* 近い人の姿勢：体は鉛直に立ち、板だけが斜面に沿う。T バーは腰のうしろに当たり、内側の手で柄を、ロープトウは両手で索をつかむ */
+GP.tow = function (s, t, q) { const w = s._tw || { a: 0, in: 1 }, a = w.a, wb = Math.sin(t * 1.9 + (s.ph || 0) * 30), b = 0.05 + wb * 0.015, hl = 0.84, S = Math.sin(a - b), C = Math.cos(a - b), i = w.in, at = (x, up, f) => [x, up * Math.cos(a) + (0.13) * (1 - Math.cos(a)) - f * Math.sin(a), up * Math.sin(a) + f * Math.cos(a)];
+  const hin = w.tb ? at(i * 0.36, 1.32, 0.42) : at(0.4, w.ry || 1, 0.46), hout = w.tb ? at(-i * 0.34, 0.86 + wb * 0.02, 0.24) : at(0.34, w.ry || 1, 0.16), hd = !w.on ? [at(-0.36, 0.98, 0.3), at(0.36, 0.98, 0.3)] : (w.tb ? i > 0 : 1) ? [hout, hin] : [hin, hout];
+  if (s.bd) { const gf = -i, X = v => [-gf * v[2], v[1], gf * v[0]], h = at(0, hl - 0.04, -0.02); return { by: gf * (Math.PI / 2 - 0.0), h: [-gf * h[2], h[1], 0], ln: 0.06, tw: gf * 0.75, rl: -gf * (a - b), hx: 0, hy: gf * 0.7, ft: [[-0.29, 0.135, 0, -0.2], [0.29, 0.135, 0, 0.2]], hd: gf > 0 ? [X(hd[1]), X(hd[0])].map(v => v) : [X(hd[0]), X(hd[1])], eq: 'b', knee: 0.12 }; }
+  return { h: [0, 0.13 + (hl - 0.13) * C, (hl - 0.13) * S], ln: a - b, tw: w.tb ? i * 0.1 : 0.22, rl: 0, hx: -0.04, hy: Math.sin(t * 0.5 + (s.ph || 0) * 9) * 0.35, ft: [[-0.115, 0.13, -0.03, 0], [0.115, 0.13, 0.04, 0]], hd, eq: 's' }; };
+/* 動く歩道：断面（横の位置, 高さ）を斜面に沿って並べる。地面の起伏に合わせて曲がるので、途中で浮いたり埋もれたりしない */
+function beltStrip(d, s0, s1, sec, step = 1.5) { const n = Math.max(2, Math.ceil((s1 - s0) / step)), m = sec.length, P = [], U = [], I = []; for (let j = 0; j <= n; j++) { const s = lerp(s0, s1, j / n), [cx, cz] = towPt(d, s, 0), y = surfY(cx, cz); sec.forEach(([o, h], i) => { const [x, z] = towPt(d, s, o); P.push(x, h < 0 ? surfY(x, z) + h : y + h, z); U.push(i / (m - 1), s / 1.6); if (i && j) { const k = j * m + i; I.push(k - m - 1, k - m, k - 1, k - 1, k - m, k); } }); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
+function buildBelt(lg, d) { const L = Math.hypot(d.B[0] - d.A[0], d.B[1] - d.A[1]) || 1; d.cf = { dir: [(d.B[0] - d.A[0]) / L, (d.B[1] - d.A[1]) / L], perp: [-(d.B[1] - d.A[1]) / L, (d.B[0] - d.A[0]) / L], len: L, tw: [], NT: 0, sep: 0 };
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#2c343b'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#3d474f'; for (let i = 0; i < 8; i++) g.fillRect(0, i * 8, 64, 3); g.fillStyle = '#d9b23a'; g.fillRect(0, 0, 3, 64); g.fillRect(61, 0, 3, 64); const tx = own(new THREE.CanvasTexture(c)); tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; R.belts.push({ i: d.i, tx });
+  const add = (geo, m) => { const q = new THREE.Mesh(geo, m); q.castShadow = !m.transparent; q.receiveShadow = true; lg.add(q); return q; }, side = new THREE.MeshStandardMaterial({ color: hexOf(d.L.acc), roughness: 0.6, side: THREE.DoubleSide }), deck = new THREE.MeshStandardMaterial({ color: 0xaab4bb, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide });
+  add(beltStrip(d, 0, L, [[-0.72, 0.42], [0.72, 0.42]]), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.85, side: THREE.DoubleSide })); [-1, 1].forEach(s => { add(beltStrip(d, -0.6, L + 0.6, [[s * 0.72, 0.46], [s * 1.15, 0.46]]), deck); add(beltStrip(d, -0.6, L + 0.6, [[s * 1.15, 0.46], [s * 1.15, -0.6]]), side); });
+  if ((d.L.V || {}).roof !== 0) { const arc = Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 12; return [Math.cos(a) * 1.75, 0.46 + Math.sin(a) * 3.15]; }); const gl = add(beltStrip(d, 5, L - 3, arc, 2), new THREE.MeshStandardMaterial({ color: 0xcfe6f5, transparent: true, opacity: 0.26, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false })); gl.receiveShadow = false; const k = new Kit(), N = Math.max(2, Math.round((L - 8) / 5)); for (let j = 0; j <= N; j++) { const s = lerp(5, L - 3, j / N), [cx, cz] = towPt(d, s, 0), y = surfY(cx, cz), Q = arc.map(([o, h]) => { const [x, z] = towPt(d, s, o); return [x, y + h, z]; }); for (let i = 1; i < Q.length; i++) k.rod(Q[i - 1], Q[i], 0.045, KC.galv, 5); if (j < N) { const s2 = lerp(5, L - 3, (j + 1) / N), [x1, z1] = towPt(d, s, 0), [x2, z2] = towPt(d, s2, 0); k.rod([x1, surfY(x1, z1) + 3.6, z1], [x2, surfY(x2, z2) + 3.6, z2], 0.04, KC.galv, 5); } } k.into(lg); }
+  [[0, 0], [L, 1]].forEach(([s, top]) => { const g = new THREE.Group(), [x, z] = towPt(d, s, 0); g.position.set(x, surfY(x, z), z); g.rotation.y = Math.atan2(d.cf.dir[0], d.cf.dir[1]); lg.add(g); const k = new Kit(); k.box(2.5, 0.5, 1.3, KC.steel, 0, 0.2, top ? 0.9 : -0.9); k.box(2.5, 0.06, 1.3, KC.warn, 0, 0.47, top ? 0.9 : -0.9); k.rod([1.5, -0.4, 0], [1.5, 1.7, 0], 0.05, KC.galv, 6); k.box(0.3, 0.42, 0.2, KC.red, 1.5, 1.75, 0); postSign(k, g, -2.6, 2.1, top ? -1.2 : 0, 2.6, top ? '出口' : '動く歩道', Math.PI); k.into(g); }); }
+/* 登り道の中に、給水栓・竿・ネット・雪のうねを置かない（客が引かれて通る所なので） */
+function towLines() { const S = G.S; R.towL = []; if (!S) return; S.lifts.forEach((ls, i) => { if (!TOWT[ls.type] && ls.type !== 'carpet') return; const l = G.liftSlot(i); if (!l) return; const A = to3(l.x0, l.y0), B = to3(l.x1, l.y1), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; R.towL.push({ A, d: [(B[0] - A[0]) / L, (B[1] - A[1]) / L], L, w: ls.type === 'tbar' ? TSEP.tbar + 2 : ls.type === 'rope' ? TSEP.rope + 2 : 2.6 }); }); }
+function towNear(x, z, e = 0) { for (const q of R.towL || []) { const dx = x - q.A[0], dz = z - q.A[1], s = dx * q.d[0] + dz * q.d[1]; if (s > -5 && s < q.L + 7 && Math.abs(dx * q.d[1] - dz * q.d[0]) < q.w + e) return true; } return false; }
+function clearTow(grp, keep) { if (!R.towL || !R.towL.length) return; grp.updateMatrixWorld(true); const m = new THREE.Matrix4(), v = new THREE.Vector3(), z0 = new THREE.Matrix4().makeScale(0, 0, 0); let n = 0;
+  grp.traverse(o => { if (!o.isMesh || keep.includes(o.material)) return; if (o.isInstancedMesh) { for (let i = 0; i < o.instanceMatrix.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); if (towNear(v.x, v.z, 0.4)) { o.setMatrixAt(i, z0); n++; } } o.instanceMatrix.needsUpdate = true; return; }
+    const g = o.geometry, P = g && g.attributes.position; if (!P || P.count > 60000) return; if (!g.boundingSphere) g.computeBoundingSphere(); const c = v.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld), r = g.boundingSphere.radius; if (r < 4) { if (towNear(c.x, c.z, 0.6)) { o.visible = false; n++; } return; }
+    const near = i => { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); return towNear(v.x, v.z, 0.5); }, ix = g.index, T = ix ? ix.count : P.count; let hit = false; const F = Array.from({ length: P.count }, (_, i) => near(i)), out = []; for (let i = 0; i < T; i += 3) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, d = ix ? ix.getX(i + 2) : i + 2; if (F[a] || F[b] || F[d]) hit = true; else out.push(a, b, d); } if (hit && !g.userData.keep) { g.setIndex(out); n++; } }); R.towCleared = n; }
 /* ================= α14：車・バス・圧雪車・降雪機 =================
    車は 4 つの車形を曲面で起こす。圧雪車は履帯の板が進んだ分だけ回り、運転席に人が乗る。降雪機は羽根が回る。
    近くは細かい形、遠くは同じ輪かくの簡単な形に切り替える */
@@ -11229,6 +11362,7 @@ function gunGeos() {
 function buildGuns(grp, n) {
   const cnt = Math.min(24, n * 3), Q = gunGeos(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide }), mk = (g, c) => { const im = new THREE.InstancedMesh(g, mat, c); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; grp.add(im); return im; }; R.guns = []; const Ms = [];
   for (let k = 0; k < cnt; k++) { const cp = R.polys[k % R.polys.length], j = Math.floor((0.15 + 0.7 * ((k * 0.381) % 1)) * (cp.q.length - 1)), a = cp.q[Math.max(0, j - 1)], b = cp.q[Math.min(cp.q.length - 1, j + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, sd = k % 2 ? 1 : -1, x = cp.q[j][0] - dz / L * sd * (cp.w / 2 + 3), z = cp.q[j][1] + dx / L * sd * (cp.w / 2 + 3), y = gH(x, z), aim = Math.atan2(dz / L * sd + dx / L * 0.6, -dx / L * sd + dz / L * 0.6);
+    if (towNear(x, z, 1.4) || R.polys.some(c => c !== cp && c.q.some((q, i) => i && segD(x, z, c.q[i - 1][0], c.q[i - 1][1], q[0], q[1]) < c.w / 2 + 0.5))) continue;   // 登り道や、ほかのコースの中には置かない
     const m = new THREE.Matrix4().makeRotationY(aim).setPosition(x, y, z); { const f = (u, v) => gH(x + Math.cos(aim) * u + Math.sin(aim) * v, z - Math.sin(aim) * u + Math.cos(aim) * v); m.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.atan((f(0, 1.2) - f(0, -1.2)) / 2.4) * 0.8, 0, Math.atan((f(1.1, 0) - f(-1.1, 0)) / 2.2) * 0.8))); } Ms.push(m); R.guns.push([x + Math.sin(aim) * 0.9, y + 3.2, z + Math.cos(aim) * 0.9, aim]); }
   R.gunIM = { near: mk(Q.near, 8), far: mk(Q.far, cnt), fan: mk(Q.fan, 8), Ms, M: Q.M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.72, 0)), a: 0, idx: [] };
 }

@@ -112,7 +112,9 @@ function carProf(h, lights) { if (h == null) return 1; return h < 6 ? 0.05 : h <
 function curWeather() { return S.last ? S.last.w : (S.forecast[0] ? S.forecast[0].w : 'fine'); }
 function newSkier() { return { c: Math.floor(Math.random() * visC()), t: Math.random(), sp: 0.06 + Math.random() * 0.07, col: JACKETS[Math.floor(Math.random() * JACKETS.length)], ph: Math.random() * 6, bd: Math.random() < 0.3, kid: Math.random() < 0.2 }; }
 function liftSlotOf(s, i) {
-  const ls = s && s.lifts && s.lifts[i], g = ls && ls.geo; if (!g) return LSLOT[i % LSLOT.length];
+  const ls = s && s.lifts && s.lifts[i], g = ls && ls.geo; if (ls && ls.type === 'carpet') { const b = g || LSLOT[i % LSLOT.length], L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 1, k = Math.min(1, (LIFT_TYPES.carpet.len || 120) / 3 / L), key = 'c' + [b.x0, b.y0, b.x1, b.y1].join(); if (ls._gk === key && ls._g) return ls._g;   /* 動く歩道は緩い斜面の約 120 m だけ（画面の 1 単位 ≒ 3 m） */
+    const x1 = b.x0 + (b.x1 - b.x0) * k, y1 = b.y0 + (b.y1 - b.y0) * k, n = L * k, o = { x0: b.x0, y0: b.y0, x1, y1, len: n, nx: (y1 - b.y0) / n, ny: -(x1 - b.x0) / n, tf: 0, custom: !!g }; Object.defineProperty(ls, '_g', { value: o, writable: true, enumerable: false, configurable: true }); Object.defineProperty(ls, '_gk', { value: key, writable: true, enumerable: false, configurable: true }); return o; }
+  if (!g) return LSLOT[i % LSLOT.length];
   const key = g.x0 + ',' + g.y0 + ',' + g.x1 + ',' + g.y1; if (ls._gk === key && ls._g) return ls._g;
   const dx = g.x1 - g.x0, dy = g.y1 - g.y0, n = Math.hypot(dx, dy) || 1; const o = { x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, len: n, nx: dy / n, ny: -dx / n, tf: 0, custom: true };
   Object.defineProperty(ls, '_g', { value: o, writable: true, enumerable: false, configurable: true }); Object.defineProperty(ls, '_gk', { value: key, writable: true, enumerable: false, configurable: true }); return o;
@@ -157,11 +159,11 @@ function tapPin(x, y, sc) {
 /* ===== 冬の来場者の行動：駐車場→リフト待ち→乗車→降り場→滑走→（食事など）→リフト待ち ===== */
 const PLEN = new WeakMap(), LPH = [], PTK = [], RIDN = [], LBT = [];
 function plenOf(p) { let v = PLEN.get(p); if (v == null) { v = 0; for (let i = 1; i < p.length; i++) v += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); PLEN.set(p, v); } return v; }
-const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 7 : Math.max(8, Math.round(l.len / 14));
+const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7 : ty === 'carpet' ? 0 : ty === 'tbar' ? Math.max(8, Math.round(l.len / 12)) : ty === 'rope' ? Math.max(8, Math.round(l.len / 9)) : Math.max(8, Math.round(l.len / 14));
 const chairT = (ty, lph, k, N) => ty === 'ropeway' ? (lph * 0.5 + k * 0.5) % 1 : (lph + k / N) % 1;
 const SEATN = { pair: 2, triple: 3, fquad: 4, funitel: 10, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
-const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7.5 : ty === 'carpet' ? 0 : (ty === 'rope' || ty === 'tbar') ? 6 : 5.8;
-function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
+const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7.5 : ty === 'carpet' ? 0 : ty === 'tbar' ? 7 : ty === 'rope' ? 2.7 : 5.8;
+function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : ty === 'rope' ? 0.35 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
 // v80 乗り場の列：ロープで仕切った折り返しの列（ふもとは 1 列 18 人、中腹は 8 人）
 const QPER = 18, QDX = 2.3, QDY = 4.4, QN = [];
 function qSlot(l, k) { const dir = l.x1 >= l.x0 ? -1 : 1; if (!atBase(l)) { const row = Math.floor(k / 8), j = row % 2 ? 7 - (k % 8) : k % 8; return [l.x0 + dir * (3 + j * 2.4), l.y0 + 1.2 + row * 2.0]; } const row = Math.floor(k / QPER), j = row % 2 ? QPER - 1 - (k % QPER) : k % QPER; return [l.x0 + dir * (4 + j * QDX), GROUND + 3 + row * QDY]; }
@@ -196,6 +198,8 @@ function planCourse(s, top) {
   c.sort((a, b) => a[1] - b[1]); const near = c.filter(z => z[1] < 45); const pool = near.length ? near : c.slice(0, Math.min(3, c.length)); s.c = pool[Math.floor(Math.random() * pool.length)][0]; const p0 = pathOf(s.c)[0];
   s.st = 'walk'; s.nx = 'glide'; s.wp = [[p0[0], p0[1]]]; s.wi = 0; s.t = 0; s.sp = 0.07 + Math.random() * 0.05;
 }
+/* 途中で終わる乗り物から：いちばん近いコースの、いちばん近い所から滑る */
+function joinCourse(s, p) { let b = null; for (let i = 0; i < visC(); i++) { const q = pathOf(i); for (let j = 0; j < q.length - 2; j++) { const d = Math.hypot(q[j][0] - p[0], q[j][1] - p[1]) + (gradeOf(i) === 'g' ? 0 : 8); if (!b || d < b[0]) b = [d, i, j / (q.length - 1)]; } } if (!b) return planCourse(s, p); s.c = b[1]; s.st = 'walk'; s.nx = 'glide'; s.t0 = b[2]; s.t = b[2]; s.wp = [posOn(pathOf(b[1]), b[2])]; s.wi = 0; s.sp = 0.07 + Math.random() * 0.02; }
 function planExit(s, ctx) {
   const p = pathOf(s.c), e = p[p.length - 1], from = [e[0], e[1]]; s.x = e[0]; s.y = e[1]; s.fd = 1;
   if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = leaveWp(s, e[0]); s.wi = 0; return; }
@@ -227,17 +231,19 @@ function figHead(c, k, hx, hy, r, face) {
   c.fillStyle = '#20262c'; c.fillRect(hx - r * 1.05, hy - r * 0.05, r * 2.1, r * 0.55);
   if (face) { const g = c.createLinearGradient(0, hy - r * 0.05, 0, hy + r * 0.5); g.addColorStop(0, k.ln); g.addColorStop(1, '#3a2a5a'); c.fillStyle = g; c.fillRect(hx + r * 0.05, hy, r * 0.95, r * 0.45); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(hx + r * 0.2, hy + 0.05, r * 0.3, r * 0.12); }
 }
-function drawSkiFig(c, s, x, y, lat, sw, fd, T) {
+/* tl：板の傾き（進む向きの斜面に合わせる。＋が先下がり）、fs：板の見える長さ（こちらを向くと短く見える） */
+function drawSkiFig(c, s, x, y, lat, sw, fd, T, tl, fs) {
+  if (tl == null) { tl = lat * 0.3; fs = 1; } const tb = tl * 0.35, tr = tl - tb;
   const hs = (s.kid ? 0.78 : 1) * 0.78, k = figKit(s), Y = v => -v * hs;
-  c.fillStyle = 'rgba(40,70,100,.22)'; c.beginPath(); c.ellipse(x + 0.4, y + 0.6, 3.2, 0.55, 0, 0, 7); c.fill();
-  c.save(); c.translate(x, y); c.rotate(lat * 0.3 * fd); c.scale(fd, 1); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(40,70,100,.22)'; c.beginPath(); c.ellipse(x + 0.4, y + 0.6, 3.2 * fs, 0.55, tl * fd, 0, 7); c.fill();
+  c.save(); c.translate(x, y); c.scale(fd, 1); c.rotate(tb); c.lineCap = 'round'; c.lineJoin = 'round';
   if (s.bd) {
     const cr = 0.55 + 0.35 * Math.abs(lat) + (s.crouch || 0), bc = boardOf(s), e = lat * 0.35;
     // 板
-    c.fillStyle = bc; c.beginPath(); c.moveTo(-3.6, 0.25 + e); c.quadraticCurveTo(-3.9, 0.85 + e, -3.2, 0.95 + e); c.lineTo(3.2, 0.55 - e); c.quadraticCurveTo(3.9, 0.45 - e, 3.6, -0.15 - e); c.closePath(); c.fill();
+    c.save(); c.rotate(tr); c.scale(fs, 1); c.fillStyle = bc; c.beginPath(); c.moveTo(-3.6, 0.25 + e); c.quadraticCurveTo(-3.9, 0.85 + e, -3.2, 0.95 + e); c.lineTo(3.2, 0.55 - e); c.quadraticCurveTo(3.9, 0.45 - e, 3.6, -0.15 - e); c.closePath(); c.fill();
     c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-3.1, 0.8 + e * 0.9, 6.2, 0.22);
     // ブーツと脚（膝を曲げる）
-    c.fillStyle = '#1b2026'; c.fillRect(-1.9, -0.5, 1.3, 0.9); c.fillRect(0.6, -0.6, 1.3, 0.9);
+    c.fillStyle = '#1b2026'; c.fillRect(-1.9, -0.5, 1.3, 0.9); c.fillRect(0.6, -0.6, 1.3, 0.9); c.restore();
     const hipY = Y(1.9 + 0.2 - cr * 0.55), knY = Y(1.0);
     c.strokeStyle = k.pd; c.lineWidth = 1.05; c.beginPath(); c.moveTo(1.1, -0.3); c.lineTo(1.6, knY); c.lineTo(0.5, hipY); c.stroke();
     c.strokeStyle = k.pc; c.beginPath(); c.moveTo(-1.2, -0.3); c.lineTo(-0.5, knY); c.lineTo(-0.6, hipY); c.stroke();
@@ -254,8 +260,9 @@ function drawSkiFig(c, s, x, y, lat, sw, fd, T) {
   } else {
     const cr = 0.2 * Math.abs(lat) + (s.crouch || 0), kc = skiOf(s);
     // スキー板（先が反る）
+    c.save(); c.rotate(tr); c.scale(fs, 1);
     [[0.55, 1], [1.25, 0.75]].forEach(([yy, a]) => { c.strokeStyle = kc; c.globalAlpha = a; c.lineWidth = 0.55; c.beginPath(); c.moveTo(-3.3, yy + 0.05); c.lineTo(3.0, yy - 0.1); c.quadraticCurveTo(3.7, yy - 0.15, 3.8, yy - 0.7); c.stroke(); });
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; c.restore();
     c.fillStyle = '#1b2026'; c.beginPath(); c.roundRect ? c.roundRect(-0.9, -0.45, 1.9, 1.1, 0.3) : c.rect(-0.9, -0.45, 1.9, 1.1); c.fill();
     // 脚（膝を前に）
     const hipY = Y(2.0 - cr * 0.7), knY = Y(1.05);
@@ -375,13 +382,14 @@ function winterSkiers(c, dt, T, ctx) {
     // ---- リフト乗車中 ----
     if (s.st === 'ride') {
       const ls = S.lifts[s.li], l = liftSlot(s.li), ty = ls.type, N = liftN(l, ty);
-      let t, arrived = false;
+      let t, arrived = false; const car0 = ty === 'carpet';
       if (ty === 'carpet') { s.u += (ctx.run[s.li] || RIDN[s.li] > 0 && ls.down <= 0 ? 7 : 0) * dt / l.len; t = s.u; arrived = s.u >= 1; }
       else { t = chairT(ty, LPH[s.li] || 0, s.k, N); if (t < s.pt - 0.5) arrived = true; s.pt = t; }
-      if (arrived) { if (s.bT != null && T > s.bT) { const d = T - s.bT; RIDET[s.li] = RIDET[s.li] ? RIDET[s.li] * 0.9 + d * 0.1 : d; } s.bT = null; planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
+      if (arrived) { if (s.bT != null && T > s.bT) { const d = T - s.bT; RIDET[s.li] = RIDET[s.li] ? RIDET[s.li] * 0.9 + d * 0.1 : d; } s.bT = null; if (car0) joinCourse(s, [l.x1, l.y1]); else planCourse(s, [l.x1, l.y1]); s.x = l.x1; s.y = l.y1; return; }
       const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel' || ty === 'ropeway', tow = ty === 'rope' || ty === 'tbar', car = ty === 'carpet';
       if (gond) { s.x = l.x0 + (l.x1 - l.x0) * t; s.y = l.y0 + (l.y1 - l.y0) * t; return; }
-      if (tow || car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawSkiFig(c, s, x, y, 0.2, 0, l.x1 >= l.x0 ? 1 : -1, T); return; }
+      if (tow) { const f = towFoot(l, ty, t, s.z) || towAt(l, t, TOWO[ty] + 1); s.x = f[0]; s.y = f[1]; drawTowRider(c, s, f[0], f[1], (l.x1 - l.x0) / l.len, (l.y1 - l.y0) / l.len, ty, T, towHold(l, ty, t, f)); return; }
+      if (car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawTowRider(c, s, x, y, (l.x1 - l.x0) / l.len, (l.y1 - l.y0) / l.len, 'carpet', T, [[1, -1.7]]); return; }
       const q = liftPos(l, ty, t, 2.4); s.x = q[0]; s.y = q[1]; drawSeated(c, s, q[0], q[1], l.x1 >= l.x0 ? 1 : -1, SEATN[ty] || 2); return;
     }
     // ---- 滑走 ----
@@ -406,7 +414,9 @@ function winterSkiers(c, dt, T, ctx) {
       return;
     }
     const lat = Math.cos(s.tp), sw = Math.sin(T * 7 + s.ph * 3);
-    drawSkiFig(c, s, x, y, lat, sw, s.fd, T);
+    // 板の向き：進む方向（コースの下り＋ターンの横）に合わせる。まっすぐ下りるときは、板を手前に向けて短く見せる
+    { const ux = (b[0] - a[0]) / bl, uy = (b[1] - a[1]) / bl, m = amp * Math.cos(s.tp) / lam, vx = ux + uy * m, vy = uy - ux * m, w = clamp(Math.atan2(vy, Math.abs(vx)), -0.2, 0.78), k = 1 - Math.exp(-Math.max(dt, 0.004) * 14); s.tl = s.tl == null ? w : s.tl + (w - s.tl) * k; const f = clamp(0.52 + Math.abs(vx) * 0.75, 0.52, 1); s.fs = s.fs == null ? f : s.fs + (f - s.fs) * k; }
+    drawSkiFig(c, s, x, y, lat, sw, s.fd, T, s.tl, s.fs);
     if (sm && SPRAY.length < 150 && Math.abs(lat) > 0.75 && Math.random() < 1.6 * dt) SPRAY.push({ x: x - lat * 1.5, y: y, vx: -lat * (10 + Math.random() * 8), vy: -(6 + Math.random() * 9), l: 0.55 });
   });
   skiers = skiers.filter(s => !s.gone);

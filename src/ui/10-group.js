@@ -68,11 +68,19 @@ function groupHTML() {
     <button class="btn small ${hon.length ? 'primary' : ''}" type="button" data-mg="gnext:1" ${hon.length ? '' : 'disabled'}>${hon.length ? `${g.gen + 1}周目を始める` : 'まだ認定がありません'}</button></div>`;
   return h;
 }
+/* 中身の欠けたセーブを、遊べる形に補う。欠けていない所には触らない */
+function healSave(o) {
+  const num = v => typeof v === 'number' && Number.isFinite(v); if (LOCS[o.loc] && ['fresh', 'debt', 'anom', 'evCool'].every(k => num(o[k])) && num(o.startYear) && num(o.money) && num(o.season) && num(o.day) && num(o.rep) && num(o.depth) && Array.isArray(o.lifts) && o.lifts.length && o.cfg && o.rental && o.stats && Array.isArray(o.forecast) && o.forecast.length && Array.isArray(o.log) && Array.isArray(o.hist) && Array.isArray(o.mods) && Array.isArray(o.history) && o.cool && num(o.nextLift) && num(o.terr)) return o;
+  const f = newState(LOCS[o.loc] ? o.loc : 'nagano', String(o.name || 'スキー場'), o.mode, o.diff), bad = (v, d) => v == null || (typeof d === 'number' && !num(v)) || (d && typeof d === 'object' && (typeof v !== 'object' || Array.isArray(v) !== Array.isArray(d)));
+  if (!LOCS[o.loc]) o.loc = f.loc; if (!/^(pre|season|end|green|gend|over)$/.test(o.phase)) o.phase = 'pre';
+  Object.keys(f).forEach(k => { const d = f[k]; if (d == null) return; if (bad(o[k], d)) o[k] = d; else if (typeof d === 'object' && !Array.isArray(d)) Object.keys(d).forEach(q => { if (d[q] != null && bad(o[k][q], d[q])) o[k][q] = d[q]; }); });
+  o.lifts = o.lifts.filter(l => l && LIFT_TYPES[l.type]); if (!o.lifts.length) o.lifts = f.lifts; o.nextLift = Math.max(o.nextLift, 1 + Math.max(...o.lifts.map(l => l.id | 0))); if (!o.forecast.length || o.forecast.some(q => !q || !q.w)) o.forecast = f.forecast; if (o.phase === 'season' && !o.last && o.day > 0) o.last = null; return o;
+}
 function loadSave() {
   try {
     const raw = localStorage.getItem(KEY); if (!raw) return null;
     const o = JSON.parse(raw);
-    return o && o.v === 2 && o.lv && o.phase && o.forecast ? ensureMgmt(o) : null;
+    return o && o.v === 2 && o.lv && o.phase && o.forecast ? ensureMgmt(healSave(o)) : null;
   } catch (e) { return null; }
 }
 

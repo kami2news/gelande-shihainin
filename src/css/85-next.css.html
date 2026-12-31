@@ -126,4 +126,9 @@ html.yk-on.yk-vp #app #bxNews { width: calc(348px * var(--lz)); } html.yk-vp #bx
 html.yk-vp #panel > .pane, html.yk-vp #sheet > *, html.yk-vp #bxNews > * { zoom: var(--lz); } html.yk-vp #sheet:has(.nippo) > * { zoom: 1; } html.yk-vp #start .stw > * { zoom: min(var(--lz), 1.14); }
 @media (min-width: 1100px) and (max-width: 1399px) { html.yk #start .st-ttl .ttl { font-size: 32px !important; } html.yk #start .st-ttl p { max-width: 15.5em; font-size: 14px; } }
 @media (min-width: 1100px) and (max-height: 640px) { html.yk #sheet .nippo { --np: 6px; } html.yk #sheet:has(.nippo) { padding-top: 12px !important; padding-bottom: 12px !important; } }
+/* α15.3 大きな画面（4K など）：手前の雪・空の表示・道具も同じ倍率で大きくする */
+html.yk.yk-big { --bh: calc(128px * var(--lz)); } html.yk-big :is(.x-sky, .x-top, .x-row) { zoom: var(--lz); } html.yk-big #app #nx .x-view { zoom: var(--lz); bottom: calc((var(--bh) + 6px) / var(--lz)); } html.yk-big #app ~ .toast { font-size: calc(15px * var(--lz)) !important; border-radius: 40px !important; } html.yk-big #sheet { max-width: calc(560px * var(--lz)); } html.yk-big #plate .pl, html.yk-big #wHead > * { zoom: var(--lz); } html.yk-big #app:not(.wclosed) #bxNews { visibility: hidden; }
+/* α15.3 小さいスマホ：速さのボタンが再生ボタンの下にもぐらないようにし、一言の知らせが出ている間はカードをしりぞける */
+@media (max-width: 379px) { html.yk-on #app #nx .controls .seg button { width: 37px; font-size: 14px !important; } html.yk-on #app #nx .controls #playBtn { width: 54px !important; height: 54px; } html.yk-on #app #nx .controls #playBtn::before { left: 18px; top: 14px; } html.yk-on #app #nx .controls #nextBtn { padding: 0 4px !important; font-size: 15px; } }
+@media (max-width: 599px) and (max-height: 700px) { html.yk-sp:has(.toast:not([hidden])) #app #bxNews { opacity: 0; pointer-events: none; } }
 </style>

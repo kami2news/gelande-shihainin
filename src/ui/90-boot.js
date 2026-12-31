@@ -8,7 +8,7 @@ buildOps(); buildParams(); buildFac(); fit(); renderAll(); bxApply(); nxInit(); 
 if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else window.addEventListener('resize', fit);
 let lastT = performance.now(), clock = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; clock += dt;
+  const dt = Math.max(0, Math.min(0.1, (now - lastT) / 1000)); lastT = now; clock += dt;   // 開いた直後の 1 コマは、時刻の基準の違いで経過がマイナスになることがある
   if (playing && !modalOpen()) {
     acc += dt * 1000; if (RIDE.on) acc = Math.min(acc, STEP[speed] * 0.96);   // 滑っているあいだは日を送らない
     while (acc >= STEP[speed] && playing && !modalOpen()) { acc -= STEP[speed]; advance(); }

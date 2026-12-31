@@ -33,12 +33,13 @@ function courseMarks(g, p, lw, d, o, rr) {
   if (d.pipe) for (let t = 0.05; t < 0.97; t += 0.09) { const q = at(t, lw / 2 + 1.2); g.fillStyle = '#c8382e'; g.fillRect(q[0] - 0.5, q[1] - 1.6, 1, 1.6); }
 }
 function courseLayer(c, o) {
-  const s = o.sc > 4.2 ? 3.5 : o.sc > 2.6 ? 2.5 : 1.5, paths = o.paths, sig = paths.map(p => p.length + ':' + p[0][0].toFixed(1) + ',' + p[p.length - 1][1].toFixed(1) + ',' + p[(p.length >> 1)][0].toFixed(1)).join(';'), key = [BDK.key, Math.round(o.op * 20), o.summer ? 1 : 0, sig, s, (o.cd || []).map(d => d.st + '' + d.pipe + d.f).join(','), o.dep == null ? '' : Math.round(o.dep / 25)].join('|');
+  const s = o.sc > 4.2 ? 3.5 : o.sc > 2.6 ? 2.5 : 1.5, paths = o.paths, sig = paths.map(p => p.length + ':' + p[0][0].toFixed(1) + ',' + p[p.length - 1][1].toFixed(1) + ',' + p[(p.length >> 1)][0].toFixed(1)).join(';'), key = [BDK.key, Math.round(o.op * 20), o.summer ? 1 : 0, sig, s, (o.cd || []).map(d => d.st + '' + d.pipe + d.f).join(','), o.dep == null ? '' : Math.round(o.dep / 25), (o.tow || []).map(w => w[4] + w.slice(0, 4).map(v => v.toFixed(1))).join(';')].join('|');
   if (CLK.key !== key) {
     try {
       const cv = CLK.cv || (CLK.cv = document.createElement('canvas')); cv.width = Math.round((W + 2 * PAD) * s); cv.height = Math.round(300 * s); const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, PAD * s, 0);
       g.lineJoin = 'round'; g.lineCap = 'round';
       const line = (p, dx, dy) => { g.beginPath(); p.forEach((q, j) => j ? g.lineTo(q[0] + dx, q[1] + dy) : g.moveTo(q[0] + dx, q[1] + dy)); };
+      if (o.tow) towTracks(g, o.tow, o);
       paths.forEach((p, i) => { const lw = o.lws[i];
         line(p, 1.3, 0.8); g.strokeStyle = o.summer ? 'rgba(30,96,78,.20)' : 'rgba(118,164,216,.42)'; g.lineWidth = lw + 1.6; g.stroke();
         line(p, 0, 0); g.strokeStyle = o.summer ? `rgba(190,224,138,${Math.min(1, o.op * 1.5).toFixed(2)})` : `rgba(255,255,255,${o.op.toFixed(2)})`; g.lineWidth = lw; g.stroke();
@@ -49,7 +50,7 @@ function courseLayer(c, o) {
       const tr = rndSeed(7771), list = [];
       paths.forEach((p, i) => { const lw = o.lws[i];
         for (let j = 1; j < p.length - 1; j++) { const a = p[j - 1], b = p[j + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-          [-1, 1].forEach(sd => { if (tr() < 0.74) return; const t0 = clamp((p[j][1] - 50) / (GROUND - 50), 0, 1), ts = 2.2 + t0 * 3.6 + tr() * 1.2, off = lw / 2 + ts * 0.9 + tr() * 1.6, x = p[j][0] + nx * off * sd, y = p[j][1] + ny * off * sd + ts * 0.3; if (y > GROUND - 5) return; list.push({ x, y, s: ts, k: tr() < 0.1 ? 1 : 0, t: 0.35 + t0 * 0.6 }); }); } });
+          [-1, 1].forEach(sd => { if (tr() < 0.74) return; const t0 = clamp((p[j][1] - 50) / (GROUND - 50), 0, 1), ts = 2.2 + t0 * 3.6 + tr() * 1.2, off = lw / 2 + ts * 0.9 + tr() * 1.6, x = p[j][0] + nx * off * sd, y = p[j][1] + ny * off * sd + ts * 0.3; if (y > GROUND - 5 || (o.tow || []).some(w => towDist(w, x, y) < 5.4 + ts * 0.5)) return; list.push({ x, y, s: ts, k: tr() < 0.1 ? 1 : 0, t: 0.35 + t0 * 0.6 }); }); } });
       list.sort((a, b) => a.y - b.y); list.forEach(t => paintTree(g, t, o));
       CLK.key = key; CLK.bad = 0;
     } catch (e) { CLK.key = key; CLK.bad = 1; try { window.__clErr = String(e); } catch (_) { } return false; }

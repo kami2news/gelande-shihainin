@@ -75,18 +75,6 @@ function drawTram(c, x, y, sway, L, pax, seed, nite, snow, k) {
   c.fillStyle = '#fff'; c.font = 'bold 1.6px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(k + 1), R0 - 2.6, top + 1.35);
   if (snow) { c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.roundRect ? c.roundRect(L0 + 0.8, top - 0.5, cw - 1.6, 0.6, 0.3) : c.rect(L0 + 0.8, top - 0.5, cw - 1.6, 0.6); c.fill(); }
 }
-// Tバー（ばね箱から引き出す）とロープトウ（つかみ）
-function drawTowCarrier(c, x, y, ty, L, dirI, snow) {
-  if (ty === 'tbar') {
-    const ext = dirI === 0 ? 4.4 : 1.6;
-    c.fillStyle = '#2a3036'; c.fillRect(x - 0.45, y - 0.3, 0.9, 0.8); c.fillStyle = L.acc; c.beginPath(); c.roundRect ? c.roundRect(x - 0.7, y + 0.4, 1.4, 1.7, 0.5) : c.rect(x - 0.7, y + 0.4, 1.4, 1.7); c.fill();
-    c.strokeStyle = '#5a646c'; c.lineWidth = 0.22; c.beginPath(); c.moveTo(x, y + 2.1); c.lineTo(x, y + ext); c.stroke();
-    c.strokeStyle = '#2a3036'; c.lineWidth = 0.55; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 1.8, y + ext + 0.2); c.quadraticCurveTo(x, y + ext - 0.5, x + 1.8, y + ext + 0.2); c.moveTo(x, y + ext - 0.3); c.lineTo(x, y + ext + 0.2); c.stroke();
-    c.strokeStyle = L.acc; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 1.6, y + ext + 0.15); c.lineTo(x - 0.7, y + ext - 0.15); c.moveTo(x + 0.7, y + ext - 0.15); c.lineTo(x + 1.6, y + ext + 0.15); c.stroke();
-  } else {
-    c.fillStyle = '#2a3036'; c.fillRect(x - 0.25, y - 0.2, 0.5, 0.5); c.strokeStyle = '#5a646c'; c.lineWidth = 0.18; c.beginPath(); c.moveTo(x, y + 0.3); c.lineTo(x, y + 1.6); c.stroke(); c.fillStyle = '#f2c230'; c.beginPath(); c.roundRect ? c.roundRect(x - 0.55, y + 1.5, 1.1, 0.55, 0.25) : c.rect(x - 0.55, y + 1.5, 1.1, 0.55); c.fill();
-  }
-}
 function glow(c, x, y, r, a, sy) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,230,150,' + a + ')'); g.addColorStop(0.45, 'rgba(255,220,130,' + (a * 0.45) + ')'); g.addColorStop(1, 'rgba(255,210,120,0)'); c.save(); c.translate(x, y); c.scale(1, sy || 1); c.translate(-x, -y); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); }
 function drawScene(dt, T) {
   if (!S) return; syncTerrain();
@@ -147,7 +135,7 @@ function drawScene(dt, T) {
   const wearC = ci => gN === 0 ? 1 : nightOn ? (Math.floor(ci / gN) < jp ? 0 : Math.floor(ci / gN) === jp ? 1 - gTT : 1) : dayWear;
   c.lineJoin = 'round'; c.lineCap = 'round';
   const CPs = [], CLW = []; for (let i = 0; i < nC; i++) { CPs.push(pathOf(i)); CLW.push(cdevOf(S, i).f === 'fam' ? 16 : gradeOf(i) === 'k' ? 10.5 : 13); }
-  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null });
+  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null, tow: S.lifts.slice(0, LSLOT.length).map((ls, i) => { if (!isTow(ls.type) && ls.type !== 'carpet') return null; const l = liftSlot(i); return [l.x0, l.y0, l.x1, l.y1, ls.type]; }).filter(Boolean) });
   for (let i = 0; i < nC; i++) {
     const p = CPs[i], lw = CLW[i];
     c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
@@ -229,15 +217,15 @@ function drawScene(dt, T) {
   const nL = Math.min(S.lifts.length, LSLOT.length);
   for (let i = 0; i < nL; i++) {
     const ls = S.lifts[i], l = liftSlot(i), run = (active || (!summer && dayOpen && RIDN[i] > 0)) && ls.on && ls.down <= 0, lspd = run ? 0.075 : 0, ty = ls.type;
-    const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd;
+    const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd; if (!i) { SCN.lrun = []; SCN.lfill = clamp(busy + 0.25, 0.25, 1); } SCN.lrun[i] = run;
     const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel', rope = ty === 'ropeway', carpet = ty === 'carpet', tow = ty === 'rope' || ty === 'tbar';
     const cable = ls.down > 0 ? 'rgba(208,56,56,.95)' : 'rgba(31,63,102,.80)';
-    const CH = rope ? 10 : gond ? 7.5 : carpet ? 0 : tow ? 6 : 5.8, SAG = rope ? 1.7 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
+    const CH = CHH(ty), OFS = tow ? TOWO[ty] : 2.4, SAG = rope ? 1.7 : ty === 'rope' ? 0.35 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
     const LP = (t, o) => { const f = t * nT; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CH - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; };
     const wheel = (wx, wy, r, an) => { c.strokeStyle = '#c8d3dc'; c.lineWidth = 0.7; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.stroke(); c.strokeStyle = '#7d8c99'; c.lineWidth = 0.5; c.beginPath(); for (let q = 0; q < 3; q++) { const aa = an + q * 1.047; c.moveTo(wx - Math.cos(aa) * r, wy - Math.sin(aa) * r); c.lineTo(wx + Math.cos(aa) * r, wy + Math.sin(aa) * r); } c.stroke(); };
     // 鉄塔（トラス＋滑車）
     if (!carpet) for (let k = 1; k < nT; k++) {
-      const t = k / nT, x = l.x0 + (l.x1 - l.x0) * t, y = l.y0 + (l.y1 - l.y0) * t, top = y - CH - 2.2, hw = rope ? 2.6 : 1.7;
+      const t = k / nT, x = l.x0 + (l.x1 - l.x0) * t, y = l.y0 + (l.y1 - l.y0) * t, top = y - CH - (ty === 'rope' ? 0.8 : 2.2), hw = rope ? 2.6 : ty === 'rope' ? 1.1 : 1.7;
       if (gond || rope) {
         c.strokeStyle = '#3a4752'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - hw, y + 1); c.lineTo(x - 0.6, top); c.moveTo(x + hw, y + 1); c.lineTo(x + 0.6, top); c.stroke();
         c.lineWidth = 0.45; c.beginPath(); for (let z = 0; z < 3; z++) { const y1 = y + 1 - (y + 1 - top) * z / 3, y2 = y + 1 - (y + 1 - top) * (z + 1) / 3; c.moveTo(x - hw + (hw - 0.6) * z / 3, y1); c.lineTo(x + hw - (hw - 0.6) * (z + 1) / 3, y2); c.moveTo(x + hw - (hw - 0.6) * z / 3, y1); c.lineTo(x - hw + (hw - 0.6) * (z + 1) / 3, y2); } c.stroke();
@@ -251,14 +239,14 @@ function drawScene(dt, T) {
       c.fillStyle = 'rgba(40,62,86,.22)'; c.beginPath(); c.ellipse(x + 1.5, y + 1.4, 3.2, 0.7, 0, 0, 7); c.fill();
       c.fillStyle = '#8b939a'; c.fillRect(x - hw * 0.8 - 0.6, y + 0.4, hw * 1.6 + 1.2, 1.1);
       c.fillStyle = '#2f3b45'; c.fillRect(x - 3.6, top - 0.6, 7.2, 1.2);
-      { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); (tow ? [0] : [-2.4, 2.4]).forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
+      { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); [-OFS, OFS].forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 3.6, top - 1.3, 7.2, 0.9); }
     }
     // v68 運行状況の色：ケーブルの間に半透明の帯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄の破線=工事中）。選んだリフトは白く縁取る
     if (!carpet && !(summer && !ls.cons && !(S.phase === 'green' && summerLift(ls)))) { const stk = ls.cons ? 'c' : liftState(ls, (V65.W || {})[ls.id] || 0)[0], col = LSTC[stk], sel = ITEM && ITEM.t === 'lift' && ITEM.id === ls.id;
       c.save(); if (sel) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = tow ? 3.4 : 6.6; c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
       c.strokeStyle = col; c.globalAlpha = stk === 'run' && !sel ? 0 : stk === 'stop' ? 0.28 : 0.42; c.lineWidth = tow ? 1.8 : 4.4; if (stk === 'c') c.setLineDash([2.2, 1.6]); c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.restore(); }
-    if (!carpet) { c.strokeStyle = cable; c.lineWidth = rope ? 1.1 : 0.8; (tow ? [0] : [-2.4, 2.4]).forEach(o => { c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), o); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }); }
+    if (!carpet) { c.strokeStyle = cable; c.lineWidth = rope ? 1.1 : tow ? 0.5 : 0.8; [-OFS, OFS].forEach(o => { c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), o); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }); }
     // 駅舎（ホーム・屋根・回転する大車輪）
     [[l.x0, l.y0, 0], [l.x1, l.y1, 1]].forEach(([bx, by, top]) => {
       if (carpet) { if (!top) { c.fillStyle = 'rgba(120,170,205,.35)'; c.fillRect(bx - 5, by - 7, 10, 7); c.strokeStyle = '#8ab'; c.lineWidth = 0.6; c.strokeRect(bx - 5, by - 7, 10, 7); } else { c.fillStyle = '#2a3640'; c.fillRect(bx - 4, by - 4, 8, 4); } return; }
@@ -292,7 +280,8 @@ function drawScene(dt, T) {
     // v80 冬も、絵の人（来場者の一部）が乗っていない上りのチェアには混み具合に応じて客を描く（絵の人は来場者の約 1/9 しかいないため）
     if (!summer && QN[i] && !ls.cons) drawQueueRopes(c, l, QN[i]);
     const occ = summer ? null : new Set(skiers.filter(z => z.st === 'ride' && z.li === i).map(z => z.k));
-    for (let k = 0; k < N; k++) {
+    if (tow) { const who = {}; if (!summer) skiers.forEach(z => { if (z.st === 'ride' && z.li === i) (who[z.k] || (who[z.k] = new Set())).add(z.z); }); const O = { l, ty, i, LP, LV, T, run: run && !summer, fill: clamp(busy + 0.45, 0.45, 1) }; for (let k = 0; k < N; k++) { const t = chairT(ty, lph, k, N); O.who = null; drawTowCarrier(c, O, k, 1 - t, false); O.who = who[k]; drawTowCarrier(c, O, k, t, true); } }
+    else for (let k = 0; k < N; k++) {
       const base = chairT(ty, lph, k, N);
       [[base, 2.4], [1 - base, -2.4]].forEach(([t, o], dirI) => {
         if (rope && dirI === 1) t = (1 - ((lph * 0.5 + k * 0.5) % 1));
@@ -300,7 +289,6 @@ function drawScene(dt, T) {
         const pax = dirI === 0 ? (occOn ? clamp(fill * rd, 0.15, 1) : 0) : (occOn ? 0.12 : 0), seed = (k * 7 + i * 13 + dirI * 5);
         if (rope) drawTram(c, x, y, sway, LV, pax, seed, nite, snowy, k);
         else if (gond) drawCabin(c, x, y, sway, LV, ty === 'gondola10' || ty === 'funitel', pax, seed, nite, snowy, k);
-        else if (tow) drawTowCarrier(c, x, y, ty, LV, dirI, snowy);
         else {
           const hx = x + sway * 0.6, w = SEAT * 1.9 + 0.8;
           drawChair(c, x, y, hx, SEAT, ty === 'quad' || ty === 'six', LV, snowy && dirI === 1, k);
