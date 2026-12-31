@@ -626,7 +626,7 @@ function buildForest(st) {
   const add = (hi, low, list, vr, far) => items.push([hi, low, mats(list), list.length, vr, true, far]);
   [0, 1, 2].forEach(v => add(coniferGeo(lo, v), 'c' + (lo * 10 + v), con.filter(t => t[5] === v), v));
   add(st.summer ? coniferGeo(0, 0) : juhyoGeo(), st.summer ? 'c0' : 'juh', con.filter(t => t[5] === 3), -3);
-  add(broadGeo(bk), 'b' + bk, st.summer ? br.filter(t => t[8] !== 2) : br.filter(t => !t[8]), -1);
+  add(broadGeo(bk), 'b' + bk, st.summer ? br.filter(t => t[8] !== 2) : br.filter(t => !t[8]), -1, st.summer ? 0.6 : undefined);   // 葉の茂った木は、離れると 1 枚絵と見分けがつかない（夏フェスで 57.9 → 50.5 ms）
   add(larchGeo(st), 'l' + (st.summer ? 1 + Math.round((st.autumn || 0) * 2) : 0), br.filter(t => t[8] === 2), -4);
   if (!st.summer) add(broadGeo('birch'), 'bbirch', br.filter(t => t[8] === 1), -2);
   const ol = outerForest(st, RGf, items); lodForest(items, mat, grp); forestMap([[con, 1], [br, 0.55], [ol[0], 1], [ol[1], 0.5]]);
