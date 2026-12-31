@@ -68,6 +68,7 @@ function renderBoard() {
 }
 function decideItems() {
   const out = [];
+  { const ob = openBill(S), left = Math.round(S.money - ob), bk = dfOf(S).bk; if (S.phase === 'pre' && ob >= 100 && left < 700) out.push({ tag: '急ぎ', tc: 'sig', title: `開幕の日に ${nf(ob)} 万円の支払いがあります`, body: `いまの資金だと残りは ${left < 0 ? '−' + nf(-left) : nf(left)} 万円。赤字が ${nf(-bk)} 万円を超えると経営破綻です（索道の検査・大規模改修・保険の分）。`, b: '1,000 万円借りる', a: 'loan:1', dis: S.debt + 1000 > loanLimit(S), pri: true }); else if (S.phase === 'pre' && ob >= 300) out.push({ tag: '設備', tc: 'acc', title: `開幕の日に ${nf(ob)} 万円の支払いがあります`, body: `索道の検査・大規模改修・保険の分です。設備を増やすときは、この分を残しておきましょう。` }); }
   if (decoOffer(S)) out.push({ tag: '営業', tc: 'acc', title: 'クリスマスと年末年始の催し', body: `ベースにイルミネーションとツリーを飾り、大みそかは年越しナイターとカウントダウン花火、元日は初滑りの振る舞い。12/15〜25 は客足 +3〜8 %・満足度 +2、大みそかのナイター客 1.8 倍（12/19 まで用意できます）。`, b: `用意する（${DECO_COST} 万円）`, a: 'deco:1', dis: S.money < DECO_COST });
   raceDecide(out);
   { const k = skyKeyNight() && S.phase === 'season' && raceIn(S) !== 0 ? skyOf(S, 0) : null; if (k) out.push({ tag: '今夜', tc: 'acc', title: `${SKYT[k.t].n}。今夜の段取りを決める`, body: `あすは${WX[k.w].n}の予報です。天気図からいつ降るかを読んで、圧雪の時刻を決めましょう。いまは「${S.np.g === 'crew' ? '担当に任せる' : SHIFT[S.np.g].n}」です。`, b: '天気図を読む', a: 'tab:sky', pri: true }); }

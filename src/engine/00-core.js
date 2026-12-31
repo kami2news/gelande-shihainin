@@ -704,6 +704,8 @@ function assetBase(s) {
   s.lifts.forEach(l => { a += liftCost(l.type, l.mk) * Math.max(0.3, 1 - (l.age | 0) * 0.03); });
   return a;
 }
+/* 開幕の日に出ていくお金（保険・索道の検査・大規模改修）を、前もって見積もる。もとの状態は変えない */
+function openBill(s) { if (s.phase !== 'pre' || !s.lifts) return 0; const c = Object.assign({}, s, { lifts: s.lifts.map(l => Object.assign({}, l)), stats: Object.assign({}, s.stats), log: [] }), R0 = R; R = () => 0.5; try { payInsurance(c); lifecycle(c); return Math.max(0, Math.round(s.money - c.money)); } catch (e) { return 0; } finally { R = R0; } }
 function lifecycle(s) {
   if (s.lcDone === s.season) return; s.lcDone = s.season;
   let insp = 0, ovh = 0; const ov = [];
