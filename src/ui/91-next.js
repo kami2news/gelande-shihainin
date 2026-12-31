@@ -42,7 +42,7 @@ function nxTick() {
   if (!NX.on || !S) return; const app = $('app'), c = app.classList, H = document.documentElement.classList, off = !$('start').hidden; nxC(document.documentElement, 'yk-st', off); if (off) { const w = bxOn() && document.querySelector('#start .stw'); window.YKW = w ? w.offsetWidth + 24 : 0; return; }
   { const g = nxCur(); if (app.dataset.tab !== g) app.dataset.tab = g; }
   if (R3V() && $('g3v').parentNode !== $('xView')) $('xView').appendChild($('g3v'));
-  const sm = isSummer(), l = S.last; nxC(document.documentElement, 'yk-run', playing); nxC(document.documentElement, 'yk-lt', SCN.nightT > 0.38);
+  const sm = isSummer(), l = S.last; nxC(document.documentElement, 'yk-run', playing); nxC(document.documentElement, 'yk-lt', $('app').classList.contains('g3d') && window.YKN != null ? window.YKN : SCN.nightT > 0.38);
   { const q = /(\d+)\/(\d+)\((.)\)/.exec($('hdDate').textContent), tg = l ? l.tag : S.phase === 'pre' ? '開幕前' : '', t = q ? `${q[1]}月${q[2]}日 ${q[3]}曜日` : '', s = tg && !/^(平日|土曜|日曜)$/.test(tg) ? tg : ''; if (NX.d !== t + s) { NX.d = t + s; $('xDate').innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); } }
   const wx = lastWx(); nxT($('xClock'), $('hdClock').textContent || (S.phase === 'pre' ? '準備中' : '')); nxT($('xWx'), `${WX[SCN.w && l && !cutMode ? SCN.w : wx.w].n}　${tf(wx.t)} ℃`); nxT($('xSn'), sm ? '夏の営業' : l && !l.open && S.phase === 'season' ? `積雪 ${Math.round(S.depth)} cm　雪不足で休業中` : `積雪 ${Math.round(S.depth)} cm`);
   { const n = (S.works || []).length, e = $('xCu'); if (e.hidden !== !n) e.hidden = !n; if (n) nxT(e, `工事 ${n} 件`); }
