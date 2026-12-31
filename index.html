@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ゲレンデ支配人 Ver2 α15（2026-12-31）
-  Ver2 α15.2（2026-12-31）：100 通りの検証で見つけた所を直す。スマホの横向きとタブレットを PC と同じ全面の画面に、低い窓で 2D の絵が下半分空くのを直す、開幕の日の支払い（索道の検査・大規模改修・保険）を前もって知らせる、無線の札と知らせの札が画面の外へ出るのを直す、一言の知らせが下のボタンをふさがないように、夏の夜のコースの明るさ、雨を筋にして見ている人のまわりに降らせる。
+  Ver2 α15.2（2026-12-31）：100 通りの検証で見つけた所を直す。スマホの横向きとタブレットを PC と同じ全面の画面に、低い窓で 2D の絵が下半分空くのを直す、開幕の日の支払い（索道の検査・大規模改修・保険）と、季の終わりの支払い（税・利息・維持費）を前もって知らせる、無線の札と知らせの札が画面の外へ出るのを直す、一言の知らせが下のボタンをふさがないように、夏の夜のコースの明るさ、雨を筋にして見ている人のまわりに降らせる。
   Ver2 α15.1（2026-12-31）：こぶを 1 つずつの丸い山に。夏の森を軽くし、山頂テラスの床に地面が出ないように、夜に寄っても ☰ が見えるようにした。
   Ver2 α15 コース・夏・2D の作り込み（2026-12-31）：こぶ・ジャンプ台・レールを雪面の起伏として作り、客も自分の滑りも同じ形をなぞる。跳んでいる時間を実際に近い長さへ。コース名の看板・番号札・安全ネット。夏は山頂テラス・キャンプ場・自転車道・夏フェス・花の小道と、夏服の人・自転車を作り直し、日の長さを季節に合わせ、夜はフェスの照明・テント・電球がともる。2D の建物・車・圧雪車・降雪機・夏の施設を 3D と同じ色と持ち物に。
   Ver2 α14 客・機械・ふもとの作り込み（2026-12-31）：近くの客を関節のある体に（スキーは八の字からカービングまで腕前で変わり、スノーボードは横向き。順番待ち・リフトの上・転んで座る・板をかつぐ・写真や飲み物）。圧雪車は履帯が回り、ブレード・ミル・運転席まで。降雪機はノズルの輪・羽根・制御盤・台車。車は 4 車形と路線バス。施設ごとに色と持ち物を分け、案内図・自販機・足湯・のぼり・板立てなどを置いた。「ふもと」の視点は押すたびに施設の前を回る
@@ -3406,6 +3406,8 @@ function resolveEvent(s, i) {
   return msg;
 }
 
+/* 季の終わりに出ていくお金（税・借入の利息・オフの維持費・積立）を、きょうまでの成績から見積もる。finishSeason と同じ式 */
+function closeBill(s) { if (s.phase !== 'season' || !s.stats) return null; const st = s.stats, i = Math.round(s.debt * loanRate(s)), o = Math.round(100 + 2.5 * totalUp(s)), pre = st.revenue - st.cost - i - o; let t = 0; if (pre > 0) { const b = Math.max(0, pre - (s.nol || 0)); t = Math.round(0.15 * Math.min(b, 800) + 0.30 * Math.max(0, b - 800)); } const pf = pre - t, r = pf > 0 && s.cfg.reserve > 0 ? Math.round(pf * s.cfg.reserve / 100) : 0; return { i, o, t, r, sum: i + o + t + r }; }
 function finishSeason(s) {
   const st = s.stats, g = goalsFor(s.season, s);
   ensureMgmt(s);
@@ -7739,6 +7741,7 @@ function renderBoard() {
 function decideItems() {
   const out = [];
   { const ob = openBill(S), left = Math.round(S.money - ob), bk = dfOf(S).bk; if (S.phase === 'pre' && ob >= 100 && left < 700) out.push({ tag: '急ぎ', tc: 'sig', title: `開幕の日に ${nf(ob)} 万円の支払いがあります`, body: `いまの資金だと残りは ${left < 0 ? '−' + nf(-left) : nf(left)} 万円。赤字が ${nf(-bk)} 万円を超えると経営破綻です（索道の検査・大規模改修・保険の分）。`, b: '1,000 万円借りる', a: 'loan:1', dis: S.debt + 1000 > loanLimit(S), pri: true }); else if (S.phase === 'pre' && ob >= 300) out.push({ tag: '設備', tc: 'acc', title: `開幕の日に ${nf(ob)} 万円の支払いがあります`, body: `索道の検査・大規模改修・保険の分です。設備を増やすときは、この分を残しておきましょう。` }); }
+  { const cb = S.phase === 'season' && S.day >= 85 ? closeBill(S) : null, left = cb ? Math.round(S.money - cb.sum) : 0, bk = dfOf(S).bk; if (cb && left < 300) out.push({ tag: '急ぎ', tc: 'sig', title: `季の終わりに約 ${nf(cb.sum)} 万円の支払いがあります`, body: `いまの資金だと残りは ${left < 0 ? '−' + nf(-left) : nf(left)} 万円。赤字が ${nf(-bk)} 万円を超えると経営破綻です（税 ${nf(cb.t)}・利息 ${nf(cb.i)}・オフの維持費 ${nf(cb.o)}${cb.r ? '・積立 ' + nf(cb.r) : ''}）。設備への投資は、税の計算では引けません。`, b: '1,000 万円借りる', a: 'loan:1', dis: S.debt + 1000 > loanLimit(S), pri: true }); }
   if (decoOffer(S)) out.push({ tag: '営業', tc: 'acc', title: 'クリスマスと年末年始の催し', body: `ベースにイルミネーションとツリーを飾り、大みそかは年越しナイターとカウントダウン花火、元日は初滑りの振る舞い。12/15〜25 は客足 +3〜8 %・満足度 +2、大みそかのナイター客 1.8 倍（12/19 まで用意できます）。`, b: `用意する（${DECO_COST} 万円）`, a: 'deco:1', dis: S.money < DECO_COST });
   raceDecide(out);
   { const k = skyKeyNight() && S.phase === 'season' && raceIn(S) !== 0 ? skyOf(S, 0) : null; if (k) out.push({ tag: '今夜', tc: 'acc', title: `${SKYT[k.t].n}。今夜の段取りを決める`, body: `あすは${WX[k.w].n}の予報です。天気図からいつ降るかを読んで、圧雪の時刻を決めましょう。いまは「${S.np.g === 'crew' ? '担当に任せる' : SHIFT[S.np.g].n}」です。`, b: '天気図を読む', a: 'tab:sky', pri: true }); }

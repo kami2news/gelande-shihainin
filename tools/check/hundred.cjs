@@ -58,8 +58,9 @@ async function run(b, C) {
   } catch (e) { add(['検証が止まった ' + e.message.split('\n')[0].slice(0, 200)]); await snap('stop'); }
   await c.close(); log.sec = Math.round((Date.now() - t0) / 1000); log.bad = [...bad].map(([x, k]) => `${x}（${k}）`); return log;
 }
+const SKIP = new Set((process.env.SKIP || '').split(',').map(Number));
 (async () => {
-  const a = +(process.argv[2] || 1), z = +(process.argv[3] || 72), out = process.argv[4], b = await pw.chromium.launch(), R = []; let ng = 0; const Q = CASES.filter(c => c.n >= a && c.n <= z);
+  const a = +(process.argv[2] || 1), z = +(process.argv[3] || 72), out = process.argv[4], b = await pw.chromium.launch(), R = []; let ng = 0; const Q = CASES.filter(c => c.n >= a && c.n <= z && !SKIP.has(c.n));
   await Promise.all([0, 1].map(async () => { while (Q.length) { const r = await run(b, Q.shift()); R.push(r); if (r.bad.length) ng++; console.log(`${r.bad.length ? '✗' : '○'} ${r.n} ${r.loc} ${r.df} ${r.mode}${r.scn ? ':' + r.scn : ''} ${r.scr} ${r.pol} 押${r.clicks} ${JSON.stringify(r.end || {})} ${r.sec}秒`); r.bad.slice(0, 9).forEach(x => console.log('    ' + x)); if (out) fs.writeFileSync(out, JSON.stringify(R.sort((x, y) => x.n - y.n), null, 1)); } }));
   await b.close(); console.log(`${R.length} 通り中 ${ng} 通りに気になる所`); process.exit(ng ? 1 : 0);
 })();

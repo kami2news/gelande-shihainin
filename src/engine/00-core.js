@@ -1005,6 +1005,8 @@ function resolveEvent(s, i) {
   return msg;
 }
 
+/* 季の終わりに出ていくお金（税・借入の利息・オフの維持費・積立）を、きょうまでの成績から見積もる。finishSeason と同じ式 */
+function closeBill(s) { if (s.phase !== 'season' || !s.stats) return null; const st = s.stats, i = Math.round(s.debt * loanRate(s)), o = Math.round(100 + 2.5 * totalUp(s)), pre = st.revenue - st.cost - i - o; let t = 0; if (pre > 0) { const b = Math.max(0, pre - (s.nol || 0)); t = Math.round(0.15 * Math.min(b, 800) + 0.30 * Math.max(0, b - 800)); } const pf = pre - t, r = pf > 0 && s.cfg.reserve > 0 ? Math.round(pf * s.cfg.reserve / 100) : 0; return { i, o, t, r, sum: i + o + t + r }; }
 function finishSeason(s) {
   const st = s.stats, g = goalsFor(s.season, s);
   ensureMgmt(s);
