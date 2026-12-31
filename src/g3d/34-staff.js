@@ -2,7 +2,7 @@
    関節（肩・ひじ・股・ひざ・首・腰）を持つ人を、部位ごとに 1 つの命令でまとめて描く。
    乗り場：いすを支えて乗せる人・列の案内・操作盤の人・雪をならす人／降り場：誘導と操作盤／整備：故障や工事のときに機械室へ／山頂：パトロール／ふもと：案内 */
 const STC = { op: [0x1d5fae, 0x222c36, 0xf2c230], line: [0x1d5fae, 0x222c36, 0xf4f6f7], mech: [0xe36a1e, 0x39424b, 0xf4f6f7], pat: [0xc4242b, 0x1d242b, 0xc4242b], info: [0x137a6c, 0x2b343c, 0xf4f6f7] };   // [上着, ズボン, 帽子]
-const SKN = [0xe8bf9d, 0xd9a981, 0xc98f67, 0xf0cdb0];
+const SKN = [0xdca57c, 0xcf9468, 0xb97d54, 0xe4b48e];
 function staffGeos() {
   const Y = 0xd6ee3a, SV = 0xd9e0e4, BK = 0x20272d, out = {}, H = new Kit(), tube = (k, y0, y1, r0, r1, c, sx = 1, sz = 1, seg = 14) => k.put(new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1).scale(sx, 1, sz), c, 0, (y0 + y1) / 2, 0);
   const lat = (k, P, c, sx, sz, seg = 18) => { const g = new THREE.LatheGeometry(P.map(v => new THREE.Vector2(...v)), seg); g.scale(sx, 1, sz); k.put(g, c); }, W = 0xffffff, mk = (n, f) => { const k = new Kit(); f(k); out[n] = mergeGeometries(k.a.map(([g, c]) => paint(g, c))); };
