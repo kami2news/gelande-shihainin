@@ -9895,8 +9895,8 @@ function carrierGeo(ty, L) {
   return parts.length ? mergeColored(parts) : null;
 }
 const RC = hex => { const c = new THREE.Color(hex).multiplyScalar(0.62); return c.getHex(); };
-function buildLifts() {
-  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.holes = []; R.stations = {}; R.beacons = []; R.mech = []; R.spins = []; R.trainW = []; R.tires = []; R.posts = []; R.pads = []; R.belts = []; R.uTv = R.uTv || { value: new Float32Array(24) }; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
+function buildLifts(prior) {
+  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.holes = []; R.stations = {}; R.beacons = []; R.mech = []; R.spins = []; R.trainW = []; R.tires = []; R.posts = []; R.pads = prior ? prior.slice() : []; R.belts = []; R.uTv = R.uTv || { value: new Float32Array(24) }; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
   const glass = new THREE.MeshStandardMaterial({ color: 0x6f95ad, roughness: 0.06, metalness: 0.35, emissive: 0xffd28a, emissiveIntensity: 0, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }); R.glass = glass;
   R.liftDefs.forEach(d => {
     const lg = new THREE.Group(); lg.userData.lift = d.ls.id; grp.add(lg); const cf = cableFn(d); d.cf = cf; const ty = d.ty, ang = Math.atan2(cf.dir[0], cf.dir[1]), accM = new THREE.MeshStandardMaterial({ color: d.L.acc, roughness: 0.5 });
@@ -9949,6 +9949,9 @@ function buildLifts() {
   R.wheels = [wheelSet(R.trainW, wheelGeo(true), wheelGeo(false), 'w'), wheelSet(R.tires, tireGeo(), null, 't')]; R.whP = null;
   // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第 3 エリア以降、第 4 エリアで反対側にも）
   try { const ex = (G.S && G.S.exp) | 0; buildLinks(grp, ex >= 3 ? [1, -1] : ex >= 2 ? [1] : []); } catch (e) { console.warn('3D: 連結ゴンドラ', e); }
+  if (prior) R.pads.splice(0, prior.length);
+  // 隣の駅の雪の台に支柱が埋まったときは、台の場所が分かった状態で 1 度だけ立て直す
+  else if (R.liftDefs.some(d => d.cf && d.ty !== 'carpet' && d.cf.tw.some((t, k) => k && k < d.cf.NT && surfY(t.x, t.z) - t.g > 1.5))) { const P = R.pads; R.scene.add(grp); return buildLifts(P); }
   R.scene.add(grp); holeSet(R.holes); keepSolid(grp); setPick();
 }
 const M4 = () => new THREE.Matrix4();
@@ -10718,7 +10721,7 @@ function hotelTower(px, pz, w, fl, i) { const g = new THREE.Group(), sum = R._su
   if (!sum) { B.put(R.roofMat, pillowGeo(w - 0.2, d - 0.2, 0.75, i).translate(0, hh + 0.02, 0)); B.put(R.roofMat, pillowGeo(7.2, 5.7, 0.7, i + 3).translate(w * 0.2, hh + 3, 0)); putSkirt(g, skirtGeo(w, d, 1.5, [[0, 0, w * 0.12], [2, 0, w * 0.12]], px * 0.3)); }
   B.done(); shadeSet(g); return g; }
 /* 三角屋根の A フレーム：木の壁、前後の大きな三角窓、屋根の雪は厚みを持たせる */
-function aFrame(px, pz, s2) { const g = new THREE.Group(), sum = R._sum, H2 = s2 * 1.5, D = s2 * 1.7, B = partBag(g), wall = wallMat(new THREE.Color(0xa87a54)), eave = R.eave || (R.eave = new THREE.MeshStandardMaterial({ color: 0x3b2c24, roughness: 0.9 })), wood = R.woodMat || (R.woodMat = new THREE.MeshStandardMaterial({ color: 0x7a5a42, roughness: 0.9 })); g.position.set(px, gH(px, pz), pz);
+function aFrame(px, pz, s2) { const g = new THREE.Group(), sum = R._sum, H2 = s2 * 1.5, D = s2 * 1.7, B = partBag(g), sol = (g.userData.sol = [s2 * 0.8, D / 2 + 0.6, H2 + 1]), wall = wallMat(new THREE.Color(0xa87a54)), eave = R.eave || (R.eave = new THREE.MeshStandardMaterial({ color: 0x3b2c24, roughness: 0.9 })), wood = R.woodMat || (R.woodMat = new THREE.MeshStandardMaterial({ color: 0x7a5a42, roughness: 0.9 })); g.position.set(px, gH(px, pz), pz);
   const tri = (a, hh, dp) => { const s = new THREE.Shape(); s.moveTo(-a, 0); s.lineTo(0, hh); s.lineTo(a, 0); s.lineTo(-a, 0); return new THREE.ExtrudeGeometry(s, { depth: dp, bevelEnabled: false }).translate(0, 0, -dp / 2); }, sl = H2 / s2, ang = Math.atan2(H2, s2), LN = Math.hypot(H2, s2);
   B.put(wall, uvK(tri(s2 - 0.3, H2 - 0.45, D), 0.16, 0.33)); [-1, 1].forEach(q => { B.put(eave, new THREE.BoxGeometry(LN + 0.5, 0.22, D + 1.8).rotateZ(-q * ang).translate(q * s2 / 2, H2 / 2, 0)); if (!sum) B.put(R.roofMat, pillowGeo(LN * 0.93, D + 1.7, 0.75, px + q).rotateZ(-q * ang).translate(q * s2 / 2 + Math.sin(ang) * q * 0.1 + q * 0.05, H2 / 2 + 0.16, 0)); });
   [-1, 1].forEach(q => { const ry = q > 0 ? 0 : Math.PI, z = q * D / 2; [-0.24, 0.24].forEach(o => B.win(o * s2, H2 * 0.45, z, ry, s2 * 0.36, H2 * 0.2)); B.win(0, H2 * 0.68, z, ry, s2 * 0.26, H2 * 0.12); B.box(R.doorMat || wood, 1.3, 2.4, 0.12, 0, 1.6, z + q * 0.08); B.put(TW.deck(), uvK(new THREE.BoxGeometry(s2 * 1.5, 0.4, 3), 2, 1).translate(0, 0.4, z + q * 1.5)); B.box(wood, s2 * 1.5, 0.1, 0.1, 0, 1.5, z + q * 2.95); for (let i = 0; i <= 6; i++) B.box(wood, 0.1, 1, 0.1, -s2 * 0.75 + s2 * 0.25 * i, 1, z + q * 2.95); if (!sum) B.put(R.roofMat, pillowGeo(s2 * 1.5, 0.24, 0.18, q).translate(0, 1.54, z + q * 2.95)); });

@@ -736,8 +736,8 @@ function carrierGeo(ty, L) {
   return parts.length ? mergeColored(parts) : null;
 }
 const RC = hex => { const c = new THREE.Color(hex).multiplyScalar(0.62); return c.getHex(); };
-function buildLifts() {
-  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.holes = []; R.stations = {}; R.beacons = []; R.mech = []; R.spins = []; R.trainW = []; R.tires = []; R.posts = []; R.pads = []; R.belts = []; R.uTv = R.uTv || { value: new Float32Array(24) }; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
+function buildLifts(prior) {
+  disposeGroup(R.lifts); const grp = new THREE.Group(); R.lifts = grp; R.liftSigns = []; R.holes = []; R.stations = {}; R.beacons = []; R.mech = []; R.spins = []; R.trainW = []; R.tires = []; R.posts = []; R.pads = prior ? prior.slice() : []; R.belts = []; R.uTv = R.uTv || { value: new Float32Array(24) }; R.woodMat = R.woodMat || new THREE.MeshStandardMaterial({ color: 0x5a3e2c, roughness: 0.9 }); R.liftDefs = liftDefs(); R.carriers = [];
   const glass = new THREE.MeshStandardMaterial({ color: 0x6f95ad, roughness: 0.06, metalness: 0.35, emissive: 0xffd28a, emissiveIntensity: 0, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }); R.glass = glass;
   R.liftDefs.forEach(d => {
     const lg = new THREE.Group(); lg.userData.lift = d.ls.id; grp.add(lg); const cf = cableFn(d); d.cf = cf; const ty = d.ty, ang = Math.atan2(cf.dir[0], cf.dir[1]), accM = new THREE.MeshStandardMaterial({ color: d.L.acc, roughness: 0.5 });
@@ -790,6 +790,9 @@ function buildLifts() {
   R.wheels = [wheelSet(R.trainW, wheelGeo(true), wheelGeo(false), 'w'), wheelSet(R.tires, tireGeo(), null, 't')]; R.whP = null;
   // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第 3 エリア以降、第 4 エリアで反対側にも）
   try { const ex = (G.S && G.S.exp) | 0; buildLinks(grp, ex >= 3 ? [1, -1] : ex >= 2 ? [1] : []); } catch (e) { console.warn('3D: 連結ゴンドラ', e); }
+  if (prior) R.pads.splice(0, prior.length);
+  // 隣の駅の雪の台に支柱が埋まったときは、台の場所が分かった状態で 1 度だけ立て直す
+  else if (R.liftDefs.some(d => d.cf && d.ty !== 'carpet' && d.cf.tw.some((t, k) => k && k < d.cf.NT && surfY(t.x, t.z) - t.g > 1.5))) { const P = R.pads; R.scene.add(grp); return buildLifts(P); }
   R.scene.add(grp); holeSet(R.holes); keepSolid(grp); setPick();
 }
 const M4 = () => new THREE.Matrix4();
