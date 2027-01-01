@@ -32,7 +32,7 @@ function buildLinks(grp, links) {
     // 客車：行きと帰りに同じ間隔で並べて走らせる
     const n = Math.round(len / 105) * 2, geo = carrierGeo('gondola', { frame: '#5f6b75', acc: '#c8382e', body: '#c8382e', V: {} }); if (!geo) return;
     const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(im);
-    const gl = R.glass ? new THREE.InstancedMesh(new THREE.BoxGeometry(2.35, 0.9, 1.95).translate(0, -3.3, 0), R.glass, n) : null; if (gl) { gl.frustumCulled = false; gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(gl); }
+    const gl = R.glass ? new THREE.InstancedMesh(cabinGlass('gondola', {}), R.glass, n) : null; if (gl) { gl.frustumCulled = false; gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(gl); }
     R.links.push({ im, gl, n, len, S, ang, at, hy, px, pz, ph: 0 }); });
   moveLinks(0, true);
 }

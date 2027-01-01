@@ -102,15 +102,18 @@ function addBull(g, li, r, T, z, hex, small) { const m = bullMesh(r, hex, small)
 
 /* 索が進んだ長さを数え、滑車・軸・索の模様を同じだけ動かす */
 function updMech() {
-  if (!R.uTv) return; const tv = R.uTv.value;
+  ROPE.uPx.value = Math.tan(R.camera.fov * Math.PI / 360) * 1.25 / Math.max(200, R.cv.height); if (!R.uTv) return; const tv = R.uTv.value;
   for (const cr of R.carriers || []) { const i = cr.d.i, b = G.chairT(cr.d.ty, G.LPH[i] || 0, 0, cr.N); let q = cr.b0 == null ? 0 : b - cr.b0; if (q < -0.5) q += 1; else if (q > 0.5) q -= 1; cr.b0 = b; const go = q * cr.d.cf.tot; if (i < 24) tv[i] = (tv[i] + clamp(go, -6, 6)) % 4000; if (cr.rope) cr.rope.offset.x = -(tv[i] / 0.34) % 1; }
   for (const s of R.spins || []) { const v = tv[s.li] * s.f; s.m.rotation[s.ax] = s.f > 5 ? (tv[s.li] * 4.1) % 6.2832 : v; }
   wheelLOD();
 }
 /* 索：より合わせた鋼の線。進むと模様も流れる */
 function ropeTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#5f6970'; g.fillRect(0, 0, 64, 64); for (let i = -2; i < 6; i++) for (let j = 0; j < 9; j++) { const e = (j - 4) / 4, v = Math.round(176 - 88 * e * e); g.strokeStyle = `rgb(${v - 8},${v},${v + 6})`; g.lineWidth = 2.6; g.beginPath(); g.moveTo(i * 21.33 + j * 2.37, 64); g.lineTo(i * 21.33 + j * 2.37 + 42.66, 0); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; }
+/* 索の太さ：近くでは本当の太さ。遠くでは画面の 1 点より細くなって途切れないように、距離に合わせて太らせる */
+const ROPE = { uPx: { value: 0.0012 } };
+function ropeFat(m, r, mx) { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, ROPE); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float dd = distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz); transformed += normal * (min(${mx.toFixed(3)}, max(${r.toFixed(3)}, dd * uPx)) - ${r.toFixed(3)}); }`); }; m.customProgramCacheKey = () => 'rope' + r + '_' + mx; return m; }
 function buildRopes(lg, d, cf) {
-  const ty = d.ty, rw = ty === 'ropeway', r = rw ? 0.13 : ty === 'rope' ? 0.04 : ty === 'tbar' ? 0.055 : 0.075, tx = own(ropeTex()); tx.repeat.set(1, 2); const mat = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.55, metalness: 0.05 }), SD = rw ? [-1.15, -0.85, 0.85, 1.15] : d.L.fun ? [-1.4, -0.6, 0.6, 1.4] : [-1, 1];
+  const ty = d.ty, rw = ty === 'ropeway', r = rw ? 0.055 : ty === 'rope' ? 0.025 : ty === 'tbar' ? 0.03 : 0.042, tx = own(ropeTex()); tx.repeat.set(1, 2); const mat = ropeFat(new THREE.MeshStandardMaterial({ map: tx, roughness: 0.55, metalness: 0.05 }), r, rw ? 0.3 : 0.2), SD = rw ? [-1.15, -0.85, 0.85, 1.15] : d.L.fun ? [-1.4, -0.6, 0.6, 1.4] : [-1, 1];
   const add = (pts, closed) => { if (closed) pts = pts.concat([pts[0]]); const N = pts.length, SG = 7, P = new Float32Array(N * SG * 3), Q = new Float32Array(N * SG * 3), UV = new Float32Array(N * SG * 2), ix = [], t = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); let L = 0;
     pts.forEach((v, i) => { const pv = i ? pts[i - 1] : closed ? pts[N - 2] : v, nx = i < N - 1 ? pts[i + 1] : closed ? pts[1] : v; t.copy(nx).sub(pv).normalize(); a.set(t.z, 0, -t.x).normalize(); b.crossVectors(t, a).normalize(); if (i) L += v.distanceTo(pts[i - 1]); for (let j = 0; j < SG; j++) { const w = j / (SG - 1) * Math.PI * 2, c = Math.cos(w), n = Math.sin(w), o = (i * SG + j) * 3; for (const [k, e] of [[0, 'x'], [1, 'y'], [2, 'z']]) { const m = a[e] * c + b[e] * n; Q[o + k] = m; P[o + k] = v[e] + m * r; } UV[(i * SG + j) * 2] = L / 0.34; UV[(i * SG + j) * 2 + 1] = j / (SG - 1); if (i && j) { const q = i * SG + j; ix.push(q - SG - 1, q - 1, q - SG, q - 1, q, q - SG); } } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.castShadow = true; lg.add(m); };
@@ -158,6 +161,25 @@ function driveHouse(k, fx, W, len, y, z, acc, tb) {
 }
 
 /* ゴンドラ・ロープウェイの駅の中 */
+/* ゴンドラ・ロープウェイ駅の外まわり：斜面に接する側の擁壁、入口側の扉・ひさし・階段・駅名 */
+function stationShell(g, d, p, ang, top, w, dd, hh, open, conc) {
+  const sum = R._sum, ca = Math.cos(ang), sa = Math.sin(ang), y0 = gH(p[0], p[1]), lo = (u, v) => gH(p[0] + u * ca + v * sa, p[1] - u * sa + v * ca) - y0, acc = hexOf(d.L.acc), C = [], k = new Kit(), o = -open, zb = o * (dd / 2 + 0.3), put = (a, b, c, x, y, z) => C.push(new THREE.BoxGeometry(a, b, c).translate(x, y, z));
+  (R.holes = R.holes || []).push([p[0], p[1], w / 2 + 0.3, dd / 2 + 0.3, ang, y0 + hh]);
+  const wall = (x0, z0, x1, z1, tx, tz) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / 2.9)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t); let m = -9; for (const e of [-0.5, 0, 0.5]) { const q = (i + 0.5 + e) / n; m = Math.max(m, lo(lerp(x0, x1, q) + tx * 1.4, lerp(z0, z1, q) + tz * 1.4), lo(lerp(x0, x1, q), lerp(z0, z1, q))); } if (m < 1.9) continue; const h = Math.min(m + 0.55, hh - 1), a = tx ? 0.42 : L / n + 0.02, b = tx ? L / n + 0.02 : 0.42; put(a, h - 1.2, b, x, (h + 1.2) / 2, z); if (!sum) k.cap(a + 0.06, b, x, h + 0.08, z, 0.22); } };
+  [-1, 1].forEach(s => wall(s * (w / 2 + 0.36), -dd / 2 - 0.4, s * (w / 2 + 0.36), dd / 2 + 0.4, s, 0)); wall(-w / 2, open * (dd / 2 + 0.36), w / 2, open * (dd / 2 + 0.36), 0, open);
+  // 入口側の壁：明るい外板に、色は上の帯だけ
+  k.box(w - 0.2, 1.15, 0.1, acc, 0, hh - 0.75, zb + o * 0.05); k.box(w - 0.2, 0.12, 0.14, KC.dark, 0, hh - 1.4, zb + o * 0.05);
+  const gr = Math.max(lo(-4, zb + o * 2), lo(0, zb + o * 2), lo(4, zb + o * 2)), sg = new THREE.Mesh(new THREE.PlaneGeometry(top ? 5.4 : 8.2, (top ? 5.4 : 8.2) * 112 / 512), new THREE.MeshStandardMaterial({ map: signTex(top ? '山頂駅' : LIFT_SIGN[d.ty] || 'ゴンドラ のりば'), emissive: 0xffffff, emissiveMap: signTex(top ? '山頂駅' : LIFT_SIGN[d.ty] || 'ゴンドラ のりば'), emissiveIntensity: 0 }));
+  sg.position.set(0, hh - 2.6, zb + o * 0.14); if (o < 0) sg.rotation.y = Math.PI; g.add(sg); (R.liftSigns = R.liftSigns || []).push(sg.material);
+  const win = (x, y, a, b) => { k.box(a + 0.24, b + 0.24, 0.12, KC.dark, x, y, zb + o * 0.02); const m = new THREE.Mesh(new THREE.PlaneGeometry(a, b), R.winMat); m.position.set(x, y, zb + o * 0.1); if (o < 0) m.rotation.y = Math.PI; g.add(m); };
+  if (gr < 2.3) { const dw = 6.4, dh = 2.9, zo = zb + o * 0.06;   // 扉 4 枚・ひさし・階段
+    k.box(dw + 0.5, dh + 0.3, 0.16, KC.dark, 0, 2 + (dh + 0.3) / 2, zo); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * dw / 4, m = new THREE.Mesh(new THREE.PlaneGeometry(dw / 4 - 0.14, dh - 0.16), R.winMat); m.position.set(x, 2.06 + dh / 2, zo + o * 0.1); if (o < 0) m.rotation.y = Math.PI; g.add(m); k.box(0.05, 0.9, 0.07, KC.pol, x + (i % 2 ? -1 : 1) * (dw / 8 - 0.16), 3.1, zo + o * 0.14); }
+    k.box(dw + 2.2, 0.26, 2.6, KC.dark, 0, 2 + dh + 0.55, zb + o * 1.3); k.box(dw + 2.3, 0.16, 0.1, acc, 0, 2 + dh + 0.57, zb + o * 2.62); if (!sum) k.cap(dw + 2.1, 2.5, 0, 2 + dh + 0.78, zb + o * 1.3, 0.4); [-1, 1].forEach(s => k.rod([s * (dw / 2 + 0.8), 2 + dh + 0.5, zb + o * 2.3], [s * (dw / 2 + 0.8), 2 + dh + 2, zb], 0.05, KC.steel, 6));
+    let n = 0, y = 2; for (; n < 40; n++) { const z = zb + o * (0.95 + n * 0.42); y = 2 - (n + 1) * 0.19; const gz = Math.min(lo(-3.5, z), lo(0, z), lo(3.5, z)); if (y < gz + 0.02) break; put(dw + 1.2, y - gz + 0.9, 0.43, 0, (y + gz - 0.9) / 2, z); }
+    if (n > 1) { const ze = zb + o * (0.95 + n * 0.42), ye = 2 - n * 0.19; [-1, 0, 1].forEach(s => k.rail([s * (dw / 2 + 0.45), 2, zb + o * 0.8], [s * (dw / 2 + 0.45), ye, ze], 1, KC.galv)); }
+    const sw = (w / 2 - dw / 2 - 1.6); if (sw > 1.6) [-1, 1].forEach(s => win(s * (dw / 2 + 0.8 + sw / 2 + 0.3), 3.9, sw, 1.7)); }
+  else if (gr < hh - 5) [-1, 0, 1].forEach(s => win(s * w * 0.3, Math.max(gr + 1.9, 4.4), w * 0.2, 1.3));
+  const geo = C.length && mergeGeometries(C.map(q => uvBox(q, 5))); if (geo) { const m = new THREE.Mesh(geo, conc); m.castShadow = m.receiveShadow = true; g.add(m); } k.into(g); }
 function bigStation(g, d, cf, p, y0, ang, top, w, dd, hh, open) {
   const ty = d.ty, S = cf.sep, T = cf.term, fl = 2.4, acc = hexOf(d.L.acc), k = new Kit(), mg = mechGroup(g, p, y0 + T), f = new Kit(), spin = [], zm = open * (dd / 2 - 0.4);
   if (ty === 'ropeway') { // 交走式：太い支索を受ける鞍、曳索の縦の滑車、原動の巻上機、乗り場の切り欠き
