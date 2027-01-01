@@ -10,6 +10,7 @@ const towDist = (w, x, y) => { const dx = w[2] - w[0], dy = w[3] - w[1], t = cla
 /* 登り道：木を切り開いた圧雪の帯と、2 組の板の跡。背景の板に一度だけ描く */
 function towTracks(g, list, o) {
   for (const w of list) { const [x0, y0, x1, y1, ty] = w, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L, seg = (a, b, k) => { g.beginPath(); g.moveTo(x0 + nx * k + dx * a, y0 + ny * k + dy * a); g.lineTo(x0 + nx * k + dx * b, y0 + ny * k + dy * b); g.stroke(); }, wd = ty === 'tbar' ? 9.5 : ty === 'rope' ? 8 : 9;
+    if (ty === 'cut') { g.lineCap = 'butt'; g.lineWidth = w[5]; const fade = (col, a) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(0.8, `rgba(${col},${a})`); q.addColorStop(0.95, `rgba(${col},0)`); return q; }; g.strokeStyle = o.summer ? fade('176,212,130', 0.9) : fade('236,243,251', Math.max(0.9, o.op)); seg(0.01, 0.955, 0); g.lineWidth = w[5] * 0.34; g.strokeStyle = o.summer ? fade('206,230,160', 0.5) : fade('255,255,255', 0.6); seg(0.01, 0.955, -w[5] * 0.2); continue; }   // いす・客車の下：木を切った帯
     g.lineCap = 'round'; const m = ty === 'carpet' ? 0 : 0.6;
     g.strokeStyle = o.summer ? 'rgba(30,96,78,.16)' : 'rgba(118,164,216,.40)'; g.lineWidth = wd + 1.4; g.save(); g.translate(1.1, 0.7); seg(0, 1, m); g.restore();
     g.strokeStyle = o.summer ? 'rgba(178,214,128,.75)' : `rgba(250,253,255,${Math.max(0.35, o.op).toFixed(2)})`; g.lineWidth = wd; seg(0, 1, m); if (o.summer || ty === 'carpet') continue;

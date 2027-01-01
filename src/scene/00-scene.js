@@ -84,7 +84,12 @@ function slowHour() {
 // 速さを変えた直後：見えている時刻がなるべく変わらないように、その日の進み具合を合わせる
 function keepHour(hv) { if (hv == null || dayFresh) return; const [h0, h1] = dayWin(); let h = hv < h0 - 2 ? hv + 24 : hv; dayF = clamp((h - h0) / (h1 - h0), 0, 0.9999); acc = dayF * STEP[speed]; }
 window.__setDayF = v => { dayF = v; acc = v * STEP[speed]; }; window.__cutT = () => cutT; window.__dbgSk = () => JSON.stringify(skiers.reduce((a, s) => (a[s.st] = (a[s.st] || 0) + 1, a), {}));
-function hourPh(h) { const hh = h < 5.5 ? h + 24 : h; return hh <= 18 ? (hh - 5.5) / 12.5 * 0.62 : 0.62 + (hh - 18) / 11.5 * 0.38; }
+/* 日の出・日の入り（本州の山。冬は日付で変わる：12 月は 16 時半に沈み、3 月末は 18 時まで明るい）。2D と 3D の両方がこれを使う */
+const SUNT = [[0, 6.6, 16.5], [31, 7.0, 16.7], [62, 6.8, 17.2], [90, 6.2, 17.7], [121, 5.5, 18.1]];
+function sunTimes(s) { if (!s) return [6.5, 17]; if (s.phase === 'green' || s.phase === 'gend') { const m = greenDate(s, Math.min(s.day, GREEN_LEN - 1)).getMonth(), a = m === 8 ? 0.45 : m > 8 ? 1 : 0; return [4.7 + a * 1.1, 18.8 - a * 1.7]; } const d = clamp(s.day || 0, 0, 121); for (let i = 1; i < SUNT.length; i++) if (d <= SUNT[i][0]) { const a = SUNT[i - 1], b = SUNT[i], t = (d - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; } return [5.5, 18.1]; }
+function hourPh(h) { const [r, e] = sunTimes(S), hh = h < r ? h + 24 : h; return hh <= e ? (hh - r) / (e - r) * 0.62 : 0.62 + (hh - e) / (24 + r - e) * 0.38; }
+/* 夜の深さ：日の入りから 1 時間あまりで暗くなり、日の出の前に明ける */
+function nightOf(h) { const [r, e] = sunTimes(S); return h < 12 ? 1 - smoothS((h - (r - 1)) / 1) : smoothS((h - (e - 0.1)) / 1.1); }
 const smoothS = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 function hashS(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const hrand = (key, n) => { let t = (hashS(key) + n * 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -163,6 +168,10 @@ const liftN = (l, ty) => ty === 'ropeway' ? 2 : (ty === 'gondola' || ty === 'gon
 const chairT = (ty, lph, k, N) => ty === 'ropeway' ? (lph * 0.5 + k * 0.5) % 1 : (lph + k / N) % 1;
 const SEATN = { pair: 2, triple: 3, fquad: 4, funitel: 10, quad: 4, six: 6, gondola: 6, gondola10: 10, ropeway: 20, rope: 1, tbar: 2 };
 const CHH = ty => ty === 'ropeway' ? 10 : (ty === 'gondola' || ty === 'gondola10' || ty === 'funitel') ? 7.5 : ty === 'carpet' ? 0 : ty === 'tbar' ? 7 : ty === 'rope' ? 2.7 : 5.8;
+/* 上りと下りの索の開き（真ん中から片側）：座席が多いほど広く取り、いす同士が重ならないようにする */
+const LOFS = { pair: 3.1, triple: 3.9, quad: 4.9, six: 6.6, gondola: 3.4, gondola10: 4.1, funitel: 4.1, ropeway: 4.6 }, lofs = ty => LOFS[ty] || 2.4;
+/* 座る順：まん中の席から埋める */
+const SEATO = { 2: [0, 1], 3: [1, 0, 2], 4: [1, 2, 0, 3], 6: [2, 3, 1, 4, 0, 5] };
 function liftPos(l, ty, t, o) { const nT = Math.max(2, Math.round(l.len / 75)), f = t * nT, SAG = ty === 'ropeway' ? 1.7 : ty === 'rope' ? 0.35 : 1.1; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CHH(ty) - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; }
 // v80 乗り場の列：ロープで仕切った折り返しの列（ふもとは 1 列 18 人、中腹は 8 人）
 const QPER = 18, QDX = 2.3, QDY = 4.4, QN = [];
@@ -310,7 +319,7 @@ function drawWalkFig(c, s, x, y, fd, T, moving) {
   c.restore();
 }
 function drawSeated(c, s, x, y, fd, SEAT) {
-  const sx = x + (s.z - (SEAT - 1) / 2) * 1.9, k = figKit(s);
+  const sx = x + (((SEATO[SEAT] || [])[s.z] ?? s.z) - (SEAT - 1) / 2) * 1.9, k = figKit(s);
   c.lineCap = 'round';
   // 胴（座って少し後ろにもたれる）
   c.fillStyle = k.jc; c.beginPath(); c.moveTo(sx - 0.85, y + 3.3); c.lineTo(sx + 0.85, y + 3.3); c.lineTo(sx + 0.8, y + 1.15); c.quadraticCurveTo(sx, y + 0.75, sx - 0.8, y + 1.15); c.closePath(); c.fill();
@@ -373,11 +382,11 @@ function winterSkiers(c, dt, T, ctx) {
       if (d > stp) { s.x += dx / d * stp; s.y += dy / d * stp; if (Math.abs(dx) > 0.3) s.fd = dx > 0 ? 1 : -1; } else { s.x = sl[0]; s.y = sl[1]; s.fd = l.x1 >= l.x0 ? 1 : -1; }
       if (!ctx.run[s.li] && active) { s.qwait += dt; if (s.qwait > 9) { s.qwait = 0; const li = pickLift(ctx, s.x); if (li >= 0 && li !== s.li) { const l2 = liftSlot(li); ctx.q[s.li] = ctx.q[s.li].filter(z => z !== s); s.li = li; s.st = 'walk'; s.nx = 'q'; s.wp = [[s.x, s.lane], qSlot(l2, ctx.qn[li]++)]; s.wi = 0; } } }
       const moving = d > stp * 1.5;
-      { const fq = () => drawWalkFig(c, s, s.x, s.y, s.fd, T, moving); fq.y = s.y; late.push(fq); } return;
+      { const fq = () => drawWalkFig(c, s, s.x, s.y, s.fd, T, moving); fq.y = s.y; fq.x = s.x; late.push(fq); } return;
     }
     if (s.st === 'rest') {
       s.rt -= dt; if (s.rt <= 0) { s.hid = false; if (s.leave) { s.st = 'walk'; s.nx = 'gone'; s.wp = leaveWp(s, s.x); s.wi = 0; } else planQueue(s, ctx, [s.x, s.y]); return; }
-      if (!s.hid) { const fr = () => { drawWalkFig(c, s, s.x, s.y, s.fd, T, false); if (sm && (s.ph % 2) < 1) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(s.x + s.fd * 2.4, s.y - 4.6 - ((T * 0.8 + s.ph) % 1) * 2.4, 0.6, 0, 7); c.fill(); } }; fr.y = s.y; late.push(fr); } return;
+      if (!s.hid) { const fr = () => { drawWalkFig(c, s, s.x, s.y, s.fd, T, false); if (sm && (s.ph % 2) < 1) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(s.x + s.fd * 2.4, s.y - 4.6 - ((T * 0.8 + s.ph) % 1) * 2.4, 0.6, 0, 7); c.fill(); } }; fr.y = s.y; fr.x = s.x; late.push(fr); } return;
     }
     // ---- リフト乗車中 ----
     if (s.st === 'ride') {
@@ -390,7 +399,7 @@ function winterSkiers(c, dt, T, ctx) {
       if (gond) { s.x = l.x0 + (l.x1 - l.x0) * t; s.y = l.y0 + (l.y1 - l.y0) * t; return; }
       if (tow) { const f = towFoot(l, ty, t, s.z) || towAt(l, t, TOWO[ty] + 1); s.x = f[0]; s.y = f[1]; drawTowRider(c, s, f[0], f[1], (l.x1 - l.x0) / l.len, (l.y1 - l.y0) / l.len, ty, T, towHold(l, ty, t, f)); return; }
       if (car) { const x = l.x0 + (l.x1 - l.x0) * t + l.nx * (car ? 0 : 2.4), y = l.y0 + (l.y1 - l.y0) * t + l.ny * (car ? 0 : 2.4) - (car ? 1 : 0); s.x = x; s.y = y; drawTowRider(c, s, x, y, (l.x1 - l.x0) / l.len, (l.y1 - l.y0) / l.len, 'carpet', T, [[1, -1.7]]); return; }
-      const q = liftPos(l, ty, t, 2.4); s.x = q[0]; s.y = q[1]; drawSeated(c, s, q[0], q[1], l.x1 >= l.x0 ? 1 : -1, SEATN[ty] || 2); return;
+      const q = liftPos(l, ty, t, lofs(ty)); s.x = q[0]; s.y = q[1]; drawSeated(c, s, q[0], q[1], l.x1 >= l.x0 ? 1 : -1, SEATN[ty] || 2); return;
     }
     // ---- 滑走 ----
     const p = pathOf(s.c), pl = plenOf(p);

@@ -31,7 +31,7 @@ requestAnimationFrame(frame);
 window.G3 = { toast: x => toast(x),
   rideHud: rideHudUp, sfxOn: () => SND.st.sfx,
   regs: () => regAssign(S && S.last && S.last.open !== false, SCN.hv).map(([z, q]) => ({ z, id: q.id, name: regShort(q.id), full: regOf(q.id).n, beat: q.beat ? 1 : 0, tx: q.tx || '' })), openRegs() { tab = 'log'; subSel.log = 'f'; syncTabs(); renderTab(); if (bxOn()) bxWin(true); },
-  get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
+  get S() { return S; }, get item() { return ITEM; }, get skiers() { return skiers; }, get PAD() { return PAD; }, get terr() { return terrSeen; }, SCN, sunTimes, LPH, RIDN, FXPOS, W, H, GROUND, BASEY, MAXCAR,
   LOCGEO, pathOf, visC, gradeOf, cdevOf, liftStatOf, LSTC, ridgeY, liftSlot, liftN, chairT, posOn, lvOf, livery, lmk, LIFT_TYPES, FAC, SEATN, CHH, tapAt, showItem, dashOn, fit, modalOpen, decoKind: () => decoKind(S, -1), crsNm: i => crsNm(S, i), dateNow: () => S && S.phase === 'season' ? dateOf(S, S.day) : null,
   set3D(on) { g3on = !!on; $('app').classList.toggle('g3d', !!on); fit(); }
 };

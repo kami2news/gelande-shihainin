@@ -100,7 +100,7 @@ function drawScene(dt, T) {
   const dayOpen = (S.phase === 'season' || S.phase === 'green') && S.last && S.last.open && !S.last.ty, active = dayOpen && hAct > 0.02;
   const depth = S.depth, sA = summer ? 0 : clamp(depth / 90, 0, 1);
   const ratio = S.last && S.last.ratio ? S.last.ratio : 0, busy = active && !summer ? clamp(S.last.V / Math.max(1, S.last.lc || 1), 0, 1) : 0;
-  const dayPh = hv != null ? hourPh(summer && hv > 12 ? Math.max(12, hv - 0.9) : hv) : (T / 80) % 1, nightT = Math.max(dawnK(), (hv != null || (S.lv.lights > 0 && !summer && !reduceMotion)) ? clamp((dayPh - 0.62) / 0.12, 0, 1) * clamp((1 - dayPh) / 0.06, 0, 1) : 0);
+  const dayPh = hv != null ? hourPh(hv) : (T / 80) % 1, nightT = Math.max(dawnK(), hv != null ? nightOf(hv % 24) : (S.lv.lights > 0 && !summer && !reduceMotion) ? clamp((dayPh - 0.62) / 0.12, 0, 1) * clamp((1 - dayPh) / 0.06, 0, 1) : 0);
   const lit = dark || nightT > 0.25;
   const tod = reduceMotion && hv == null ? 0.3 : dayPh, sunK = clamp(tod / 0.62, 0, 1), sunX = 70 + sunK * 640, sunY = 78 - Math.sin(sunK * Math.PI) * 52;
   const gm = summer ? greenDate(S, Math.min(S.day, GREEN_LEN - 1)).getMonth() : 0, autumn = summer && gm >= 8 ? (gm === 8 ? 0.45 : 1) : 0;
@@ -135,7 +135,8 @@ function drawScene(dt, T) {
   const wearC = ci => gN === 0 ? 1 : nightOn ? (Math.floor(ci / gN) < jp ? 0 : Math.floor(ci / gN) === jp ? 1 - gTT : 1) : dayWear;
   c.lineJoin = 'round'; c.lineCap = 'round';
   const CPs = [], CLW = []; for (let i = 0; i < nC; i++) { CPs.push(pathOf(i)); CLW.push(cdevOf(S, i).f === 'fam' ? 16 : gradeOf(i) === 'k' ? 10.5 : 13); }
-  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null, tow: S.lifts.slice(0, LSLOT.length).map((ls, i) => { if (!isTow(ls.type) && ls.type !== 'carpet') return null; const l = liftSlot(i); return [l.x0, l.y0, l.x1, l.y1, ls.type]; }).filter(Boolean) });
+  const CDV = CPs.map((_, i) => cdevOf(S, i)), clOK = courseLayer(c, { paths: CPs, lws: CLW, op, summer, autumn, sA, sc: el._tf.sc, cd: CDV, dep: CDV.some(d => d.st < 1) ? depth : null, tow: S.lifts.slice(0, LSLOT.length).map((ls, i) => { const l = liftSlot(i); if (!isTow(ls.type) && ls.type !== 'carpet') return [l.x0, l.y0, l.x1, l.y1, 'cut', ls.type === 'ropeway' ? 6 : lofs(ls.type) * 2 + 3.4]; return [l.x0, l.y0, l.x1, l.y1, ls.type]; }).filter(Boolean) });
+  const TOPS = topSpots(nC, CPs, CLW);
   for (let i = 0; i < nC; i++) {
     const p = CPs[i], lw = CLW[i];
     c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
@@ -143,8 +144,8 @@ function drawScene(dt, T) {
     if (S.lv.groomer > 0 && !summer && depth >= 20 && CDV[i].st >= 1 && CDV[i].f !== 'powder') { c.strokeStyle = `rgba(176,206,236,${(0.10 + 0.35 * (1 - wearC(i))).toFixed(2)})`; c.lineWidth = 0.5; [-2.6, 0, 2.6].forEach(o => { c.beginPath(); p.forEach((q, j) => j ? c.lineTo(q[0] + o, q[1]) : c.moveTo(q[0] + o, q[1])); c.stroke(); }); }
   }
   for (let i = 0; i < nC; i++) {
-    const q = pathOf(i)[0], gc = gradeOf(i) === 'g' ? '#2a9d63' : gradeOf(i) === 'r' ? '#d33a3a' : '#14202a';
-    c.fillStyle = '#6b7885'; c.fillRect(q[0] - 0.5, q[1] - 6, 1, 6); c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0], q[1] - 6, 3.6, 0, 7); c.fill(); c.fillStyle = gc; c.beginPath(); c.arc(q[0], q[1] - 6, 2.4, 0, 7); c.fill();
+    const q = TOPS.sign[i], gc = gradeOf(i) === 'g' ? '#2a9d63' : gradeOf(i) === 'r' ? '#d33a3a' : '#14202a';
+    drawCourseSign(c, q[0], q[1], gc, i + 1, !summer && sA > 0.3);
   }
 
   // 工事中のコース・描画プレビュー
@@ -214,13 +215,13 @@ function drawScene(dt, T) {
   }
 
   // 索道
-  const nL = Math.min(S.lifts.length, LSLOT.length);
+  const nL = Math.min(S.lifts.length, LSLOT.length), QROPE = [];
   for (let i = 0; i < nL; i++) {
     const ls = S.lifts[i], l = liftSlot(i), run = (active || (!summer && dayOpen && RIDN[i] > 0)) && ls.on && ls.down <= 0, lspd = run ? 0.075 : 0, ty = ls.type;
     const lph = LPH[i] = (LPH[i] || 0) + dtM * lspd; if (!i) { SCN.lrun = []; SCN.lfill = clamp(busy + 0.25, 0.25, 1); } SCN.lrun[i] = run;
     const gond = ty === 'gondola' || ty === 'gondola10' || ty === 'funitel', rope = ty === 'ropeway', carpet = ty === 'carpet', tow = ty === 'rope' || ty === 'tbar';
     const cable = ls.down > 0 ? 'rgba(208,56,56,.95)' : 'rgba(31,63,102,.80)';
-    const CH = CHH(ty), OFS = tow ? TOWO[ty] : 2.4, SAG = rope ? 1.7 : ty === 'rope' ? 0.35 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
+    const CH = CHH(ty), OFS = tow ? TOWO[ty] : lofs(ty), SAG = rope ? 1.7 : ty === 'rope' ? 0.35 : 1.1, nT = Math.max(2, Math.round(l.len / 75)), nite = dark || nightT > 0.3, snowy = !summer && sA > 0.3, spin = run ? T * 2.4 : 0;
     const LP = (t, o) => { const f = t * nT; return [l.x0 + (l.x1 - l.x0) * t + l.nx * o, l.y0 + (l.y1 - l.y0) * t + l.ny * o - CH - Math.sin((f - Math.floor(f)) * Math.PI) * SAG]; };
     const wheel = (wx, wy, r, an) => { c.strokeStyle = '#c8d3dc'; c.lineWidth = 0.7; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.stroke(); c.strokeStyle = '#7d8c99'; c.lineWidth = 0.5; c.beginPath(); for (let q = 0; q < 3; q++) { const aa = an + q * 1.047; c.moveTo(wx - Math.cos(aa) * r, wy - Math.sin(aa) * r); c.lineTo(wx + Math.cos(aa) * r, wy + Math.sin(aa) * r); } c.stroke(); };
     // 鉄塔（トラス＋滑車）
@@ -238,14 +239,14 @@ function drawScene(dt, T) {
       }
       c.fillStyle = 'rgba(40,62,86,.22)'; c.beginPath(); c.ellipse(x + 1.5, y + 1.4, 3.2, 0.7, 0, 0, 7); c.fill();
       c.fillStyle = '#8b939a'; c.fillRect(x - hw * 0.8 - 0.6, y + 0.4, hw * 1.6 + 1.2, 1.1);
-      c.fillStyle = '#2f3b45'; c.fillRect(x - 3.6, top - 0.6, 7.2, 1.2);
+      { const aw = tow ? 3.6 : OFS + 1.1; c.fillStyle = '#2f3b45'; c.beginPath(); c.moveTo(x - aw, top - 0.45); c.lineTo(x + aw, top - 0.45); c.lineTo(x + aw, top + 0.35); c.lineTo(x + 1, top + 0.95); c.lineTo(x - 1, top + 0.95); c.lineTo(x - aw, top + 0.35); c.closePath(); c.fill(); }
       { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); [-OFS, OFS].forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
-      if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 3.6, top - 1.3, 7.2, 0.9); }
+      if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; const aw = tow ? 3.6 : OFS + 1.1; c.fillRect(x - aw, top - 1.1, aw * 2, 0.7); }
     }
     // v68 運行状況の色：ケーブルの間に半透明の帯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄の破線=工事中）。選んだリフトは白く縁取る
     if (!carpet && !(summer && !ls.cons && !(S.phase === 'green' && summerLift(ls)))) { const stk = ls.cons ? 'c' : liftState(ls, (V65.W || {})[ls.id] || 0)[0], col = LSTC[stk], sel = ITEM && ITEM.t === 'lift' && ITEM.id === ls.id;
-      c.save(); if (sel) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = tow ? 3.4 : 6.6; c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
-      c.strokeStyle = col; c.globalAlpha = stk === 'run' && !sel ? 0 : stk === 'stop' ? 0.28 : 0.42; c.lineWidth = tow ? 1.8 : 4.4; if (stk === 'c') c.setLineDash([2.2, 1.6]); c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.restore(); }
+      c.save(); if (sel) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = tow ? 3.4 : OFS * 2 + 1.8; c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
+      c.strokeStyle = col; c.globalAlpha = stk === 'run' && !sel ? 0 : stk === 'stop' ? 0.28 : 0.42; c.lineWidth = tow ? 1.8 : OFS * 2 - 0.4; if (stk === 'c') c.setLineDash([2.2, 1.6]); c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); c.restore(); }
     if (!carpet) { c.strokeStyle = cable; c.lineWidth = rope ? 1.1 : tow ? 0.5 : 0.8; [-OFS, OFS].forEach(o => { c.beginPath(); for (let j = 0; j <= nT * 6; j++) { const q = LP(j / (nT * 6), o); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }); }
     // 駅舎（ホーム・屋根・回転する大車輪）
     [[l.x0, l.y0, 0], [l.x1, l.y1, 1]].forEach(([bx, by, top]) => {
@@ -255,7 +256,7 @@ function drawScene(dt, T) {
       if (big) { c.fillStyle = '#35444f'; c.fillRect(bx - hw, by - hh, hw * 2, hh - 1.2); c.fillStyle = nite ? '#ffe9a0' : 'rgba(180,220,242,.85)'; c.fillRect(bx - hw + 1.2, by - hh + 2.2, hw * 2 - 2.4, 2.6); c.fillStyle = '#2a3640'; c.fillRect(bx - 0.6, by - hh + 2.2, 1.2, 2.6); }
       else { const sgn = l.x1 >= l.x0 ? 1 : -1; if (tow) { c.fillStyle = '#7f8d99'; c.fillRect(bx - 0.6, by - CH, 1.2, CH); drawBull(c, bx, by - CH, 2.4, spin); if (!top) { c.fillStyle = '#2f62a0'; rr2(c, bx - 1.4, by - CH - 2.4, 2.8, 1.6, 0.4); } c.fillStyle = LVs.acc; c.fillRect(bx - 2, by - CH - 0.9, 4, 0.5); }
         else drawTerminal(c, { x: bx, y: by, wy: by - CH + 0.2, hw, sg: sgn, top, det: ty === 'quad' || ty === 'six', acc: LVs.acc, nite, snowy, an: spin * (top ? -1 : 1) * 0.6, down: ls.down > 0 });
-        drawOpHut(c, bx + (top ? sgn : -sgn) * (hw + (top ? 14 : 7.6)), by + (top ? 1.2 : 0), top, nite, snowy); }
+        { const tp = top && TOPS.hut[i]; drawOpHut(c, tp ? tp[0] : bx - sgn * (hw + 7.6), tp ? tp[1] : by, top, nite, snowy); } }
       if (big) { c.fillStyle = LVs.acc; c.beginPath(); c.moveTo(bx - hw - 1.6, by - hh + 0.6); c.lineTo(bx, by - hh - 2.2); c.lineTo(bx + hw + 1.6, by - hh + 0.6); c.closePath(); c.fill();
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.moveTo(bx - hw - 1.6, by - hh + 0.6); c.lineTo(bx, by - hh - 2.2); c.lineTo(bx + hw + 1.6, by - hh + 0.6); c.lineTo(bx + hw + 0.4, by - hh - 0.2); c.lineTo(bx, by - hh - 3.2); c.lineTo(bx - hw - 0.4, by - hh - 0.2); c.fill(); } }
       if (big) { c.fillStyle = nite ? '#e9c98a' : '#8fa3b2'; c.fillRect(bx - hw + 1.2, by - hh + 5, hw * 2 - 2.4, hh - 6.4); drawBull(c, bx, by - CH + (rope ? 1 : 1.6), rope ? 3.6 : 3.2, spin * (top ? -1 : 1) * 0.6); if (rope && !top) drawDrive(c, bx, by - 1.3, 0.9, spin); c.fillStyle = '#26323b'; [-1, -0.34, 0.34, 1].forEach(q => c.fillRect(bx + q * (hw - 0.7) - 0.3, by - hh + 2, 0.6, hh - 3.2)); }
@@ -278,12 +279,12 @@ function drawScene(dt, T) {
     if (ls.down > 0) { c.strokeStyle = '#d03838'; c.lineWidth = 1.6; const mx = (l.x0 + l.x1) / 2, my = (l.y0 + l.y1) / 2 - 8; c.beginPath(); c.moveTo(mx - 3, my - 3); c.lineTo(mx + 3, my + 3); c.moveTo(mx + 3, my - 3); c.lineTo(mx - 3, my + 3); c.stroke(); }
     const N = liftN(l, ty), SEAT = { pair: 2, triple: 3, quad: 4, six: 6 }[ty] || 2, fill = clamp(busy + 0.25, 0.25, 1), rd = summer ? 0.35 : 1, LV = livery(ls), occOn = run;
     // v80 冬も、絵の人（来場者の一部）が乗っていない上りのチェアには混み具合に応じて客を描く（絵の人は来場者の約 1/9 しかいないため）
-    if (!summer && QN[i] && !ls.cons) drawQueueRopes(c, l, QN[i]);
+    if (!summer && QN[i] && !ls.cons) QROPE.push([l, QN[i]]);
     const occ = summer ? null : new Set(skiers.filter(z => z.st === 'ride' && z.li === i).map(z => z.k));
     if (tow) { const who = {}; if (!summer) skiers.forEach(z => { if (z.st === 'ride' && z.li === i) (who[z.k] || (who[z.k] = new Set())).add(z.z); }); const O = { l, ty, i, LP, LV, T, run: run && !summer, fill: clamp(busy + 0.45, 0.45, 1) }; for (let k = 0; k < N; k++) { const t = chairT(ty, lph, k, N); O.who = null; drawTowCarrier(c, O, k, 1 - t, false); O.who = who[k]; drawTowCarrier(c, O, k, t, true); } }
     else for (let k = 0; k < N; k++) {
       const base = chairT(ty, lph, k, N);
-      [[base, 2.4], [1 - base, -2.4]].forEach(([t, o], dirI) => {
+      [[base, OFS], [1 - base, -OFS]].forEach(([t, o], dirI) => {
         if (rope && dirI === 1) t = (1 - ((lph * 0.5 + k * 0.5) % 1));
         const q = LP(t, o), x = q[0], y = q[1], sway = run ? Math.sin(T * 1.4 + k * 1.9 + dirI) * 0.5 : 0;
         const pax = dirI === 0 ? (occOn ? clamp(fill * rd, 0.15, 1) : 0) : (occOn ? 0.12 : 0), seed = (k * 7 + i * 13 + dirI * 5);
@@ -293,11 +294,11 @@ function drawScene(dt, T) {
           const hx = x + sway * 0.6, w = SEAT * 1.9 + 0.8;
           drawChair(c, x, y, hx, SEAT, ty === 'quad' || ty === 'six', LV, snowy && dirI === 1, k);
           if (ty === 'six') { if (dirI === 1) drawBubble(c, hx, y, w, false, LV); else BUB.push([hx, y, w, LV]); }
-          if (dirI === 0 && run && (summer || !occ.has(k))) for (let z = 0; z < SEAT; z++) { if (((k * 7 + z * 13 + i * 5) % 10) / 10 > fill * rd) continue; drawSeated(c, summer ? { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: false, _sum: 1 } : { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: (k * 3 + z + i) % 4 === 0 }, hx, y, l.x1 >= l.x0 ? 1 : -1, SEAT); }
+          if (dirI === 0 && run && (summer || !occ.has(k))) for (let q2 = 0, z = -1; q2 < SEAT; q2++) { if (((k * 7 + q2 * 13 + i * 5) % 10) / 10 > fill * rd) continue; z++; drawSeated(c, summer ? { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: false, _sum: 1 } : { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: (k * 3 + z + i) % 4 === 0 }, hx, y, l.x1 >= l.x0 ? 1 : -1, SEAT); }
         }
       });
     }
-    if (!summer && !carpet && S.phase === 'season') { const stk = liftStatOf(ls); drawLiftStaff(c, l, i, { T, sg: l.x1 >= l.x0 ? 1 : -1, hw: rope ? 8 : gond ? 6 : ty === 'quad' || ty === 'six' ? 7.4 : 4.6, st: stk, big: gond || rope, act: active, CH, tow }); }
+    if (!summer && !carpet && S.phase === 'season') { const stk = liftStatOf(ls); drawLiftStaff(c, l, i, { T, sg: l.x1 >= l.x0 ? 1 : -1, hw: rope ? 8 : gond ? 6 : ty === 'quad' || ty === 'six' ? 7.4 : 4.6, st: stk, big: gond || rope, act: active, CH, tow, hut: TOPS.hut[i] }); }
 
   }
 
@@ -365,7 +366,7 @@ function drawScene(dt, T) {
   }
   // ベースエリア
   const slotsAll = Math.round(14 + FAC.parking.val[S.lv.parking] / 3600 * 30);
-  const PLH = 9 + Math.ceil(Math.min(slotsAll, MAXCAR) / 14) * 11;
+  const slot2 = i => i < 28 ? [i % 14, Math.floor(i / 14)] : [(i - 28) % 11, 2 + Math.floor((i - 28) / 11)], nSl = Math.min(slotsAll, MAXCAR, 50), nRow = slot2(Math.max(0, nSl - 1))[1] + 1;   // 3 列目からは、きっぷ売り場の前を空ける
   const gg = c.createLinearGradient(0, GROUND, 0, H); if (summer) { gg.addColorStop(0, '#a9d58a'); gg.addColorStop(1, '#8ac472'); } else { const k = clamp(0.1 + sA * 1.5, 0, 1); gg.addColorStop(0, RGBS(MIXC([206, 216, 202], [244, 249, 254], k))); gg.addColorStop(1, RGBS(MIXC([178, 194, 176], [220, 233, 246], k))); } c.fillStyle = gg; c.fillRect(-PAD, GROUND, W + 2 * PAD, H - GROUND + 200);
   if (summer) {
         for (let k = 0; k < 10; k++) { const dx = -PAD + ((k * 193 + 57) % (W + 2 * PAD)), dy = GROUND + 8 + (k * 37) % (H - GROUND - 12); c.fillStyle = k % 3 ? 'rgba(66,146,96,.16)' : 'rgba(226,244,170,.30)'; c.beginPath(); c.ellipse(dx, dy, 14 + (k * 29) % 30, 2 + (k % 3), 0, 0, 7); c.fill(); }
@@ -373,8 +374,8 @@ function drawScene(dt, T) {
     
   }
   if (!summer) {
-    // 山すその影と照り返し
-    const sg = c.createLinearGradient(0, GROUND, 0, GROUND + 16); sg.addColorStop(0, 'rgba(150,190,232,.34)'); sg.addColorStop(1, 'rgba(150,190,232,0)'); c.fillStyle = sg; c.fillRect(-PAD, GROUND, W + 2 * PAD, 16);
+    // 山すその影と照り返し：斜面との境に線が出ないよう、いちど明るくしてから落とす
+    const sg = c.createLinearGradient(0, GROUND, 0, GROUND + 18); sg.addColorStop(0, 'rgba(150,190,232,0)'); sg.addColorStop(0.35, 'rgba(150,190,232,.16)'); sg.addColorStop(1, 'rgba(150,190,232,0)'); c.fillStyle = sg; c.fillRect(-PAD, GROUND, W + 2 * PAD, 18);
     // 雪のうねり（吹きだまり）：上が明るく下に影
     for (let k = 0; k < 9; k++) { const dx = -PAD + ((k * 193 + 57) % (W + 2 * PAD)), dy = GROUND + 10 + (k * 37) % (H - GROUND - 16), rw = 30 + (k * 29) % 60, rh = 2.4 + (k % 3) * 0.9;
       c.fillStyle = 'rgba(130,165,195,.22)'; c.beginPath(); c.ellipse(dx + 3, dy + rh * 0.6, rw, rh, 0, 0, Math.PI); c.fill();
@@ -382,14 +383,13 @@ function drawScene(dt, T) {
     // 細かい雪のきらめき
     c.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 60; k++) { const px = -PAD + ((k * 211 + 13) % (W + 2 * PAD)), py = GROUND + 4 + (k * 71) % (H - GROUND - 6); c.fillRect(px, py, 0.6, 0.6); }
   }
+  courseFoot(c, CPs, CLW, op, summer);
+  QROPE.forEach(q => drawQueueRopes(c, q[0], q[1]));   // 列のロープは、ふもとの雪を塗ったあとで描く
   // 駐車場（除雪したアスファルト、まわりに雪の壁）
-  { const lx = 24, ly = GROUND + 14, lw = 232, lh = PLH, ag = c.createLinearGradient(0, ly, 0, ly + lh);
-    if (summer) { ag.addColorStop(0, '#c4ccd2'); ag.addColorStop(1, '#b4bec6'); } else { ag.addColorStop(0, '#c3d4e6'); ag.addColorStop(1, '#b4c8de'); }
-    c.fillStyle = ag; c.beginPath(); c.roundRect ? c.roundRect(lx, ly, lw, lh, 4) : c.rect(lx, ly, lw, lh); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.34)'; for (let k = 0; k <= 14; k++) c.fillRect(lx + 4 + k * 16.2 - 0.3, ly + 3, 0.6, 19); }
-  const cars = dayOpen ? Math.round(clamp(S.last.V / FAC.parking.val[S.lv.parking], 0, 1) * slotsAll * carProf(hv, S.lv.lights > 0 && !summer)) : (S.phase === 'pre' ? 0 : Math.round(slotsAll * 0.1)); SCN.cars = cars;
-  for (let i = 0; i < slotsAll && i < MAXCAR; i++) {
-    const col = i % 14, row = Math.floor(i / 14), x = 28 + col * 16.2, y = GROUND + 17 + row * 11;
+  drawLot2(c, { n: nSl, rows: nRow, slot: slot2, summer, sA });
+  const cars = dayOpen ? Math.round(Math.pow(clamp(S.last.V / FAC.parking.val[S.lv.parking], 0, 1), 0.55) /* 1 台の絵が表す人数は広い駐車場ほど多い。空いた日でも何台かは見えるようにする */ * slotsAll * carProf(hv, S.lv.lights > 0 && !summer)) : (S.phase === 'pre' ? 0 : Math.round(slotsAll * 0.1)); SCN.cars = cars;
+  for (let i = 0; i < nSl; i++) {
+    const [col, row] = slot2(i), x = 28 + col * 16.2, y = GROUND + 17 + row * 11;
     if (i < cars) {
       const h = (i * 0.6180339) % 1, ty = h < 0.26 ? 0 : h < 0.52 ? 1 : h < 0.76 ? 2 : 3; car2(c, x + (12 - CAR2[ty].L) / 2, y + 6.6, ty, CCOL2[(i * 7 + (i >> 3)) % 11], { lit, snow: !summer && sA > 0.3 && (i * 7) % 5 < 2, sk: !summer && (i * 5) % 7 < 3 ? 1 + i % 2 : 0 });
     }
@@ -406,8 +406,8 @@ function drawScene(dt, T) {
     // 建物の軒先の電飾
     for (let k = 0; k < 22; k++) { const xx = 276 + k * 3.4, yy = fy - 15 + Math.sin(k * 0.9) * 0.8, on = ((Math.floor(T * 1.6) + k) % 2) === 0; treeLights.push([xx, yy, LC[k % 4], on]); if (on) { c.fillStyle = LC[k % 4]; c.fillRect(xx - 0.4, yy - 0.4, 0.8, 0.8); } } }
   // 建物より奥にいる人を先に描く（屋根の上に立って見えないように）
-  LATE.sort((a, b) => (a.y || 0) - (b.y || 0)); { const back = LATE.filter(f => (f.y == null ? 999 : f.y) < fy - 1); back.forEach(f => f()); for (let i = LATE.length - 1; i >= 0; i--) if ((LATE[i].y == null ? 999 : LATE[i].y) < fy - 1) LATE.splice(i, 1); }
-  const bld = (x, w2, h2, body, roof, win, floors, id, lv) => { paintHouse(c, x, fy, w2, h2, body, win, floors, { summer, sA, lit }); if (id) facDeco2(c, id, x, fy, w2, h2, { summer, sA, lit, lv: lv || 1 }, T); };
+  LATE.sort((a, b) => (a.y || 0) - (b.y || 0)); { const back = LATE.filter(f => (f.y == null ? 999 : f.y) < fy - 1); back.forEach(f => { if (f.x != null && (SCN.bl || []).some(b => Math.abs(f.x - b[0]) < b[1] / 2 + 2 && f.y > fy - b[2] - Math.max(6, b[1] * 0.24) * 0.6)) return; f(); }); for (let i = LATE.length - 1; i >= 0; i--) if ((LATE[i].y == null ? 999 : LATE[i].y) < fy - 1) LATE.splice(i, 1); }
+  const BL = SCN.bl = []; const bld = (x, w2, h2, body, roof, win, floors, id, lv) => { BL.push([x, w2, h2]); paintHouse(c, x, fy, w2, h2, body, win, floors, { summer, sA, lit }); if (id) facDeco2(c, id, x, fy, w2, h2, { summer, sA, lit, lv: lv || 1 }, T); };
   if (S.phase !== 'pre' || S.lv.restaurant > 0) { [262, 356, 452, 545, 622, 694].forEach(q => lamp2(c, q, fy + 2.5, { summer, lit })); if (!summer) [[262, 356], [356, 452], [452, 545], [545, 622], [622, 694]].forEach(([a, b]) => bulbs2(c, a, fy - 10.4, b, fy - 10.4, { lit })); }
   if (summer && S.green && S.green.camp) { c.save(); c.translate(449, GROUND + 19); c.scale(0.86, 0.86); camp2(c, 0, 0, { lit }, T); c.restore(); }
   ticket2(c, 222, fy - 1, { summer, sA, lit }, T);
@@ -441,7 +441,7 @@ function drawScene(dt, T) {
   LATE.forEach(f => f());
   // 歩く人（ベース）
   // 照明ポール
-  if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); c.fillStyle = '#39454f'; c.fillRect(lx, GROUND - 6, 1.2, 12); c.fillStyle = lit ? '#fff2b0' : '#9aa6b0'; c.fillRect(lx - 2, GROUND - 7, 5.2, 1.6); if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,240,190,.10)'; c.beginPath(); c.moveTo(lx - 1.5, GROUND - 6); c.lineTo(lx - 9, GROUND + 7); c.lineTo(lx + 11, GROUND + 7); c.lineTo(lx + 3.5, GROUND - 6); c.fill(); glow(c, lx + 1, GROUND + 7, 16, 0.45, 0.28); glow(c, lx + 0.6, GROUND - 6.5, 5, 0.7); } }
+  if (S.lv.lights > 0) for (let k = 0; k < 2 + S.lv.lights; k++) { const lx = 270 + k * (480 / (1 + S.lv.lights)); drawFloodPole(c, lx + 0.6, GROUND + 6, 22, lit, !summer && sA > 0.3); if (dark || nightT > 0.3) { c.fillStyle = 'rgba(255,240,190,.10)'; c.beginPath(); c.moveTo(lx - 2.6, GROUND - 15.5); c.lineTo(lx - 13, GROUND + 8); c.lineTo(lx + 14, GROUND + 8); c.lineTo(lx + 3.8, GROUND - 15.5); c.fill(); glow(c, lx + 0.6, GROUND + 7, 18, 0.45, 0.28); glow(c, lx + 0.6, GROUND - 15.8, 7, 0.75); } }
 
   drawDetail(c, dt, T, { summer, autumn, active, w, nC, sA, dark, nightT });
   // 天気（切り替わりは前後の天気を混ぜる）
