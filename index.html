@@ -9796,7 +9796,7 @@ function buildForest(st) {
   }
   con.forEach(t => { t[3] *= 0.86; }); br.forEach(t => { t[3] *= 0.86; }); const mat = treeMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })), snowy = !st.summer && st.sA > 0.25, bk = st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare';
 
-  R.snowLvl = st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1; R.conIMs = []; const items = [], lo = R.snowLvl, mats = list => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), A = new Float32Array(list.length * 16); list.forEach((t, i) => { q.setFromEuler(e.set(t[6] || 0, t[4], t[7] || 0, 'YXZ')); s.set(t[3] * (0.85 + (i % 5) * 0.06), t[3] * (0.82 + (i % 7) * 0.07), t[3] * (0.85 + (i % 3) * 0.08)); m.compose(p.set(t[0], Math.min(t[1], gH(t[0], t[2]) - 0.3), t[2]), q, s); m.toArray(A, i * 16); }); return A; };
+  R.snowLvl = st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1; R.conIMs = []; const items = [], lo = R.snowLvl, mats = list => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), A = new Float32Array(list.length * 16); list.forEach((t, i) => { q.setFromEuler(e.set(t[6] || 0, t[4], t[7] || 0, 'YXZ')); s.set(t[3] * (0.85 + (i % 5) * 0.06), t[3] * (0.82 + (i % 7) * 0.07), t[3] * (0.85 + (i % 3) * 0.08)); m.compose(p.set(t[0], gH(t[0], t[2]) - 0.35, t[2]), q, s); m.toArray(A, i * 16); }); return A; };
   const add = (hi, low, list, vr, far) => items.push([hi, low, mats(list), list.length, vr, true, far]);
   [0, 1, 2].forEach(v => add(coniferGeo(lo, v), 'c' + (lo * 10 + v), con.filter(t => t[5] === v), v));
   add(st.summer ? coniferGeo(0, 0) : juhyoGeo(), st.summer ? 'c0' : 'juh', con.filter(t => t[5] === 3), -3);
@@ -9830,7 +9830,7 @@ function outerForest(st, RGf, items) {
     if (!(f > 0.16 || (row && f > -0.05 && r() < 0.5))) continue; if (r() < 0.55) continue; const y = gH(X, Z); (r() < RGf.decid * 0.7 ? br : con).push([X, y - 0.3, Z, 0.8 + r() * 0.6, r() * 6.28]); if (con.length + br.length > 70000 * FD) break; }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3();
   [['con', con], ['br', br]].forEach(([k, list]) => { if (!list.length) return; const A = new Float32Array(list.length * 16);
-    list.forEach((t, i) => { q.setFromAxisAngle(up, t[4]); sc.set(t[3] * (0.9 + (i % 5) * 0.05), t[3] * (0.85 + (i % 7) * 0.06), t[3] * (0.9 + (i % 3) * 0.06)); m.compose(p.set(t[0], Math.min(t[1], gH(t[0], t[2]) - 0.3), t[2]), q, sc); m.toArray(A, i * 16); });
+    list.forEach((t, i) => { q.setFromAxisAngle(up, t[4]); sc.set(t[3] * (0.9 + (i % 5) * 0.05), t[3] * (0.85 + (i % 7) * 0.06), t[3] * (0.9 + (i % 3) * 0.06)); m.compose(p.set(t[0], gH(t[0], t[2]) - 0.35, t[2]), q, sc); m.toArray(A, i * 16); });
     const v = k === 'con' ? 'c' + ((st.summer ? 0 : st.sA * RGf.snowK > 0.25 ? 2 : 1) * 10) : 'b' + (st.summer ? (st.autumn > 0.6 ? 'autumn' : st.autumn > 0 ? 'turn' : 'leaf') : 'bare'); items.push([k === 'con' ? coniferGeo(+v.slice(1) / 10 | 0, 0) : broadGeo(v.slice(1)), v, A, list.length, k === 'con' ? 0 : -9, false, 0]); }); return [con, br]; }
 
 /* ---------- 索道（型式ごとに支柱・駅・搬器を作り分ける） ---------- */
