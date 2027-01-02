@@ -28,12 +28,12 @@ function buildLinks(grp, links) {
     K.into(grp);
     // 索：細い管。遠くでは見えなくなり、太い黒い線にならない
     const rm = R.linkRope || (R.linkRope = new THREE.MeshStandardMaterial({ color: 0x66717a, roughness: 0.55 }));
-    [-S, S].forEach(o => { const P = []; for (let i = 0; i <= N * 8; i++) { const t = i / (N * 8), [x, z] = at(t); P.push(new THREE.Vector3(x + px * o, hy(t), z + pz * o)); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), N * 16, 0.07, 5), rm); grp.add(m); });
+    const RP = []; [-S, S].forEach(o => { const P = []; for (let i = 0; i <= N * 80; i++) { const t = i / (N * 80), [x, z] = at(t); P.push(new THREE.Vector3(x + px * o, hy(t), z + pz * o)); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), N * 96, 0.07, 5), rm); m.userData = { n: N * 96 + 1, sg: 6 }; RP.push(m); grp.add(m); });
     // 客車：行きと帰りに同じ間隔で並べて走らせる
     const n = Math.round(len / 105) * 2, geo = carrierGeo('gondola', { frame: '#5f6b75', acc: '#c8382e', body: '#c8382e', V: {} }); if (!geo) return;
     const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(im);
     const gl = R.glass ? new THREE.InstancedMesh(cabinGlass('gondola', {}), R.glass, n) : null; if (gl) { gl.frustumCulled = false; gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(gl); }
-    R.links.push({ im, gl, n, len, S, ang, at, hy, px, pz, ph: 0 }); });
+    R.links.push({ im, gl, rope: RP, n, len, S, ang, at, hy, px, pz, ph: 0 }); });
   moveLinks(0, true);
 }
 function moveLinks(dt, force) {

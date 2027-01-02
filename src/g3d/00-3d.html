@@ -682,26 +682,35 @@ const VT = t => t === 'funitel' ? 'gondola10' : t, CHN = { pair: 2, triple: 3, f
 function liftDefs() { const S = G.S, out = []; for (let i = 0; i < S.lifts.length; i++) { const ls = S.lifts[i], l = G.liftSlot(i); if (!l) continue; out.push({ i, ls, l, ty: VT(ls.type), A: to3(l.x0, l.y0), B: to3(l.x1, l.y1), L: G.livery(ls) }); } return out; }
 function cableFn(d) {
   const ty = d.ty, dx = d.B[0] - d.A[0], dz = d.B[1] - d.A[1], len = Math.hypot(dx, dz) || 1, dir = [dx / len, dz / len], perp = [-dir[1], dir[0]], LV = (d.L && d.L.V) || {}, spacing = ty === 'ropeway' ? (LV.span === 'long' ? 520 : 260) : ty === 'gondola' || ty === 'gondola10' ? 110 : ty === 'rope' ? 25 : 60, NT = Math.max(LV.span === 'long' ? 1 : 2, Math.round(len / spacing)),  /* v96 大スパンは中間の支柱なしもある */ th = TYH[ty] * (LV.tall ? 1.35 : 1), term = ty === 'rope' ? 1.6 : ty === 'tbar' ? 4 : ty === 'ropeway' ? 13.4 : CHN[ty] ? 4.7 : ty === 'gondola10' ? 8 : 7.4;
-  const tw = []; for (let k = 0; k <= NT; k++) { const t = k / NT, x = d.A[0] + dx * t, z = d.A[1] + dz * t, g = k === 0 || k === NT ? gH(x, z) : surfY(x, z); tw.push({ t, x, z, g, top: g + (k === 0 || k === NT ? term : th) }); }
+  /* 支柱を建てられない所：先に建った線の搬器の通り道と、その駅 */
+  const arm = TSEP[ty] + 1.2, busy = (x, z, w) => (R.liftDefs || []).some(o => { if (o === d || !o.cf || /carpet/.test(o.ty)) return false; const ax = x - o.A[0], az = z - o.A[1], al = ax * o.cf.dir[0] + az * o.cf.dir[1], ac = Math.abs(ax * o.cf.perp[0] + az * o.cf.perp[1]), st = o.ty === 'ropeway' ? [14, 17] : /gondola/.test(o.ty) ? [10, 19] : [5, 9]; if (al > 0 && al < o.cf.len && ac < o.cf.sep + 1.6 + w) return true; return ac < st[0] + w && (Math.abs(al) < st[1] + 1 || Math.abs(al - o.cf.len) < st[1] + 1); });
+  const tw = []; for (let k = 0; k <= NT; k++) { let t = k / NT; if (k && k < NT && ty !== 'rope') pole: for (const w of [arm, 1]) for (const e of [0, 3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24]) { const q = t + e / len; if (Math.abs(e) < len / NT * (w === 1 ? 0.45 : 0.3) && !busy(d.A[0] + dx * q, d.A[1] + dz * q, w)) { t = q; break pole; } }   /* 腕まで避けられないときは、柱だけでも避ける */ const x = d.A[0] + dx * t, z = d.A[1] + dz * t, g = k === 0 || k === NT ? gH(x, z) : surfY(x, z); tw.push({ t, x, z, g, top: g + (k === 0 || k === NT ? term : th) }); }
   // 駅の高さ：いすや客車が回る範囲でいちばん高い地面に合わせる。谷間の支柱は、索が浮かないように高くする
   if (ty !== 'rope') [0, NT].forEach(k => { const P = k ? d.B : d.A, q = k ? -1 : 1, R0 = TSEP[ty] + (CHN[ty] ? 1.6 : 0.5); let m = tw[k].g; for (const [x, z] of [[-1, 0], [1, 0], [-0.7, -0.7 * q], [0.7, -0.7 * q], [0, -q], [-1, q * 1.3], [1, q * 1.3]]) m = Math.max(m, gH(P[0] + x * R0 * dir[1] + z * R0 * dir[0], P[1] - x * R0 * dir[0] + z * R0 * dir[1])); if (CHN[ty] || ty === 'tbar') tw[k].top += Math.min(2.2, m - tw[k].g); });
   if (ty !== 'rope') for (let q = 0; q < 4; q++) for (let k = 1; k < NT; k++) { const need = (tw[k - 1].top + tw[k + 1].top) / 2 + 0.5; if (tw[k].top < need) tw[k].top = Math.min(need, tw[k].g + th * 1.7); }
   const sag = ty === 'ropeway' ? (LV.span === 'long' ? 30 : 18) : ty === 'rope' ? 0.4 : 1.6;
   /* α13 駅の中では索は水平。駅の口（ex）で滑車に押さえられて向きを変える */
-  const sep = TSEP[ty], detT = ty === 'quad' || ty === 'six', cb = ty === 'gondola' || ty === 'gondola10', E0 = Math.min(len / NT * 0.4, ty === 'rope' ? 1.5 : detT ? 14.6 : cb ? 18 : ty === 'ropeway' ? 16.5 : 4.3), E1 = Math.min(len / NT * 0.4, ty === 'rope' ? 1.5 : detT ? 19.8 : cb ? 18 : ty === 'ropeway' ? 16.5 : 4.3);
+  const sep = TSEP[ty], detT = ty === 'quad' || ty === 'six', cb = ty === 'gondola' || ty === 'gondola10', E0 = Math.min(len / NT * 0.4, ty === 'rope' ? 1.5 : detT ? 14.6 : cb ? 18 : ty === 'ropeway' ? 16.5 : 4.3), E1 = Math.min(len / NT * 0.4, ty === 'rope' ? 1.5 : detT ? 19.8 : cb ? 18 : ty === 'ropeway' ? 24.6 : 4.3);
   const g0 = gH(d.A[0] + dir[0] * E0, d.A[1] + dir[1] * E0), sup = [{ s: 0, y: tw[0].top }, { s: E0, y: clamp(g0 + term + 0.1, tw[0].top, tw[0].top + (detT ? 0.35 : 0.8)) }]; for (let k = 1; k < NT; k++) sup.push({ s: tw[k].t * len, y: tw[k].top, k }); sup.push({ s: len - E1, y: tw[NT].top }, { s: len, y: tw[NT].top });
-  const ys = q => { q = clamp(q, 0, len); let i = 1; while (i < sup.length - 1 && q > sup[i].s) i++; const a = sup[i - 1], b = sup[i], L = b.s - a.s || 1, u = (q - a.s) / L; return lerp(a.y, b.y, u) - (i === 1 || i === sup.length - 1 ? 0 : Math.sin(u * Math.PI) * sag * Math.min(1, (L / (len / NT)) ** 2)); };
+  const ys0 = q => { q = clamp(q, 0, len); let i = 1; while (i < sup.length - 1 && q > sup[i].s) i++; const a = sup[i - 1], b = sup[i], L = b.s - a.s || 1, u = (q - a.s) / L; return lerp(a.y, b.y, u) - (i === 1 || i === sup.length - 1 ? 0 : Math.sin(u * Math.PI) * sag * Math.min(1, (L / (len / NT)) ** 2)); };
+  /* ロープウェイの太い支索は折れ曲がらず、鞍に沿ってなだらかに向きを変える（前後 w m で丸める） */
+  const ys = ty !== 'ropeway' ? ys0 : q => { for (let i = 1; i < sup.length - 1; i++) { const a = sup[i].s, w = Math.min(i === 1 || i === sup.length - 2 ? 4 : 6, (sup[i + 1].s - a) * 0.4, (a - sup[i - 1].s) * 0.4); if (Math.abs(q - a) < w) { const t = (q - a + w) / (2 * w); return (1 - t) * (1 - t) * ys0(a - w) + 2 * t * (1 - t) * sup[i].y + t * t * ys0(a + w); } } return ys0(q); };
   /* 斜面の出っ張りで搬器や索が雪をこすらないか確かめ、足りない区間の支柱を高くする（支柱の間の地形は見ていなかった） */
   if (ty !== 'carpet' && NT > 1) { const need = (ty === 'rope' ? 1.15 : ty === 'tbar' ? 3.6 : CHN[ty] ? 5.6 : ty === 'ropeway' ? 13.4 : ty === 'gondola10' ? 7 : 6.4), smp = []; for (let q = E0 + 2; q < len - E1 - 2; q += 3) { let m = -1e9; for (const o of [-1, 0, 1]) m = Math.max(m, surfY(d.A[0] + dir[0] * q + perp[0] * o * sep, d.A[1] + dir[1] * q + perp[1] * o * sep)); smp.push([q, m]); }
+    /* よその索道の駅の上を通る所は、その屋根より高く張る */
+    for (const o of R.liftDefs || []) { if (o === d || /rope$|carpet/.test(o.ty)) continue; const bw = o.ty === 'ropeway' ? [13, 15, 20.5] : /gondola/.test(o.ty) ? [9, 17, 14.5] : /quad|six/.test(o.ty) ? [5.5, 13, 9.5] : [4.5, 6, 8], ox = o.B[0] - o.A[0], oz = o.B[1] - o.A[1], ol = Math.hypot(ox, oz) || 1; for (const P of [o.A, o.B]) { const roof = gH(P[0], P[1]) + bw[2]; for (const e of smp) for (const q of [-1, 0, 1]) { const x = d.A[0] + dir[0] * e[0] + perp[0] * q * sep - P[0], z = d.A[1] + dir[1] * e[0] + perp[1] * q * sep - P[1]; if (Math.abs((x * oz - z * ox) / ol) < bw[0] + 3 && Math.abs((x * ox + z * oz) / ol) < bw[1] + 4) e[1] = Math.max(e[1], roof - 0.8); } } }
+    for (const o of R.liftDefs || []) if (o !== d && o.cf && !/rope$|carpet/.test(o.ty)) o.cf.tw.forEach((t, k) => { if (!k || k === o.cf.NT) return; const x = t.x - d.A[0], z = t.z - d.A[1], al = x * dir[0] + z * dir[1], ac = Math.abs(x * perp[0] + z * perp[1]); if (al > 0 && al < len && Math.abs(ac - sep) < o.cf.sep + 2.5) for (const e of smp) if (Math.abs(e[0] - al) < 4) e[1] = Math.max(e[1], t.top + 1.5); });   // 先に立っている別の線の支柱も、上をまたぐ
     /* 急な斜面の駅：出てすぐの所で雪に当たるときは、駅の索の高さを少し上げる */
     if (CHN[ty]) { let w = 0; for (const [q, m] of smp) if (q < E0 + 10) w = Math.max(w, 4.95 - ys(q) + m); if (w > 0) { w = Math.min(2.5, w); tw[0].top += w; sup[0].y += w; sup[1].y += w; } }
     for (let it = 0; it < 16; it++) { const up = {}; for (const [q, m] of smp) { const c = ys(q) - m, w = need - c; if (w <= 0.02) continue; let i = 1; while (i < sup.length - 1 && q > sup[i].s) i++; for (const e of [sup[i - 1], sup[i]]) if (e.k) { const nr = 1 - Math.abs(q - e.s) / (sup[i].s - sup[i - 1].s); up[e.k] = Math.max(up[e.k] || 0, w * Math.min(1.6, 1 / Math.max(0.35, nr)) * (sup[i - 1].k && sup[i].k ? 0.6 : 1)); } } const K = Object.keys(up); if (!K.length) break; for (const k of K) { const t = tw[k], e = sup.find(v => v.k === +k); t.top = e.y = Math.min(t.g + th * 3 + 6, t.top + Math.min(4, up[k])); } } }
+  /* ロープウェイ：駅を出た長い客車の底が坂に当たるときは、ふもと駅ごと台座を高くする */
+  const up = [0, 0]; if (ty === 'ropeway') { const td = trolleyDims(LV); [0, 1].forEach(T => { for (let it = 0; it < 6; it++) { let w = 0; const lim = Math.min((T ? E1 : E0) + 45, len / 2); for (let e = 2; e < lim; e += 1.5) { const s = T ? len - e : e; for (const z of [-td.L / 2, 0, td.L / 2]) for (const x of [-sep - td.d / 2, -sep + td.d / 2, sep - td.d / 2, sep + td.d / 2]) { const q = s + z; if (q > 15 && q < len - 15) w = Math.max(w, 0.4 - ys(s) - td.bot + surfY(d.A[0] + dir[0] * q + perp[0] * x, d.A[1] + dir[1] * q + perp[1] * x)); } } w = Math.min(w, 7 - up[T]); if (w < 0.02) break; const n = sup.length; up[T] += w; tw[T ? NT : 0].top += w; sup[T ? n - 1 : 0].y += w; sup[T ? n - 2 : 1].y += w; } }); }
   const ca = dir[1], sa = dir[0], at = (top, x, z) => { const P = top ? d.B : d.A; return new THREE.Vector3(P[0] + x * ca + z * sa, tw[top ? NT : 0].top, P[1] - x * sa + z * ca); }, lq = ty === 'ropeway' ? 0 : Math.PI / 2 * sep, tot = len + 2 * lq;
   const pos = (t, sd) => new THREE.Vector3(d.A[0] + dx * t + perp[0] * sd * sep, ys(t * len), d.A[1] + dz * t + perp[1] * sd * sep);
   /* 搬器の道すじ：上りの線・山頂の折り返し・下りの線・山麓の折り返しを、切れ目なくつなぐ。返すのは [位置, 向き, 折り返しの区間, その進み] */
   const path = (t, sd) => { if (!lq) return [pos(t, sd), sd > 0 ? 0 : Math.PI, 0, 0]; const q = (sd > 0 ? t : 1 - t) * tot, r = sep, C = Math.cos, N = Math.sin; if (sd > 0) { if (q < lq) { const a = q / r; return [at(0, -r * N(a), -r * C(a)), Math.atan2(-C(a), N(a)), 1, q / lq]; } if (q > lq + len) { const a = (q - lq - len) / r; return [at(1, -r * C(a), r * N(a)), a, 2, (q - lq - len) / lq]; } return [pos((q - lq) / len, 1), 0, 0, 0]; }
     if (q < lq) { const a = q / r; return [at(1, r * N(a), r * C(a)), Math.atan2(C(a), -N(a)), 3, 0]; } if (q > lq + len) { const a = (q - lq - len) / r; return [at(0, r * C(a), -r * N(a)), Math.atan2(-N(a), -C(a)), 4, 0]; } return [pos(1 - (q - lq) / len, -1), Math.PI, 0, 0]; };
-  return { len, dir, perp, NT, tw, sep, sup, ys, at, tot, path, E0, E1, term, pos };
+  return { up, len, dir, perp, NT, tw, sep, sup, ys, at, tot, path, E0, E1, term, pos };
 }
 function mergeColored(list) { return mergeGeometries(list.map(([g, hex]) => paint(g.toNonIndexed(), hex))); }
 // v67 メーカーごとの搬器：吊り金具（「く」の字／「（」形／まっすぐ）、フード（下半分不透明／1 人ずつの座板）、キャビンの形（オメガ／新型角形／背中合わせ／卵形／丸い全面ガラス）
@@ -710,9 +719,11 @@ function carrierGeo(ty, L) {
   const B = (w, h, d, x, y, z, hex, rx = 0) => parts.push([new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z), hex]);
   const SEG = (a, b, r, hex) => { const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), dv = vb.clone().sub(va), len = dv.length(), g = new THREE.CylinderGeometry(r, r, len, 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize())); g.translate((va.x + vb.x) / 2, (va.y + vb.y) / 2, (va.z + vb.z) / 2); parts.push([g, hex]); };
   const HANG = (r, y1) => { const hg = V.hang || 'bar';
-    if (hg === 'k') { SEG([0, -0.1, -0.2], [0, -1.6, -0.95], r, fr); SEG([0, -1.6, -0.95], [0, y1, -0.35], r, fr); parts.push([new THREE.SphereGeometry(r * 1.4, 6, 4).translate(0, -1.6, -0.95), fr]); }
-    else if (hg === 'arc') { let pv = [0, -0.1, -0.2]; for (let k = 1; k <= 6; k++) { const t = k / 6, nx = [0, -0.1 + (y1 + 0.1) * t, -0.2 - 0.62 * Math.sin(t * Math.PI) - 0.15 * t]; SEG(pv, nx, r, fr); pv = nx; } }
-    else parts.push([new THREE.CylinderGeometry(r, r, -y1, 6).translate(0, y1 / 2, -0.2), fr]); };
+    /* 支柱の滑車は索の真下にあるので、つり棒は外側（x がマイナス）へ回り込んでから真ん中へ戻る */
+    const ox = 0.42, J = (x, y, z) => parts.push([new THREE.SphereGeometry(r, 8, 6).translate(x, y, z), fr]), bend = (z1, y2, z2) => { SEG([0, -0.14, -0.2], [-ox, -0.24, -0.2], r, fr); SEG([-ox, -0.24, -0.2], [-ox, -1.38, z1], r, fr); SEG([-ox, -1.38, z1], [0, y2, z2], r, fr); J(-ox, -0.24, -0.2); J(-ox, -1.38, z1); J(0, y2, z2); };
+    if (hg === 'k') { bend(-0.82, -1.85, -0.9); SEG([0, -1.85, -0.9], [0, y1, -0.35], r, fr); }
+    else if (hg === 'arc') { let pv = [0, -0.14, -0.2]; for (let k = 1; k <= 12; k++) { const t = k / 12, yy = -0.1 + (y1 + 0.1) * t, nx = [-ox * smooth(0.02, -0.2, yy + 0.05) * (1 - smooth(-1.35, -1.95, yy)), yy, -0.2 - 0.62 * Math.sin(t * Math.PI) - 0.15 * t]; SEG(pv, nx, r, fr); pv = nx; } }
+    else { bend(-0.2, -1.85, -0.2); SEG([0, -1.85, -0.2], [0, y1, -0.2], r, fr); } };
   if (CHN[ty]) {
     const n = CHN[ty], w = n * 0.82 + 0.4, det = ty === 'quad' || ty === 'six';
     if (det) gripParts(B, parts, fr);
@@ -720,7 +731,7 @@ function carrierGeo(ty, L) {
     if (ty === 'six' && V.hood === 'half') parts.push([new THREE.SphereGeometry(1, 20, 5, 0, Math.PI * 2, Math.PI * 0.27, Math.PI * 0.23).scale(2.92, 2.22, 1.62).translate(0, -3.9, 0.15), ac]); // 下半分が不透明なフード
   } else if (ty === 'gondola' || ty === 'gondola10') {
     const big = ty === 'gondola10', cab = V.cab || 'omega', cw = (big ? 2.9 : 2.3) * (cab === 'b2b' ? 0.82 : cab === 'dline' ? 1.04 : 1), ch = (big ? 2.5 : 2.1) * (cab === 'b2b' ? 1.18 : cab === 'dline' ? 1.06 : 1), cd = (big ? 2.4 : 1.9) * (cab === 'b2b' ? 0.88 : 1);
-    gripParts(B, parts, fr); parts.push([new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6).translate(0, -1.3, 0), fr]);
+    if (L.fun) funGrips(parts, 0.4 * TSEP.gondola10 / 1.45, fr); else { gripParts(B, parts, fr); [[[0, -0.2, 0], [-0.42, -0.28, 0]], [[-0.42, -0.28, 0], [-0.42, -1.42, 0]], [[-0.42, -1.42, 0], [0, -1.95, 0]], [[0, -1.95, 0], [0, -2.55, 0]]].forEach(([a, b]) => { SEG(a, b, 0.08, fr); parts.push([new THREE.SphereGeometry(0.08, 8, 6).translate(...b), fr]); }); }
     if (cab === 'egg') { // 卵形 4 人乗り：丸い車体に横長の窓の帯
       parts.push([new THREE.SphereGeometry(1, 18, 12).scale(1.0, 1.18, 0.95).translate(0, -3.75, 0), ac], [new THREE.CylinderGeometry(0.55, 0.7, 0.3, 12).translate(0, -2.55, 0), fr]); }
     else if (cab === 'sym') { // 丸い全面ガラス：角を落とした車体、屋根と床だけ色
@@ -747,7 +758,7 @@ function buildLifts(prior) {
     buildTowers(lg, d, cf, ang);   // 支柱（30-lifts.js）
     // 駅舎（デタッチャブルは長い覆い、固定循環は滑車、ゴンドラ・ロープウェイは建屋）
     [[d.A, 0], [d.B, 1]].forEach(([p, top]) => {
-      const g = new THREE.Group(), y0 = gH(p[0], p[1]); g.position.set(p[0], y0, p[1]); g.rotation.y = ang; lg.add(g); const det = ty === 'quad' || ty === 'six', big = ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway';
+      const g = new THREE.Group(), y0 = gH(p[0], p[1]) + cf.up[top ? 1 : 0]; g.position.set(p[0], y0, p[1]); g.rotation.y = ang; lg.add(g); const det = ty === 'quad' || ty === 'six', big = ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway';
       if (big) { // 駅舎：コンクリートの台座、ガラス張りの側面、弧を描く屋根、見える大車輪、外階段と看板
         const rw = ty === 'ropeway', w = rw ? 26 : 18, dd = rw ? 30 : 34, hh = rw ? 15 : 10.5, open = top ? -1 : 1, conc = concMat(), cU = geo => uvBox(geo, 5), frame = new THREE.MeshStandardMaterial({ color: 0x3a4148, roughness: 0.5, metalness: 0.6 });
         g.userData.sol = [w / 2, dd / 2, hh + w * 0.2]; let ymin = y0; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const lx = sx * (w / 2 + 1), lz = sz * (dd / 2 + 1), X = p[0] + lx * Math.cos(ang) + lz * Math.sin(ang), Z = p[1] - lx * Math.sin(ang) + lz * Math.cos(ang); ymin = Math.min(ymin, gH(X, Z)); }
@@ -785,7 +796,8 @@ function buildLifts(prior) {
       const gg = cab === 'rw' ? trolleyGlass(V) : cab === 'egg' ? new THREE.SphereGeometry(1.02, 18, 6, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.22).scale(1.0, 1.18, 0.95).translate(0, -3.75, 0) : cab === 'sym' ? new THREE.CylinderGeometry(1, 1, 1, 16).scale(W2 / 2 + 0.03, (big ? 2.5 : 2.1) - 0.95, D2 / 2 + 0.03).translate(0, -2.7 - ((big ? 2.5 : 2.1)) / 2, 0) : cabinGlass(ty, V);
       if (CK) gg.scale(...CK); gl = new THREE.InstancedMesh(gg, glass, n); gl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(gl); }
     let bub = null; if (ty === 'six') { const hd = V.hood || 'full', col = hd === 'half' ? 0x8f9aa4 : hd === 'split' ? 0x5aa0d8 : V.dt === 'pinin' ? 0x9cc9e6 : 0xff9640; bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, hd === 'half' ? Math.PI * 0.27 : Math.PI / 2).scale(2.9, 2.2, 1.6).translate(0, -3.9, 0.15), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: hd === 'half' ? 0.45 : 0.38, roughness: 0.05, metalness: 0.1, depthWrite: false }), n); bub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(bub); }
-    buildTowTrack(lg, d); R.carriers.push({ d, im, gl, bub, N, ang, rope: ropeT, bars: buildTowBars(lg, d, n) });
+    let rt = null; if (ty === 'ropeway') { const mk = (g, c, nm) => { const q = new THREE.InstancedMesh(g, im.material, c); q.castShadow = true; q.frustumCulled = false; q.name = nm; q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lg.add(q); return q; }, fr = parseInt(d.L.frame.slice(1), 16), ac = parseInt(d.L.acc.slice(1), 16); rt = { tl: trolleyLen(V), beam: mk(trolleyBeam(V, fr, ac), n, 'trBeam'), bog: mk(trolleyBogie(fr), n * TRW.nb, 'trBogie') }; }
+    buildTowTrack(lg, d); R.carriers.push({ d, im, gl, bub, N, ang, rt, CK, rope: ropeT, bars: buildTowBars(lg, d, n) });
   });
   R.wheels = [wheelSet(R.trainW, wheelGeo(true), wheelGeo(false), 'w'), wheelSet(R.tires, tireGeo(), null, 't')]; R.whP = null;
   // 山の拡張：山頂から隣の尾根へつなぐ連結ゴンドラ（第 3 エリア以降、第 4 エリアで反対側にも）
@@ -831,12 +843,12 @@ function updLifts(now) {
     const { d, im, gl, bub, N, ang } = cr, ty = d.ty, lph = G.LPH[d.i] || 0, cf = d.cf; R.seatPos[d.i] = [];
     for (let k = 0; k < N; k++) {
       const base = G.chairT(ty, lph, k, N); [[base, 1], [ty === 'ropeway' ? 1 - ((lph * 0.5 + k * 0.5) % 1) : 1 - base, -1]].forEach(([t, sd], j) => {
-        const [p, yw, arc, au] = cf.path(t, sd), sw = arc ? 0 : Math.sin(now * 0.0011 + k * 1.7 + j) * (ty === 'ropeway' ? 0.01 : 0.04); _q.setFromEuler(_e.set(sw, ang + yw, 0, 'YXZ')); _m.compose(p, _q, _s); const ii = k * 2 + j; im.setMatrixAt(ii, _m); if (gl) gl.setMatrixAt(ii, _m);
+        let [p, yw, arc, au] = cf.path(t, sd); const sw = arc ? 0 : Math.sin(now * 0.0011 + k * 1.7 + j) * (ty === 'ropeway' ? 0.01 : 0.04); _q.setFromEuler(_e.set(sw, ang + yw, 0, 'YXZ')); const ii = k * 2 + j; if (cr.rt) p = trolleyPose(cr, t * cf.len, sd, ii, sw); _m.compose(p, _q, _s); im.setMatrixAt(ii, _m); if (gl) gl.setMatrixAt(ii, _m);
         if (bub) { const up = sd > 0, q2 = _q.clone(); if (!up) q2.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -1.3)); _m.compose(p, q2, _s); bub.setMatrixAt(ii, _m); }
         if (sd > 0) R.seatPos[d.i][k] = [p, _q.clone(), arc, au, cr];
       });
     }
-    im.instanceMatrix.needsUpdate = true; if (gl) gl.instanceMatrix.needsUpdate = true; if (bub) bub.instanceMatrix.needsUpdate = true; if (TOWT[ty]) towUpd(cr);
+    if (cr.rt) cr.rt.beam.instanceMatrix.needsUpdate = cr.rt.bog.instanceMatrix.needsUpdate = true; im.instanceMatrix.needsUpdate = true; if (gl) gl.instanceMatrix.needsUpdate = true; if (bub) bub.instanceMatrix.needsUpdate = true; if (TOWT[ty]) towUpd(cr);
   });
   for (const b of R.belts || []) if (G.SCN.lrun && G.SCN.lrun[b.i]) b.tx.offset.y = -(now * 0.0011) % 1;
   { const t0 = R.linkT || now; R.linkT = now; if ((G.SCN.lrun || []).some(Boolean)) moveLinks(Math.min(0.1, (now - t0) / 1000)); }
@@ -877,7 +889,7 @@ function updPeople(dt, st) {
       if (TOWT[ty] && towRide(put, s, s.li, s.k | 0, s.z | 0)) continue;
       if (ty === 'carpet') { const d = (R.liftDefs || []).find(q => q.i === s.li); if (d) { const u = clamp(s.u || 0, 0, 1), x = d.A[0] + (d.B[0] - d.A[0]) * u, z = d.A[1] + (d.B[1] - d.A[1]) * u; s._spd = 0; s.qk = 1; const p = new THREE.Vector3(x, surfY(x, z) + 0.46, z); s._p3 = p.clone(); s._yaw = d.cf ? Math.atan2(d.cf.dir[0], d.cf.dir[1]) : 0; put('stand', s, p, s._yaw, 0, 0); s.qk = 0; continue; } }
       if (ty === 'gondola' || ty === 'gondola10' || ty === 'ropeway') { const sp = R.seatPos[s.li] && R.seatPos[s.li][s.k | 0]; if (!sp) continue; const rw = ty === 'ropeway', big = ty === 'gondola10', key = s.li + ':' + (s.k | 0), slot = gk[key] = (gk[key] || 0) + 1;
-        if (slot > (rw ? 24 : big ? 6 : 4)) continue; const cols = rw ? 8 : 2, cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? 0.95 : 0.85), cz = (Math.floor((slot - 1) / cols) % (rw ? 3 : 2) - (rw ? 1 : 0.5)) * (rw ? 1.1 : 0.8), fy = rw ? -9.75 : big ? -5.1 : -4.65;
+        const V = (S.lifts[s.li] && sp[4].d.L.V) || {}, td = rw ? trolleyDims(V) : null, CK = sp[4].CK || [1, 1, 1], rows = rw ? Math.floor((td.L - 1.4) / 0.95) : 2, cols = rw ? 3 : 2; if (slot > (rw ? rows * cols : big ? 6 : 4)) continue; const dm = rw || /egg|sym/.test(V.cab || '') ? null : cabinDims(ty, V), cx = ((slot - 1) % cols - (cols - 1) / 2) * (rw ? (td.d - 1.3) / 2 : 0.85 * CK[0]), cz = (Math.floor((slot - 1) / cols) % rows - (rows - 1) / 2) * (rw ? 0.95 : 0.8 * CK[2]), fy = rw ? td.bot + 0.27 : (dm ? dm.bot + 0.19 : big ? -5.1 : -4.65) * CK[1];
         const p = new THREE.Vector3(cx, fy, cz).applyQuaternion(sp[1]).add(sp[0]); _e.setFromQuaternion(sp[1], 'YXZ'); s._spd = 0; put('stand', s, p, _e.y + (slot % 2 ? 0.4 : -0.4), 0, 0, 0.62); continue; } }
     if (s.x == null) continue;
     if (s.st === 'glide' && s.c != null && R.polys && R.polys[s.c]) { const g = glide3(s, R.polys[s.c], s.t || 0, dt, s.fall > 0), p = new THREE.Vector3(g.X, g.Y, g.Z); s._p3 = p; s._yaw = g.yaw; if (inStn(g.X, g.Z)) continue;
