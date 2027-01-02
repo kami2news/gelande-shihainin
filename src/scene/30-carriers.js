@@ -3,10 +3,12 @@ const BUB = [];
 const LIVERY = { '安善索道': ['#4f5a56', '#2f8a5a', '#eef1ec'], '泰平索道': ['#5d544a', '#b5652a', '#ece6dc'], 'ダブルマイヤー': ['#3a4047', '#c8102e', '#eef0f2'], 'レイトナ・アルペ': ['#59636c', '#e0b400', '#f3f2ec'], 'ガラベッタ・ケーブルカー': ['#47515b', '#d7261e', '#f5f5f3'], 'ニッポンケーボー': ['#2d5b88', '#2d6fb0', '#e9eff5'], '日立造雪': ['#25354a', '#f07c1f', '#eef1f4'], '長白索道': ['#6a6d3c', '#d4ad38', '#efeee2'], 'ポムマ・リフト': ['#3d4b57', '#1f8fd6', '#eef2f5'], '北辰索道': ['#4b4f55', '#4a9a5a', '#eceee8'] };
 function livery(ls) { const M = lmk(ls), m = M.mk, v = LIVERY[m] || ['#4a5866', '#2b82c6', '#eef1f4']; return { V: M.v || {}, n4: M.seats === '4名乗り', fun: ls.type === 'funitel', frame: v[0], acc: v[1], body: v[2], accD: RGBS(MIXC(RGB(v[1]), [0, 0, 0], 0.32)), accL: RGBS(MIXC(RGB(v[1]), [255, 255, 255], 0.25)) }; }
 // いす：固定循環（細い枠・板張り）と、デタッチャブル（大きな握索機・クッション・足のせ）
-function drawChair(c, x, y, hx, SEAT, det, L, snow, k) {
+function drawChair(c, x, y, hx, SEAT, det, L, snow, k, an = 0) {
   const w = SEAT * 1.9 + 0.8, L0 = hx - w / 2, R0 = hx + w / 2; c.lineCap = 'round';
-  if (det) { c.fillStyle = '#2a3036'; c.fillRect(x - 1.3, y - 0.7, 2.6, 1.3); c.fillStyle = '#8e979f'; c.beginPath(); c.arc(x - 0.7, y - 0.05, 0.38, 0, 7); c.arc(x + 0.7, y - 0.05, 0.38, 0, 7); c.fill(); c.fillStyle = L.acc; c.fillRect(x - 1.3, y + 0.45, 2.6, 0.3); }
-  else { c.fillStyle = '#2a3036'; c.fillRect(x - 0.6, y - 0.45, 1.2, 0.9); }
+  c.save(); c.translate(x, y); c.rotate(an);   // 握索の金具は索の傾きに沿う
+  if (det) { c.fillStyle = '#2a3036'; c.fillRect(-1.3, -0.7, 2.6, 1.4); c.fillStyle = '#8e979f'; c.beginPath(); c.arc(-0.7, 0, 0.38, 0, 7); c.arc(0.7, 0, 0.38, 0, 7); c.fill(); c.fillStyle = L.acc; c.fillRect(-1.3, -1, 2.6, 0.3); }
+  else { c.fillStyle = '#2a3036'; c.fillRect(-0.6, -0.45, 1.2, 0.9); }
+  c.restore();
   c.strokeStyle = L.frame; c.lineWidth = det ? 0.55 : 0.38; c.beginPath(); c.moveTo(x, y + 0.4); { const hg = (L.V || {}).hang, ey = y + (det ? 0.9 : 1.2); if (hg === 'k') { c.lineTo(x + (hx - x) * 0.35 - 0.5, y + 0.75); c.lineTo(hx, ey); } else if (hg === 'arc') c.quadraticCurveTo((x + hx) / 2 - 0.9, y + 0.7, hx, ey); else c.bezierCurveTo(x, y + 0.9, hx, y + 0.5, hx, ey); } c.stroke();
   if (det) {
     c.fillStyle = L.accD; c.beginPath(); c.roundRect ? c.roundRect(L0, y + 0.85, w, 2.25, 0.5) : c.rect(L0, y + 0.85, w, 2.25); c.fill();
@@ -36,9 +38,9 @@ function drawBubble(c, hx, y, w, down, L) {
   }
 }
 // ゴンドラ：8 人用は角の丸い箱、10 人用はひとまわり大きく全面ガラス・屋根に機器・外にスキー立て
-function drawCabin(c, x, y, sway, L, big, pax, seed, nite, snow, k) {
+function drawCabin(c, x, y, sway, L, big, pax, seed, nite, snow, k, an = 0) {
   const cw = big ? 8.4 : 6.2, ch = big ? 6.8 : 5.4, cx = x + sway, top = y + 2.6, bot = top + ch, L0 = cx - cw / 2, R0 = cx + cw / 2;
-  c.fillStyle = '#2a3036'; c.fillRect(x - 1.4, y - 0.8, 2.8, 1.4); c.fillStyle = '#8e979f'; c.beginPath(); c.arc(x - 0.8, y - 0.1, 0.4, 0, 7); c.arc(x + 0.8, y - 0.1, 0.4, 0, 7); c.fill();
+  c.save(); c.translate(x, y); c.rotate(an); c.fillStyle = '#2a3036'; c.fillRect(-1.5, -0.75, 3, 1.5); c.fillStyle = '#8e979f'; c.beginPath(); c.arc(-0.85, 0, 0.42, 0, 7); c.arc(0.85, 0, 0.42, 0, 7); c.fill(); c.restore();   // 握索の金具は索の傾きに沿う
   c.strokeStyle = L.frame; c.lineWidth = 0.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y + 0.5); c.lineTo(x + 0.2, y + 1.3); c.lineTo(cx + 0.9, top - 0.3); c.lineTo(cx - 0.2, top - 0.2); c.stroke();
   const body = () => { c.beginPath(); c.moveTo(L0 + 0.7, top); c.lineTo(R0 - 0.7, top); c.quadraticCurveTo(R0, top, R0, top + 1); c.lineTo(R0 - 0.2, bot - 0.9); c.quadraticCurveTo(R0 - 0.3, bot, R0 - 1.2, bot); c.lineTo(L0 + 1.2, bot); c.quadraticCurveTo(L0 + 0.3, bot, L0 + 0.2, bot - 0.9); c.lineTo(L0, top + 1); c.quadraticCurveTo(L0, top, L0 + 0.7, top); c.closePath(); };
   c.fillStyle = big ? L.body : L.acc; body(); c.fill();
@@ -57,10 +59,13 @@ function drawCabin(c, x, y, sway, L, big, pax, seed, nite, snow, k) {
   if (snow) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.roundRect ? c.roundRect(L0 + 0.8, top - 1.1, cw - 1.6, 0.5, 0.25) : c.rect(L0 + 0.8, top - 1.1, cw - 1.6, 0.5); c.fill(); }
 }
 // ロープウェイ：支索の上を走る走行台車＋長い吊り金具＋大きな客室（展望窓・手すり・前照灯）
-function drawTram(c, x, y, sway, L, pax, seed, nite, snow, k) {
+function drawTram(c, x, y, sway, L, pax, seed, nite, snow, k, an = 0) {
   const cw = 17, ch = 10.5, cx = x + sway * 0.3, top = y + 5.2, bot = top + ch, L0 = cx - cw / 2, R0 = cx + cw / 2;
-  c.fillStyle = '#30373e'; c.fillRect(x - 4.4, y - 0.9, 8.8, 1.4); c.fillStyle = '#8e979f'; [-3.4, -1.6, 1.6, 3.4].forEach(o => { c.beginPath(); c.arc(x + o, y - 0.95, 0.55, 0, 7); c.fill(); });
-  c.strokeStyle = L.frame; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x - 2.6, y + 0.5); c.lineTo(cx - 3.8, top - 0.8); c.moveTo(x + 2.6, y + 0.5); c.lineTo(cx + 3.8, top - 0.8); c.moveTo(cx - 4.4, top - 0.8); c.lineTo(cx + 4.4, top - 0.8); c.stroke();
+  // 台車：車輪はケーブルの上に乗り、梁ごと索の傾きに沿う。客車は真ん中の軸からまっすぐ下がる
+  const ax = x + Math.sin(an) * 2.3, ay = y - Math.cos(an) * 2.3;
+  c.strokeStyle = L.frame; c.lineWidth = 0.75; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax - 0.35, ay); c.lineTo(cx - 2.6, top - 0.8); c.moveTo(ax + 0.35, ay); c.lineTo(cx + 2.6, top - 0.8); c.stroke(); c.lineWidth = 0.4; c.beginPath(); [0.45, 0.72].forEach(u => { c.moveTo(lerp2(ax - 0.35, cx - 2.6, u), lerp2(ay, top - 0.8, u)); c.lineTo(lerp2(ax + 0.35, cx + 2.6, u), lerp2(ay, top - 0.8, u)); }); c.stroke(); c.lineWidth = 0.7; c.beginPath(); c.moveTo(cx - 3.4, top - 0.8); c.lineTo(cx + 3.4, top - 0.8); c.stroke();
+  c.save(); c.translate(x, y); c.rotate(an); c.fillStyle = '#30373e'; [-3.5, -1.2, 1.2, 3.5].forEach(o => { c.beginPath(); c.moveTo(o - 1, -1.1); c.lineTo(o + 1, -1.1); c.lineTo(o + 0.3, -2.3); c.lineTo(o - 0.3, -2.3); c.closePath(); c.fill(); }); c.fillStyle = '#8e979f'; [-4.05, -2.95, -1.75, -0.65, 0.65, 1.75, 2.95, 4.05].forEach(o => { c.beginPath(); c.arc(o, -1.08, 0.52, 0, 7); c.fill(); }); c.fillStyle = '#2a3036'; c.beginPath(); [-4.05, -2.95, -1.75, -0.65, 0.65, 1.75, 2.95, 4.05].forEach(o => { c.moveTo(o + 0.2, -1.08); c.arc(o, -1.08, 0.2, 0, 7); }); c.fill();
+  c.fillStyle = L.acc; c.fillRect(-4.3, -2.75, 8.6, 0.9); c.fillStyle = '#30373e'; c.fillRect(-4.9, -2.65, 0.6, 1.1); c.fillRect(4.3, -2.65, 0.6, 1.1); c.beginPath(); c.arc(0, -2.3, 0.62, 0, 7); c.fill(); c.restore();
   c.strokeStyle = '#8a949c'; c.lineWidth = 0.25; c.beginPath(); c.moveTo(L0 + 0.8, top - 0.9); c.lineTo(R0 - 0.8, top - 0.9); for (let z = 0; z <= 8; z++) { const xx = L0 + 0.8 + z * (cw - 1.6) / 8; c.moveTo(xx, top - 0.9); c.lineTo(xx, top); } c.stroke();
   const body = () => { c.beginPath(); c.moveTo(L0 + 1, top); c.lineTo(R0 - 1, top); c.quadraticCurveTo(R0, top, R0, top + 1.2); c.lineTo(R0 - 0.6, bot - 1.4); c.quadraticCurveTo(R0 - 0.9, bot, R0 - 2.2, bot); c.lineTo(L0 + 2.2, bot); c.quadraticCurveTo(L0 + 0.9, bot, L0 + 0.6, bot - 1.4); c.lineTo(L0, top + 1.2); c.quadraticCurveTo(L0, top, L0 + 1, top); c.closePath(); };
   c.fillStyle = L.body; body(); c.fill();
@@ -239,9 +244,15 @@ function drawScene(dt, T) {
       }
       c.fillStyle = 'rgba(40,62,86,.22)'; c.beginPath(); c.ellipse(x + 1.5, y + 1.4, 3.2, 0.7, 0, 0, 7); c.fill();
       c.fillStyle = '#8b939a'; c.fillRect(x - hw * 0.8 - 0.6, y + 0.4, hw * 1.6 + 1.2, 1.1);
+      if (tow) { 
       { const aw = tow ? 3.6 : OFS + 1.1; c.fillStyle = '#2f3b45'; c.beginPath(); c.moveTo(x - aw, top - 0.45); c.lineTo(x + aw, top - 0.45); c.lineTo(x + aw, top + 0.35); c.lineTo(x + 1, top + 0.95); c.lineTo(x - 1, top + 0.95); c.lineTo(x - aw, top + 0.35); c.closePath(); c.fill(); }
       { const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.abs(sl) > Math.PI / 2 ? sl + Math.PI : sl, tl = clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 0.35, -0.5, 0.5); [-OFS, OFS].forEach(o => drawSheaves(c, x + o, y - CH - 0.2, tl, tow ? 1 : rope || gond ? 3 : 2, rope ? 0.62 : 0.55, spin * 2.2 * (o > 0 ? 1 : -1) + k)); }
       if (snowy) { c.fillStyle = 'rgba(255,255,255,.9)'; const aw = tow ? 3.6 : OFS + 1.1; c.fillRect(x - aw, top - 1.1, aw * 2, 0.7); }
+      } else {   // 滑車はケーブルの真下に、索の傾きのとおりに並べる。腕は左右の滑車を結ぶ
+        const sl = Math.atan2(l.y1 - l.y0, l.x1 - l.x0), a = Math.cos(sl) < 0 ? Math.atan2(-Math.sin(sl), -Math.cos(sl)) : sl, rr = rope ? 0.62 : 0.55, dn = rope ? 0.5 : 0.35, P = [-OFS, OFS].map(o => { const q = LP(t, o); return [q[0] - Math.sin(a) * dn, q[1] + Math.cos(a) * dn, o]; }), e = P.map(q => [q[0] - Math.sin(a) * (rr + 0.95), q[1] + Math.cos(a) * (rr + 0.95)]), mx = x, my = (e[0][1] + e[1][1]) / 2 + 0.5;
+        c.strokeStyle = '#2f3b45'; c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 0.95; c.beginPath(); c.moveTo(e[0][0], e[0][1]); c.lineTo(mx, my); c.lineTo(e[1][0], e[1][1]); c.stroke(); c.lineWidth = 0.5; c.beginPath(); e.forEach(q => { c.moveTo(lerp2(mx, q[0], 0.85), lerp2(my, q[1], 0.85)); c.lineTo(mx, my + 2.4); }); c.stroke();
+        c.fillStyle = '#2f3b45'; c.fillRect(x - 1, top - 0.35, 2, 0.7); if (snowy) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.45; c.beginPath(); e.forEach(q => { c.moveTo(lerp2(mx, q[0], 0.25), lerp2(my, q[1], 0.25) - 0.6); c.lineTo(lerp2(mx, q[0], 0.8), lerp2(my, q[1], 0.8) - 0.6); }); c.stroke(); }
+        P.forEach(q => drawSheaves(c, q[0], q[1], a, rope || gond ? 3 : 2, rr, spin * 2.2 * (q[2] > 0 ? 1 : -1) + k)); }
     }
     // v68 運行状況の色：ケーブルの間に半透明の帯（緑=運行中、橙=混雑、赤=故障、灰=止まっている、黄の破線=工事中）。選んだリフトは白く縁取る
     if (!carpet && !(summer && !ls.cons && !(S.phase === 'green' && summerLift(ls)))) { const stk = ls.cons ? 'c' : liftState(ls, (V65.W || {})[ls.id] || 0)[0], col = LSTC[stk], sel = ITEM && ITEM.t === 'lift' && ITEM.id === ls.id;
@@ -288,11 +299,12 @@ function drawScene(dt, T) {
         if (rope && dirI === 1) t = (1 - ((lph * 0.5 + k * 0.5) % 1));
         const q = LP(t, o), x = q[0], y = q[1], sway = run ? Math.sin(T * 1.4 + k * 1.9 + dirI) * 0.5 : 0;
         const pax = dirI === 0 ? (occOn ? clamp(fill * rd, 0.15, 1) : 0) : (occOn ? 0.12 : 0), seed = (k * 7 + i * 13 + dirI * 5);
-        if (rope) drawTram(c, x, y, sway, LV, pax, seed, nite, snowy, k);
-        else if (gond) drawCabin(c, x, y, sway, LV, ty === 'gondola10' || ty === 'funitel', pax, seed, nite, snowy, k);
+        const qa = LP(Math.max(0, t - 0.008), o), qb = LP(Math.min(1, t + 0.008), o), sg = qb[0] >= qa[0] ? 1 : -1, an = Math.atan2((qb[1] - qa[1]) * sg, (qb[0] - qa[0]) * sg);
+        if (rope) drawTram(c, x, y, sway, LV, pax, seed, nite, snowy, k, an);
+        else if (gond) drawCabin(c, x, y, sway, LV, ty === 'gondola10' || ty === 'funitel', pax, seed, nite, snowy, k, an);
         else {
           const hx = x + sway * 0.6, w = SEAT * 1.9 + 0.8;
-          drawChair(c, x, y, hx, SEAT, ty === 'quad' || ty === 'six', LV, snowy && dirI === 1, k);
+          drawChair(c, x, y, hx, SEAT, ty === 'quad' || ty === 'six', LV, snowy && dirI === 1, k, an);
           if (ty === 'six') { if (dirI === 1) drawBubble(c, hx, y, w, false, LV); else BUB.push([hx, y, w, LV]); }
           if (dirI === 0 && run && (summer || !occ.has(k))) for (let q2 = 0, z = -1; q2 < SEAT; q2++) { if (((k * 7 + q2 * 13 + i * 5) % 10) / 10 > fill * rd) continue; z++; drawSeated(c, summer ? { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: false, _sum: 1 } : { col: JACKETS[(k + z * 3 + i) % 8], ph: (k * 0.37 + z * 0.61 + i * 0.13) % 1, z, bd: (k * 3 + z + i) % 4 === 0 }, hx, y, l.x1 >= l.x0 ? 1 : -1, SEAT); }
         }
